@@ -50,6 +50,8 @@ import {
   Camera,
   ClipboardCheck,
   Search,
+  UploadCloud,
+  Trash2,
 } from 'lucide-react';
 import {
   buildWhatsAppUrl,
@@ -70,6 +72,7 @@ import {
   REGISTERED_TENANTS,
   LeaseService,
   Lease,
+  TenantIdentityDocument,
 } from '@/lib/services/lease-service';
 import { AuthService, generateUserMatricule, isCanonicalJojoVog } from '@/lib/services/auth-service';
 import { PropertyService } from '@/lib/services/property-service';
@@ -559,6 +562,99 @@ export default function NewLeasePage() {
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [emergencyContactRelation, setEmergencyContactRelation] = useState('');
 
+  // Pièces d'identité & justificatifs du locataire
+  const [identityDocuments, setIdentityDocuments] = useState<TenantIdentityDocument[]>([]);
+  const [selectedDocForLightbox, setSelectedDocForLightbox] = useState<TenantIdentityDocument | null>(null);
+  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
+  const [docTypePreset, setDocTypePreset] = useState('CIP / CNI Recto');
+  const [docCustomLabel, setDocCustomLabel] = useState('');
+  const identityFileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleIdentityFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setIsUploadingDoc(true);
+    try {
+      const file = files[0];
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            const maxDim = 1600;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(ev.target?.result as string);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = reject;
+          img.src = ev.target?.result as string;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const now = new Date();
+      const dateFormatted = now.toLocaleDateString('fr-FR');
+      const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const newDoc: TenantIdentityDocument = {
+        id: `id-doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: docCustomLabel.trim() || `${docTypePreset} - ${tenantName.trim() || 'Locataire'}`,
+        type: docTypePreset,
+        url: dataUrl,
+        createdAt: `${dateFormatted} à ${timeFormatted}`,
+        fileSizeKb: Math.round(dataUrl.length / 1024),
+      };
+
+      setIdentityDocuments((prev) => [...prev, newDoc]);
+      setDocCustomLabel('');
+      if (identityFileInputRef.current) identityFileInputRef.current.value = '';
+      notifySave(`Document « ${newDoc.label} » annexé avec succès.`, 'Pièce d\'identité ajoutée !');
+    } catch (err) {
+      console.error('Erreur téléversement document identité:', err);
+    } finally {
+      setIsUploadingDoc(false);
+    }
+  };
+
+  const handleAddSampleDoc = (type: string) => {
+    const now = new Date();
+    const dateFormatted = now.toLocaleDateString('fr-FR');
+    const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const sampleUrls: Record<string, string> = {
+      'CIP / CNI Recto': 'https://images.unsplash.com/photo-1633265486064-086b219458ec?auto=format&fit=crop&w=800&q=80',
+      'CIP / CNI Verso': 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+      'Passeport Biométrique': 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
+      'Attestation IFU': 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80',
+    };
+    const newDoc: TenantIdentityDocument = {
+      id: `id-doc-sample-${Date.now()}`,
+      label: `${type} (Spécimen certifié)`,
+      type,
+      url: sampleUrls[type] || sampleUrls['CIP / CNI Recto'],
+      createdAt: `${dateFormatted} à ${timeFormatted}`,
+    };
+    setIdentityDocuments((prev) => [...prev, newDoc]);
+    notifySave(`Spécimen « ${type} » ajouté au dossier pour test.`, 'Exemple ajouté !');
+  };
+
   const [isTransmitModalOpen, setIsTransmitModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [currentPlan, setCurrentPlan] = useState(() => PlanService.getUserPlan(user?.id));
@@ -793,6 +889,7 @@ export default function NewLeasePage() {
       tenantIdType: tenantIdType || undefined,
       tenantIdNumber: tenantIdNumber.trim() || undefined,
       tenantIfu: tenantIfu.trim() || undefined,
+      identityDocuments: identityDocuments.length > 0 ? identityDocuments : undefined,
       emergencyContactName: emergencyContactName.trim() || undefined,
       emergencyContactPhone: emergencyContactPhone.trim() || undefined,
       emergencyContactRelation: emergencyContactRelation || undefined,
@@ -2017,6 +2114,146 @@ export default function NewLeasePage() {
                     </div>
                   </div>
 
+                  {/* 3bis. NUMÉRISATION & PHOTOS DES PIÈCES D'IDENTITÉ DU LOCATAIRE */}
+                  <div className="p-4 sm:p-5 rounded-3xl bg-purple-50/70 border border-purple-200 shadow-xs space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-purple-200/60">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-purple-600/30">
+                          <CreditCard className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider">
+                              Photos &amp; Documents d'Identité du Locataire
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900 border border-purple-300">
+                              {identityDocuments.length} document{identityDocuments.length > 1 ? 's' : ''} scellé{identityDocuments.length > 1 ? 's' : ''}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 mt-0.5">
+                            Ajoutez les photos recto/verso du CIP, de la CNI, du Passeport ou de l'Attestation IFU. Ces pièces justificatives seront scellées et consultables à tout moment après signature du bail.
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Bouton pour ajouter un spécimen test en un clic */}
+                      <button
+                        type="button"
+                        onClick={() => handleAddSampleDoc('CIP / CNI Recto')}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-purple-100/70 text-purple-800 border border-purple-300 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs self-start sm:self-auto shrink-0"
+                        title="Ajouter un exemple de document pour test"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                        <span>+ Spécimen test</span>
+                      </button>
+                    </div>
+
+                    {/* Raccourcis par type de pièce */}
+                    <div className="space-y-3">
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block mb-1.5">
+                          Sélectionnez le document à photographier ou téléverser :
+                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {['CIP / CNI Recto', 'CIP / CNI Verso', 'Passeport Biométrique', 'Attestation IFU', 'Justificatif Domicile'].map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => {
+                                setDocTypePreset(t);
+                                setDocCustomLabel(`${t} - ${tenantName.trim() || 'Locataire'}`);
+                                identityFileInputRef.current?.click();
+                              }}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+                                docTypePreset === t
+                                  ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                                  : 'bg-white hover:bg-purple-100/50 text-slate-700 border-purple-200'
+                              }`}
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>{t}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Input file caché */}
+                      <input
+                        ref={identityFileInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={handleIdentityFileUpload}
+                        className="hidden"
+                      />
+
+                      {/* Dropzone d'importation */}
+                      <div
+                        onClick={() => identityFileInputRef.current?.click()}
+                        className="p-5 rounded-2xl bg-white border-2 border-dashed border-purple-300 hover:border-purple-500 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer group"
+                      >
+                        <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <UploadCloud className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">
+                            {isUploadingDoc ? 'Compression et traitement de la photo...' : 'Cliquez pour photographier ou importer la pièce d\'identité'}
+                          </p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            Formats acceptés : Photos smartphone, captures CNI/CIP, scans JPEG/PNG
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Galerie des documents déjà attachés */}
+                    {identityDocuments.length > 0 && (
+                      <div className="pt-2">
+                        <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider block mb-2">
+                          Pièces justificatives prêtes pour le contrat ({identityDocuments.length}) :
+                        </span>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                          {identityDocuments.map((doc) => (
+                            <div
+                              key={doc.id}
+                              className="group relative rounded-2xl bg-white border border-purple-200 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col"
+                            >
+                              <div
+                                onClick={() => setSelectedDocForLightbox(doc)}
+                                className="relative aspect-4/3 bg-slate-100 overflow-hidden cursor-pointer"
+                              >
+                                <img
+                                  src={doc.url}
+                                  alt={doc.label}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                  <Maximize2 className="w-4 h-4" />
+                                </div>
+                                <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[9px] font-black text-white">
+                                  {doc.type}
+                                </span>
+                              </div>
+                              <div className="p-2 flex items-center justify-between gap-1 text-[11px]">
+                                <span className="font-bold text-slate-800 truncate" title={doc.label}>
+                                  {doc.label}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setIdentityDocuments((prev) => prev.filter((d) => d.id !== doc.id))}
+                                  className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer"
+                                  title="Retirer cette pièce"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   {/* 4. Personne à Contacter en Cas d'Urgence */}
                   <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
@@ -3036,6 +3273,46 @@ export default function NewLeasePage() {
                         <span>Voir / Modifier photos & vidéos</span>
                       </button>
                     </div>
+
+                    {/* Synthèse des Pièces d'Identité & Justificatifs Annexés */}
+                    <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 rounded-xl bg-purple-600 text-white shrink-0 shadow-xs">
+                          <ShieldCheck className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="text-xs font-black text-slate-900 block">
+                            Pièces d'Identité & Justificatifs ({identityDocuments.length} document{identityDocuments.length > 1 ? 's' : ''})
+                          </span>
+                          <span className="text-[11px] text-slate-600 block mt-0.5">
+                            {identityDocuments.length > 0
+                              ? identityDocuments.map((d) => d.type).slice(0, 3).join(' • ') + (identityDocuments.length > 3 ? ` +${identityDocuments.length - 3} autre(s)` : '')
+                              : 'Aucune pièce annexée (recommandé : CIP / CNI et Attestation IFU)'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                        {identityDocuments.slice(0, 3).map((doc) => (
+                          <div
+                            key={doc.id}
+                            onClick={() => setSelectedDocForLightbox(doc)}
+                            className="w-9 h-9 rounded-lg overflow-hidden border border-purple-300 shadow-2xs cursor-pointer hover:scale-105 transition-transform"
+                            title={doc.label}
+                          >
+                            <img src={doc.url} alt={doc.label} className="w-full h-full object-cover" />
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(2)}
+                          className="px-3.5 py-2 rounded-xl bg-white border border-purple-300 hover:bg-purple-50 text-purple-800 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-purple-600" />
+                          <span>{identityDocuments.length > 0 ? 'Voir / Gérer pièces' : '+ Ajouter des pièces'}</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -3691,6 +3968,51 @@ export default function NewLeasePage() {
           }
         }}
       />
+
+      {/* Lightbox Plein Écran Document Identité */}
+      {selectedDocForLightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedDocForLightbox(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-4xl max-h-[90vh] w-full bg-slate-900 rounded-2xl overflow-hidden flex flex-col shadow-2xl border border-white/10"
+          >
+            <div className="p-3 bg-black/60 flex items-center justify-between text-white border-b border-white/10">
+              <div className="flex items-center gap-2 truncate">
+                <span className="px-2 py-0.5 rounded bg-purple-600 text-[10px] font-black uppercase shrink-0">
+                  {selectedDocForLightbox.type}
+                </span>
+                <span className="text-xs font-bold truncate">
+                  {selectedDocForLightbox.label}
+                </span>
+                {selectedDocForLightbox.createdAt && (
+                  <span className="text-[10px] text-slate-400 shrink-0">
+                    • {selectedDocForLightbox.createdAt}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDocForLightbox(null)}
+                className="p-1 rounded-lg hover:bg-white/10 text-white cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-2 flex-1 overflow-auto flex items-center justify-center bg-black/40">
+              <img
+                src={selectedDocForLightbox.url}
+                alt={selectedDocForLightbox.label}
+                className="max-w-full max-h-[75vh] object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

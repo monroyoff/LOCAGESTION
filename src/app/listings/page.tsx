@@ -2002,11 +2002,10 @@ export default function ListingsPage() {
                     return (
                       <div
                         key={listing.id}
-                        className={`rounded-3xl border overflow-hidden flex flex-col justify-between group hover:shadow-card-hover transition-all ${
-                          isBoosted
-                            ? 'bg-amber-50/10 border-amber-400 ring-2 ring-amber-400/40 shadow-xl shadow-amber-500/10'
-                            : 'bg-white border-slate-200/80 shadow-soft'
-                        }`}
+                        className={`rounded-3xl border overflow-hidden flex flex-col justify-between group hover:shadow-card-hover transition-all ${isBoosted
+                          ? 'bg-amber-50/10 border-amber-400 ring-2 ring-amber-400/40 shadow-xl shadow-amber-500/10'
+                          : 'bg-white border-slate-200/80 shadow-soft'
+                          }`}
                       >
                         <div>
                           {/* Image Header with Price Tag & Badges (Click to inspect all photos & details) */}

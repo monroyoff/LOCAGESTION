@@ -15,6 +15,15 @@ export type LeaseStatus =
   | 'supprime'
   | 'brouillon';
 
+export interface TenantIdentityDocument {
+  id: string;
+  label: string;
+  type: string;
+  url: string; // Base64 data URL ou URL cloud
+  createdAt?: string;
+  fileSizeKb?: number;
+}
+
 export interface Lease {
   id: string; // Ex: 'BAIL-2026-N09'
   tenantId?: string;
@@ -26,6 +35,7 @@ export interface Lease {
   tenantIdType?: string;
   tenantIdNumber?: string;
   tenantIfu?: string;
+  identityDocuments?: TenantIdentityDocument[];
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyContactRelation?: string;
@@ -266,6 +276,32 @@ export const INITIAL_LEASES: Lease[] = [
     tenantPhone: '+229 97 00 12 34',
     tenantMatricule: 'LOCA-MAT-BJ-17635',
     tenantAddress: 'Haie Vive, Cotonou',
+    tenantIdType: "CIP / CNI (Bénin)",
+    tenantIdNumber: '0120198402918',
+    tenantIfu: '3202110485960',
+    identityDocuments: [
+      {
+        id: 'doc-cip-recto-sample',
+        label: 'CIP / CNI Recto (Certificat Identification Personnelle)',
+        type: 'CIP / CNI Recto',
+        url: 'https://images.unsplash.com/photo-1633265486064-086b219458ec?auto=format&fit=crop&w=800&q=80',
+        createdAt: '01/11/2026',
+      },
+      {
+        id: 'doc-cip-verso-sample',
+        label: 'CIP / CNI Verso (Code-barres & Sécurité)',
+        type: 'CIP / CNI Verso',
+        url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+        createdAt: '01/11/2026',
+      },
+      {
+        id: 'doc-ifu-attestation-sample',
+        label: 'Attestation IFU DGI Bénin (N° 3202110485960)',
+        type: 'Attestation IFU',
+        url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80',
+        createdAt: '01/11/2026',
+      },
+    ],
     property: 'CHAMBRE SALON SANITAIRE',
     unit: 'Lot 1 (Chambre Salon Sanitaire • 45 m²)',
     propertyAddress: 'Haie Vive, Cotonou',
@@ -641,6 +677,29 @@ export const LeaseService = {
     } catch (e) {
       console.error('Erreur sauvegarde bail:', e);
     }
+  },
+
+  addIdentityDocumentToLease(leaseId: string, doc: TenantIdentityDocument): boolean {
+    const current = this.getLeases();
+    const idx = current.findIndex((l) => l.id === leaseId);
+    if (idx === -1) return false;
+    const targetLease = current[idx];
+    const existingDocs = targetLease.identityDocuments || [];
+    const updatedDocs = [...existingDocs, doc];
+    targetLease.identityDocuments = updatedDocs;
+    this.saveLease(targetLease);
+    return true;
+  },
+
+  removeIdentityDocumentFromLease(leaseId: string, docId: string): boolean {
+    const current = this.getLeases();
+    const idx = current.findIndex((l) => l.id === leaseId);
+    if (idx === -1) return false;
+    const targetLease = current[idx];
+    const existingDocs = targetLease.identityDocuments || [];
+    targetLease.identityDocuments = existingDocs.filter((d) => d.id !== docId);
+    this.saveLease(targetLease);
+    return true;
   },
 
   saveAllLeases(leases: Lease[]): void {

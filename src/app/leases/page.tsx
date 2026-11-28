@@ -36,6 +36,7 @@ import {
   Archive,
 } from 'lucide-react';
 import { InspectionModal, InspectionData } from '@/components/leases/InspectionModal';
+import { TenantIdentityModal } from '@/components/leases/TenantIdentityModal';
 import { InspectionService } from '@/lib/services/inspection-service';
 import { formatFCFA } from '@/lib/money/format';
 import { UserSpace } from '@/lib/types';
@@ -69,6 +70,8 @@ export default function LeasesPage() {
   const [leaseToTerminate, setLeaseToTerminate] = useState<Lease | null>(null);
   const [selectedInspectionLease, setSelectedInspectionLease] = useState<Lease | null>(null);
   const [isInspectionModalOpen, setIsInspectionModalOpen] = useState(false);
+  const [selectedIdentityLease, setSelectedIdentityLease] = useState<Lease | null>(null);
+  const [isIdentityModalOpen, setIsIdentityModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [currentPlan, setCurrentPlan] = useState(() => PlanService.getUserPlan(spaceCtx.user?.id));
   const [userSub, setUserSub] = useState(() => PlanService.getUserSubscription(spaceCtx.user?.id));
@@ -1119,6 +1122,23 @@ export default function LeasesPage() {
                             </span>
                           </button>
 
+                          {/* Bouton Pièces d'identité du Locataire */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedIdentityLease(lease);
+                              setIsIdentityModalOpen(true);
+                            }}
+                            className="py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-bold border border-purple-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                            title="Consulter et gérer les pièces d'identité scellées pour ce bail"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
+                            <span>
+                              Pièces d&apos;identité
+                              {lease.identityDocuments && lease.identityDocuments.length > 0 ? ` (${lease.identityDocuments.length})` : ''}
+                            </span>
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => handleDownloadLeasePDF(lease)}
@@ -1180,6 +1200,24 @@ export default function LeasesPage() {
               `État des lieux du bail ${selectedInspectionLease.id} mis à jour (${updated.photos.length} photo(s)${(updated.videos?.length || 0) > 0 ? ` • ${updated.videos?.length} vidéo(s)` : ''}).`,
               'État des lieux enregistré !'
             );
+          }}
+        />
+      )}
+
+      {/* Modal de Pièces d'Identité & Documents Officiels du Locataire */}
+      {selectedIdentityLease && (
+        <TenantIdentityModal
+          isOpen={isIdentityModalOpen}
+          onClose={() => {
+            setIsIdentityModalOpen(false);
+            setSelectedIdentityLease(null);
+          }}
+          lease={selectedIdentityLease}
+          onUpdate={(updatedDocs) => {
+            setLeases((prev) =>
+              prev.map((l) => (l.id === selectedIdentityLease.id ? { ...l, identityDocuments: updatedDocs } : l))
+            );
+            setSelectedIdentityLease((prev) => (prev ? { ...prev, identityDocuments: updatedDocs } : null));
           }}
         />
       )}

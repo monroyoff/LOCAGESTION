@@ -33,6 +33,7 @@
 25. [Règle d'Or d'Intégrité Absolue des Montants de Loyer & Exclusion Stricte du Mode Test pour les Locataires](#25-règle-dor-dintégrité-absolue-des-montants-de-loyer--exclusion-stricte-du-mode-test-pour-les-locataires)
 26. [Règle d'Or de Sélection Exhaustive Multi-Pays & Multi-Villes dans la Création de Baux](#26-règle-dor-de-sélection-exhaustive-multi-pays--multi-villes-dans-la-création-de-baux)
 27. [Règle d'Or d'Intégration Vidéo dans les États des Lieux (EDL Contradictoire)](#27-règle-dor-dintégration-vidéo-dans-les-états-des-lieux-edl-contradictoire)
+28. [Règle d'Or de Numérisation & Consultation Pérenne des Pièces d'Identité du Locataire](#28-règle-dor-de-numérisation--consultation-pérenne-des-pièces-didentité-du-locataire)
 
 ---
 
@@ -997,6 +998,25 @@ Le son et la notification de cloche sont impérativement déclenchés lors de :
 ### 4. Mention Juridique au Procès-Verbal Officiel PDF
 - Le générateur de procès-verbal `generateInspectionPDF` intègre formellement dans le constat contradictoire le décompte certifié des photographies et enregistrements vidéo annexés :  
   *« • Pièces probatoires numériques : X photographie(s) horodatée(s) et Y vidéo(s) d'inspection certifiées conformes au dossier. »*
+
+---
+
+## 28. Règle d'Or de Numérisation & Consultation Pérenne des Pièces d'Identité du Locataire
+
+> **RÈGLE D'ORDRE PUBLIC PROBATOIRE, D'ÉCONOMIE DE DONNÉES & D'ACCESSIBILITÉ BILATÉRALE PERMANENTE**  
+> **Lors de la création d'un contrat de bail (Étape 2 : Identité du Locataire Titulaire), le bailleur peut annexer directement des photographies ou captures des pièces officielles d'identité du preneur (CIP / CNI Recto & Verso, Passeport Biométrique, Attestation IFU, Permis, Justificatif de domicile). Ces pièces sont compressées côté client par Canvas pour préserver l'espace de stockage sans altérer la netteté des mentions légales, scellées au bail (`Lease.identityDocuments`) et consultables à tout moment après signature sur toute la plateforme.**
+
+### 1. Annexion Directe à l'Étape 2 du Nouveau Bail (`/leases/new`)
+- **Prise de vue directe & Import de fichiers :** Prise en charge native de la caméra smartphone (`capture="environment"`) et de la galerie/fichiers d'ordinateur pour numériser instantanément les documents d'identité physiques.
+- **Compression Canvas Intelligente :** Redimensionnement adaptatif automatique (max 1600px de côté, qualité JPEG 0.85) réduisant un cliché lourd de 5 à 10 Mo en un fichier net et ultraléger d'environ 100 à 150 Ko.
+- **Presets & Catégorisation Officielle :** Types pré-remplis pour l'Afrique francophone (CIP / CNI Recto, CIP / CNI Verso, Passeport Biométrique, Attestation IFU, Permis de Conduire, Justificatif de Domicile) avec étiquette personnalisable.
+- **Récapitulatif & Prévisualisation Étape 5 :** Carte dédiée des pièces d'identité annexées avec vignettes cliquables et visionneuse Lightbox plein écran.
+
+### 2. Consultation Permanente après Signature Bilatérale
+- **Espace Bailleur (`/leases`) :** Bouton `[🪪 Pièces d'identité (X)]` sur chaque carte de bail actif ou en attente, ouvrant le modal complet `TenantIdentityModal` permettant de visionner, télécharger, ajouter ou actualiser les pièces justificatives scellées.
+- **Espace Locataire / Résident (`/portal?tab=bail`) :** Sous-onglet dédié `Pièces d'Identité (X)` et bloc visuel interactif dans *Mon Bail & Contrat*, permettant au preneur de consulter à tout instant ses pièces scellées en haute résolution avec visionneuse plein écran certifiée.
+- **Gestion des Locataires (`/tenants`) :** Remplacement de la simple mention textuelle par un bloc interactif affichant le décompte exact, les vignettes d'aperçu et l'accès direct aux pièces scellées pour le locataire sélectionné.
+- **Persistance & Synchronisation :** Les pièces d'identité scellées voyagent avec le contrat de bail, sont sauvegardées dans `LeaseService` et automatiquement synchronisées lors de la transmission du bail au locataire.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

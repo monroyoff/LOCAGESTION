@@ -80,6 +80,7 @@ import { TenantNotificationService, TenantNotification } from '@/lib/services/te
 import { ConversationService, Conversation, Message } from '@/lib/services/conversation-service';
 import { TenantSignLeaseModal } from '@/components/leases/TenantSignLeaseModal';
 import { TenantDepartureModal } from '@/components/portal/TenantDepartureModal';
+import { TenantIdentityModal } from '@/components/leases/TenantIdentityModal';
 import { FedaPayCheckoutModal } from '@/components/payments/FedaPayCheckoutModal';
 import { InspectionModal } from '@/components/leases/InspectionModal';
 import { InspectionService, InspectionData, InspectionPhoto } from '@/lib/services/inspection-service';
@@ -125,12 +126,14 @@ function TenantPortalContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Sub-tab inside "Mon Bail & Contrat" to switch between Bail, État des Lieux, Mon Bailleur et Historique
-  const [bailSubTab, setBailSubTab] = useState<'tout' | 'bail_etat' | 'edl' | 'bailleur' | 'historique'>('tout');
+  // Sub-tab inside "Mon Bail & Contrat" to switch between Bail, État des Lieux, Pièces d'Identité, Mon Bailleur et Historique
+  const [bailSubTab, setBailSubTab] = useState<'tout' | 'bail_etat' | 'edl' | 'identite' | 'bailleur' | 'historique'>('tout');
 
   // Multi-Baux & Pluralité des États des Lieux
   const [selectedEdlLeaseId, setSelectedEdlLeaseId] = useState<string>('all');
   const [selectedInspectionLease, setSelectedInspectionLease] = useState<Lease | null>(null);
+  const [isIdentityModalOpen, setIsIdentityModalOpen] = useState<boolean>(false);
+  const [selectedIdentityLease, setSelectedIdentityLease] = useState<Lease | null>(null);
   const [edlRefreshTick, setEdlRefreshTick] = useState(0);
 
   const [declarationModalOpen, setDeclarationModalOpen] = useState(false);
@@ -3052,6 +3055,17 @@ function TenantPortalContent() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => setBailSubTab('identite')}
+                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
+                        bailSubTab === 'identite'
+                          ? 'bg-purple-600 text-white shadow-sm font-black'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      Pièces d&apos;Identité ({currentLease?.identityDocuments?.length || 0})
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setBailSubTab('bailleur')}
                       className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
                         bailSubTab === 'bailleur'
@@ -3334,6 +3348,86 @@ function TenantPortalContent() {
                     {renderLeaseInspectionCard(currentLease, myLeases.length > 1)}
                   </div>
                 ) : null
+              )}
+
+              {/* SOUS-SECTION PIÈCES D'IDENTITÉ DU LOCATAIRE SCELLÉES AU BAIL */}
+              {(bailSubTab === 'tout' || bailSubTab === 'identite') && currentLease && (
+                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-purple-200/80 shadow-soft space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-purple-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-black shadow-xs">
+                        <ShieldCheck className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-black text-base text-slate-900">
+                            Pièces d&apos;Identité & Documents Scellés
+                          </h3>
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                            {currentLease.identityDocuments?.length || 0} document(s)
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Copies de vos pièces officielles certifiées et annexées au contrat {currentLease.id}.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedIdentityLease(currentLease);
+                        setIsIdentityModalOpen(true);
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md self-start sm:self-auto shrink-0 active:scale-95"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>Consulter toutes les pièces</span>
+                    </button>
+                  </div>
+
+                  {/* Galerie ou État vide */}
+                  {currentLease.identityDocuments && currentLease.identityDocuments.length > 0 ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
+                      {currentLease.identityDocuments.map((doc) => (
+                        <div
+                          key={doc.id}
+                          onClick={() => {
+                            setSelectedIdentityLease(currentLease);
+                            setIsIdentityModalOpen(true);
+                          }}
+                          className="group rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden hover:border-purple-300 transition-all cursor-pointer shadow-2xs hover:shadow-sm flex flex-col"
+                        >
+                          <div className="relative aspect-4/3 bg-slate-100 overflow-hidden">
+                            <img
+                              src={doc.url}
+                              alt={doc.label}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                            />
+                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                              <ZoomIn className="w-5 h-5" />
+                            </div>
+                            <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[9px] font-bold text-white">
+                              {doc.type}
+                            </span>
+                          </div>
+                          <div className="p-2.5">
+                            <span className="text-[11px] font-bold text-slate-800 line-clamp-1 block">
+                              {doc.label}
+                            </span>
+                            <span className="text-[10px] text-slate-400 block mt-0.5">
+                              {doc.createdAt || 'Document certifié'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-2xl bg-purple-50/40 border border-purple-100 text-center text-xs text-purple-900">
+                      <span>Aucune pièce d&apos;identité n&apos;a été rattachée électroniquement à ce contrat lors de sa conclusion.</span>
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* SOUS-SECTION 2 : MON BAILLEUR & GESTIONNAIRE */}
@@ -5766,6 +5860,19 @@ function TenantPortalContent() {
           setTimeout(() => setToastMessage(null), 5000);
         }}
       />
+
+      {/* Modal Consultation Pièces d'Identité du Locataire */}
+      {selectedIdentityLease && (
+        <TenantIdentityModal
+          isOpen={isIdentityModalOpen}
+          onClose={() => {
+            setIsIdentityModalOpen(false);
+            setSelectedIdentityLease(null);
+          }}
+          lease={selectedIdentityLease}
+          readOnly={true}
+        />
+      )}
 
       {/* Toast Notification */}
       {toastMessage && (

@@ -93,7 +93,7 @@ export const InspectionService = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ inspections: all }),
-      }).catch(() => {});
+      }).catch(() => { });
     } catch (e) {
       console.error('Erreur sauvegarde inspection:', e);
     }

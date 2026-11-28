@@ -58,6 +58,7 @@ import { ReceiptModal } from '@/components/dashboard/ReceiptModal';
 import { WhatsAppReminderModal } from '@/components/dashboard/WhatsAppReminderModal';
 import { QuickActionModal } from '@/components/dashboard/QuickActionModal';
 import { ConfirmTerminateLeaseModal } from '@/components/leases/ConfirmTerminateLeaseModal';
+import { TenantIdentityModal } from '@/components/leases/TenantIdentityModal';
 import { generateLeasePDF } from '@/lib/export/pdf-download';
 import { LeaseService, Lease, canReactivateLease } from '@/lib/services/lease-service';
 import { PlanService } from '@/lib/services/plan-service';
@@ -178,6 +179,8 @@ export default function TenantsPage() {
   const [receiptPayment, setReceiptPayment] = useState<any | null>(null);
   const [reminderPayment, setReminderPayment] = useState<any | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [selectedIdentityLease, setSelectedIdentityLease] = useState<Lease | null>(null);
+  const [isIdentityModalOpen, setIsIdentityModalOpen] = useState(false);
   const [inviteLastName, setInviteLastName] = useState('');
   const [inviteFirstName, setInviteFirstName] = useState('');
   const [invitePhone, setInvitePhone] = useState('');
@@ -1429,24 +1432,56 @@ export default function TenantsPage() {
                               </div>
                             </div>
 
-                            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            {/* Pièce d'Identité & Documents Officiels du Locataire */}
+                            <div className="p-4 bg-purple-50/50 rounded-2xl border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-                                  <UserCheck className="w-5 h-5" />
+                                <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                                  <ShieldCheck className="w-5 h-5" />
                                 </div>
                                 <div>
-                                  <h4 className="text-xs font-bold text-slate-900">
-                                    Pièce d’Identité Certifiée & IFU
-                                  </h4>
-                                  <span className="text-[11px] text-slate-400">
-                                    Passeport / CNI vérifié par le bailleur
+                                  <div className="flex items-center gap-2">
+                                    <h4 className="text-xs font-bold text-slate-900">
+                                      Pièces d&apos;Identité & Justificatifs Scellés
+                                    </h4>
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                                      {currentLeaseObj?.identityDocuments?.length || 0} document(s)
+                                    </span>
+                                  </div>
+                                  <span className="text-[11px] text-slate-500 block mt-0.5">
+                                    {currentLeaseObj?.tenantIdType ? `${currentLeaseObj.tenantIdType} (N° ${currentLeaseObj.tenantIdNumber || 'N/A'})` : 'Passeport / CIP / CNI vérifié'}
+                                    {currentLeaseObj?.tenantIfu ? ` • IFU : ${currentLeaseObj.tenantIfu}` : ''}
                                   </span>
                                 </div>
                               </div>
 
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                Vérifié ✓
-                              </span>
+                              <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                                {currentLeaseObj?.identityDocuments && currentLeaseObj.identityDocuments.slice(0, 3).map((doc) => (
+                                  <div
+                                    key={doc.id}
+                                    onClick={() => {
+                                      setSelectedIdentityLease(currentLeaseObj);
+                                      setIsIdentityModalOpen(true);
+                                    }}
+                                    className="w-8 h-8 rounded-lg overflow-hidden border border-purple-300 shadow-2xs cursor-pointer hover:scale-105 transition-transform"
+                                    title={doc.label}
+                                  >
+                                    <img src={doc.url} alt={doc.label} className="w-full h-full object-cover" />
+                                  </div>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (currentLeaseObj) {
+                                      setSelectedIdentityLease(currentLeaseObj);
+                                      setIsIdentityModalOpen(true);
+                                    }
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>Consulter les pièces</span>
+                                </button>
+                              </div>
                             </div>
                           </div>
                         );
@@ -1921,6 +1956,24 @@ export default function TenantsPage() {
         onClose={() => setIsUpgradeModalOpen(false)}
         initialPlanTab="pro"
       />
+
+      {/* Modal Consultation & Gestion des Pièces d'Identité du Locataire */}
+      {selectedIdentityLease && (
+        <TenantIdentityModal
+          isOpen={isIdentityModalOpen}
+          onClose={() => {
+            setIsIdentityModalOpen(false);
+            setSelectedIdentityLease(null);
+          }}
+          lease={selectedIdentityLease}
+          onUpdate={(updatedDocs) => {
+            setLeases((prev) =>
+              prev.map((l) => (l.id === selectedIdentityLease.id ? { ...l, identityDocuments: updatedDocs } : l))
+            );
+            setSelectedIdentityLease((prev) => (prev ? { ...prev, identityDocuments: updatedDocs } : null));
+          }}
+        />
+      )}
     </div>
   );
 }
