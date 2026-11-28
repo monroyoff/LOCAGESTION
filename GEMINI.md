@@ -38,6 +38,7 @@
 30. [Règle d'Or de Transparence Financière Intégrale des Contrats de Bail](#30-règle-dor-de-transparence-financière-intégrale-des-contrats-de-bail)
 31. [Règle d'Or d'Ergonomie Mobile & Élimination des Bruits Sonores Intempestifs sur le Dashboard](#31-règle-dor-dergonomie-mobile--élimination-des-bruits-sonores-intempestifs-sur-le-dashboard)
 32. [Règle d'Or de Fidélité Géographique Absolue & Prohibition Stricte des Localisations Fictives ou Forcées](#32-règle-dor-de-fidélité-géographique-absolue--prohibition-stricte-des-localisations-fictives-ou-forcées)
+33. [Règle d'Or d'Affichage Intégral du Contact d'Urgence du Preneur dans les Contrats de Bail](#33-règle-dor-daffichage-intégral-du-contact-durgence-du-preneur-dans-les-contrats-de-bail)
 
 ---
 
@@ -1114,6 +1115,32 @@ Le bloc `1. LE BAILLEUR (PROPRIÉTAIRE)` comporte obligatoirement et symétrique
   - Loyer : **25 000 FCFA**
   - Caution légale : **75 000 FCFA**
   - Caution Électricité / Compteurs : **25 000 FCFA**
+
+---
+
+## 33. Règle d'Or d'Affichage Intégral du Contact d'Urgence du Preneur dans les Contrats de Bail
+
+> **RÈGLE D'ORDRE PUBLIC DE SÉCURITÉ CIVILE, DE TRAÇABILITÉ DES PERSONNES ET D'EXHAUSTIVITÉ CONTRACTUELLE**  
+> **La personne à contacter en cas d'urgence déclarée par ou pour le locataire lors de la création d'un contrat de bail (Étape 2 : Nom complet, Numéro de téléphone d'urgence et Lien de parenté / relation) constitue une mention contractuelle essentielle de sécurité des biens et des personnes. Cette identité doit obligatoirement être retranscrite de façon exhaustive et explicite dans le Cadre 2 (« 2. LE PRENEUR (LOCATAIRE) ») du contrat officiel PDF et sur toutes les interfaces de consultation. L'affichage d'un libellé évasif ou anonyme (« Urgence : Proche déclaré » sans nom ni numéro) est formellement proscrit.**
+
+### 1. Mentions Obligatoires dans le Cadre Preneur (Cadre 2 du Contrat PDF)
+Dans le bloc `2. LE PRENEUR (LOCATAIRE)`, la ligne relative au contact d'urgence est obligatoirement formatée comme suit :
+`Urgence : ${emergencyContactName} (Tél: ${emergencyContactPhone} • ${emergencyContactRelation})`  
+*(Exemple scellé : `Urgence : Mme ODJE Félicité (Tél: +229 01 66 12 34 56 • Épouse / Conjointe)`)*.
+
+### 2. Transmission Systématique dans Tous les Flux Applicatifs
+- Tous les déclencheurs de génération de contrat PDF (`generateLeasePDF`, `handleDownloadLeasePDF` dans `/leases`, `/portal`, `/tenants`, `/leases/new`) doivent impérativement propager les trois variables :
+  - `emergencyContactName`
+  - `emergencyContactPhone`
+  - `emergencyContactRelation`
+- En cas d'omission ponctuelle dans les paramètres d'appel d'un composant, le moteur `generateLeasePDF` interroge automatiquement le bail scellé dans le stockage local (`LeaseService` / `localStorage`) pour restituer le contact d'urgence effectivement enregistré lors de la souscription.
+
+### 3. Cas Particulier Scellé du Bail `BAIL-2026-762` (Olouwatoyin Richard ODJE)
+- Le contrat `BAIL-2026-762` en attente de contresignature comporte formellement le contact d'urgence scellé suivant :
+  - **Nom du contact :** `Mme ODJE Félicité`
+  - **Téléphone direct :** `+229 01 66 12 34 56`
+  - **Lien de parenté / Relation :** `Épouse / Conjointe`
+  - **Mention PDF :** `Urgence : Mme ODJE Félicité (Tél: +229 01 66 12 34 56 • Épouse / Conjointe)`
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*
