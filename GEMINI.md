@@ -40,6 +40,7 @@
 32. [Règle d'Or de Fidélité Géographique Absolue & Prohibition Stricte des Localisations Fictives ou Forcées](#32-règle-dor-de-fidélité-géographique-absolue--prohibition-stricte-des-localisations-fictives-ou-forcées)
 33. [Règle d'Or d'Affichage Intégral du Contact d'Urgence du Preneur dans les Contrats de Bail](#33-règle-dor-daffichage-intégral-du-contact-durgence-du-preneur-dans-les-contrats-de-bail)
 34. [Règle d'Or de Conformité Juridique Républicaine du Bail Béninois (Loi n° 2022-30 & Arrêté du 22 juin 2022)](#34-règle-dor-de-conformité-juridique-républicaine-du-bail-béninois-loi-n-2022-30--arrêté-du-22-juin-2022)
+35. [Règle d'Or d'Exclusivité des Règlements Mobile Money & Suppression Stricte du Virement Bancaire dans les Contrats de Bail](#35-règle-dor-dexclusivité-des-règlements-mobile-money--suppression-stricte-du-virement-bancaire-dans-les-contrats-de-bail)
 
 ---
 
@@ -1172,6 +1173,25 @@ Le cadre juridique du contrat officiel de bail d'habitation au Bénin doit oblig
 
 ### 4. Application Immédiate à l'Ensemble des Baux Béninois et au Bail `BAIL-2026-762`
 - Le contrat de bail nouvellement signé par **VOGLOSSOU JOHANE** et en attente de contresignature par **Olouwatoyin Richard ODJE** (`BAIL-2026-762`) ainsi que tous les baux sous juridiction béninoise enregistrés sur la plateforme (`BAIL-2026-421`, etc.) intègrent immédiatement et automatiquement `governingLaw: "Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)"`.
+
+---
+
+## 35. Règle d'Or d'Exclusivité des Règlements Mobile Money & Suppression Stricte du Virement Bancaire dans les Contrats de Bail
+
+> **RÈGLE D'ORDRE FINANCIER, D'INSTANTANÉITÉ DES FLUX ET DE SÉCURISATION DES PAIEMENTS EN AFRIQUE SUBSAHARIENNE**  
+> **Dans les contrats de bail d'habitation et commerciaux émis par LOCAGESTION, les modalités de paiement des loyers et charges sont expressément restreintes et réservées aux canaux certifiés Mobile Money (Wave, MTN Mobile Money, Moov Money). La mention « Virement bancaire direct » est formellement proscrite et bannie de la section « CONDITIONS FINANCIÈRES STRICTES (FCFA) » du contrat officiel ainsi que des clauses réglementaires associées (Article 3), garantissant une réconciliation automatique et instantanée sans dépendre des délais et lourdeurs des virements bancaires traditionnels.**
+
+### 1. Mentions Financières Contractuelles Strictes (Bloc 4 du Contrat PDF)
+Dans le bloc rose *« CONDITIONS FINANCIÈRES STRICTES (FCFA) »* du contrat officiel PDF généré via `generateLeasePDF` ([pdf-download.ts](file:///Users/MAC/Desktop/LOCAGESTION/src/lib/export/pdf-download.ts)), la ligne des canaux acceptés est obligatoirement formulée comme suit :  
+`• Canaux acceptés : Mobile Money (Wave, MTN, Moov)`  
+*Toute inclusion de « Virement bancaire direct » ou de coordonnées RIB/IBAN bancaires est strictement interdite dans les stipulations contractuelles du bail.*
+
+### 2. Harmonie avec les Articles Types du Contrat (Article 3)
+Dans la reproduction intégrale des 9 articles types (Page 2 du contrat PDF et portail résidentiel), l'**ARTICLE 3 (Modalités de paiement du loyer et quittances électroniques)** stipule expressément :  
+> *« Le loyer principal et les charges éventuelles sont payables mensuellement et par anticipation, au plus tard le 5 (cinq) de chaque mois civil échu. Les règlements s'effectuent prioritairement par transfert Mobile Money certifié (Wave, MTN Bénin, Moov Money) sur le compte ouvert au nom du Bailleur... »*
+
+### 3. Application Immédiate au Bail `BAIL-2026-762` et à l'Ensemble des Baux
+- Le contrat de bail nouvellement signé par **VOGLOSSOU JOHANE** et en attente de contresignature par **Olouwatoyin Richard ODJE** (`BAIL-2026-762`) ainsi que tous les baux enregistrés dans [data/leases.json](file:///Users/MAC/Desktop/LOCAGESTION/data/leases.json) et [lease-service.ts](file:///Users/MAC/Desktop/LOCAGESTION/src/lib/services/lease-service.ts) ont été expurgés de toute coordonnée ou mention de virement bancaire. Seuls les numéros certifiés Mobile Money (Wave, MTN, Moov) sont autorisés et scellés.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

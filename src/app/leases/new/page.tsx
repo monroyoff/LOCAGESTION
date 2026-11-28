@@ -2721,7 +2721,7 @@ export default function NewLeasePage() {
                       </span>
                     </div>
                     <div className="text-right text-[10px] text-slate-400">
-                      <span>Règlement : Mobile Money ou Virement</span>
+                      <span>Règlement : Mobile Money certifié (Wave, MTN, Moov)</span>
                     </div>
                   </div>
                 </div>
@@ -3217,7 +3217,7 @@ export default function NewLeasePage() {
                         </span>
                       </div>
                       <div className="text-[10px] text-rose-800">
-                        • Règlement mensuel au plus tard le <strong>{paymentDay}</strong> de chaque mois par Mobile Money ou Virement.
+                        • Règlement mensuel au plus tard le <strong>{paymentDay}</strong> de chaque mois par Mobile Money (Wave, MTN, Moov).
                       </div>
                     </div>
 

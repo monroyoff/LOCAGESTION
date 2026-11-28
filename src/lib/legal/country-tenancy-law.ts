@@ -85,7 +85,7 @@ export const COUNTRIES_TENANCY_LAWS: Record<string, CountryTenancyLaw> = {
         title: 'MODALITÉS DE PAIEMENT DU LOYER ET QUITTANCES ÉLECTRONIQUES',
         summary: 'Exigibilité mensuelle au plus tard le 5 et quittance certifiée sans frais.',
         fullText:
-          "Le loyer principal et les charges éventuelles sont payables mensuellement et par anticipation, au plus tard le 5 (cinq) de chaque mois civil échu. Les règlements s'effectuent prioritairement par transfert Mobile Money certifié (Wave, MTN Bénin, Moov Money) ou virement bancaire direct sur le compte ouvert au nom du Bailleur. Pour chaque paiement reçu, le Bailleur est légalement tenu de délivrer sans délai et sans frais une quittance de loyer horodatée mentionnant le montant net réglé et la période correspondante.",
+          "Le loyer principal et les charges éventuelles sont payables mensuellement et par anticipation, au plus tard le 5 (cinq) de chaque mois civil échu. Les règlements s'effectuent prioritairement par transfert Mobile Money certifié (Wave, MTN Bénin, Moov Money) sur le compte ouvert au nom du Bailleur. Pour chaque paiement reçu, le Bailleur est légalement tenu de délivrer sans délai et sans frais une quittance de loyer horodatée mentionnant le montant net réglé et la période correspondante.",
         isMandatory: true,
       },
       {

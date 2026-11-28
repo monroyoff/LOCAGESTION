@@ -468,7 +468,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
 
   doc.setFont('helvetica', 'normal');
   doc.text(`• Exigibilité : Payable au plus tard le 05 de chaque mois civil`, margin + 4, y + 22);
-  doc.text(`• Canaux acceptés : Mobile Money (Wave, MTN, Moov) ou Virement bancaire direct`, margin + 95, y + 22);
+  doc.text(`• Canaux acceptés : Mobile Money (Wave, MTN, Moov)`, margin + 95, y + 22);
 
   y += 32;
 

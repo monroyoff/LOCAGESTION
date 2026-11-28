@@ -334,7 +334,6 @@ export const INITIAL_LEASES: Lease[] = [
       wave: '+229 01 95 44 44 30',
       mtn: '+229 01 95 44 44 30',
       moov: '+229 01 95 44 44 30',
-      bank: 'BJ061 01001 001234567890 45 (BOA Bénin)',
     },
     landlordSignature: {
       signedBy: 'VOGLOSSOU JOHANE',
@@ -392,7 +391,6 @@ export const INITIAL_LEASES: Lease[] = [
       wave: '+229 01 95 44 44 30',
       mtn: '+229 01 95 44 44 30',
       moov: '+229 01 95 44 44 30',
-      bank: 'BJ061 01001 001234567890 45 (BOA Bénin)',
     },
     landlordSignature: {
       signedBy: 'VOGLOSSOU JOHANE',
@@ -453,7 +451,6 @@ export const INITIAL_LEASES: Lease[] = [
       wave: '+229 01 95 44 44 30',
       mtn: '+229 01 95 44 44 30',
       moov: '+229 01 95 44 44 30',
-      bank: 'BJ061 01001 001234567890 45 (BOA Bénin)',
     },
     landlordSignature: {
       signedBy: 'VOGLOSSOU JOHANE',
@@ -625,7 +622,6 @@ export const LeaseService = {
                 wave: '+229 01 95 44 44 30',
                 mtn: '+229 01 95 44 44 30',
                 moov: '+229 01 95 44 44 30',
-                bank: 'BJ061 01001 001234567890 45 (BOA Bénin)',
               },
             });
             if (jojoLease.landlordSignature) {
@@ -635,6 +631,9 @@ export const LeaseService = {
 
           // Mise à jour universelle des coordonnées certifiées de VOGLOSSOU JOHANE et caution électricité sur tous ses baux
           parsed.forEach((l: Lease) => {
+            if (l.landlordPaymentMethods && 'bank' in l.landlordPaymentMethods) {
+              delete (l.landlordPaymentMethods as Record<string, string | undefined>).bank;
+            }
             if (
               l.country === 'Bénin' ||
               l.id === 'BAIL-2026-762' ||
