@@ -62,6 +62,7 @@ export const PLANS_CONFIG: Record<SubscriptionPlan, PlanConfig> = {
       'Baux, lots & résidences illimités (validité 30 jours)',
       '👑 Encaissements en Espèces, Chèques & Virements 100% LIBRES & ILLIMITÉS (0% commission)',
       'Tous les canaux Mobile Money inclus sans commission plateforme',
+      'Le reversement au bailleur de 100 % exécuté dès le 7 du mois',
       'Quittances scellées certifiées avec QR Code pour TOUS les modes (y compris Espèces)',
       'Maintenance multi-lots & carnet d’artisans centralisé',
       'Préavis de résiliation, mises en demeure & contentieux huissier (OHADA)',

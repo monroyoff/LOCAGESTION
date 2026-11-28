@@ -28,7 +28,7 @@ export function LandingPricing() {
     },
     {
       q: 'Comment fonctionne le reversement sur mon compte bailleur ?',
-      a: 'Dès que le locataire valide son paiement (Wave, MTN Mobile Money, Moov Money, Orange Money ou Celtiis Cash), la transaction est divisée : 98% nets font l\'objet d\'un reversement programmé dès le 7 du mois sur votre compte Mobile Money ou bancaire, et la commission de 2% est prélevée pour la plateforme.',
+      a: 'Dès que le locataire valide son paiement (Wave, MTN Mobile Money, Moov Money, Orange Money ou Celtiis Cash), la transaction est sécurisée : en Formule Sérénité (0 FCFA fixe), 98% nets font l\'objet d\'un reversement programmé dès le 7 du mois sur votre compte Mobile Money ou bancaire (commission de 2%). En Formule Pro (5 000 FCFA / 30 jours), le reversement au bailleur de 100 % est exécuté dès le 7 du mois sans aucun prélèvement de commission par la plateforme.',
     },
     {
       q: 'Puis-je continuer à encaisser des loyers en espèces ou par virement ?',
@@ -321,6 +321,10 @@ export function LandingPricing() {
                 <li className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-900/50">
                   <span className="material-symbols-outlined text-[16px] text-orange-500 shrink-0">local_fire_department</span>
                   <span>👑 Espèces &amp; Virements 100% LIBRES (0% commission)</span>
+                </li>
+                <li className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-900/50">
+                  <span className="material-symbols-outlined text-[16px] text-emerald-600 shrink-0">payments</span>
+                  <span>Le reversement au bailleur de 100 % exécuté dès le 7 du mois</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-[16px] text-emerald-500 shrink-0">check_circle</span>

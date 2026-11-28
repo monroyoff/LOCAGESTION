@@ -657,6 +657,7 @@ Avant de conclure toute tâche impliquant la synchronisation, le réseau, les ap
    - Un bandeau pédagogique rappelle au bailleur en Sérénité que ses encaissements et quittances sont automatisés à 100% via Mobile Money, avec un raccourci pour débloquer les encaissements manuels en passant en Pro.
 4. **Landing Page & Grille Tarifaire (`LandingPricing.tsx` & `UpgradePlanModal.tsx`) :**
    - Affichage transparent dans les cartes de prix et la FAQ de la règle : Sérénité = 100% Mobile Money automatisé (reversement programmé dès le 7 du mois de 98% net, encaissements manuels bloqués), Pro = 5 000 FCFA / 30 jours, tous canaux libres à 0% de commission.
+   - **Mention Obligatoire Formule Pro :** La mention « **Le reversement au bailleur de 100 % exécuté dès le 7 du mois** » doit impérativement figurer sur la Landing Page (`LandingPricing.tsx`), dans la modale d'upgrade (`UpgradePlanModal.tsx`) et dans le service de plans (`plan-service.ts`), rappelant au bailleur qu'aucune commission n'est prélevée sur ses encaissements et que 100 % des loyers perçus lui sont reversés dès le 7 de chaque mois.
 5. **Console de Déboursement & Reversements Bailleurs Super-Admin (`/admin` & `PayoutService`) :**
    - Suivi comptable en temps réel des encaissements Mobile Money FedaPay (100 %) conservés sur le compte marchand `acc_3137475447` (MONROY AG).
    - Décomposition mathématique scellée : 2 % conservés par LOCAGESTION (commission plateforme Sérénité) et 98 % nets à reverser aux bailleurs partenaires (reversement programmé dès le 7 du mois).

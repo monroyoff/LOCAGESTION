@@ -465,6 +465,10 @@ export function UpgradePlanModal({
                         <Flame className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                         <span>👑 Espèces &amp; Virements 100% LIBRES (0% commission)</span>
                       </li>
+                      <li className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded-md">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span>Le reversement au bailleur de 100 % exécuté dès le 7 du mois</span>
+                      </li>
                       <li className="flex items-center gap-1.5 font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                         <span>Quittances scellées certifiées QR Code pour TOUS les modes</span>
