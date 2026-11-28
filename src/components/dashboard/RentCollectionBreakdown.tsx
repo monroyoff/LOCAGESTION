@@ -14,34 +14,34 @@ export function RentCollectionBreakdown({ breakdown }: RentCollectionBreakdownPr
   const capitalizedMonth = currentMonthName.charAt(0).toUpperCase() + currentMonthName.slice(1);
 
   return (
-    <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
+    <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-soft">
+      {/* Header compact */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5 pb-2.5 border-b border-slate-100">
         <div>
-          <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <span>Suivi du Recouvrement des Loyers ({capitalizedMonth})</span>
+          <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+            <span>Suivi du Recouvrement ({capitalizedMonth})</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-[11px] text-slate-400 mt-0.5">
             {totalBaux > 0 ? `Sur ${totalBaux} bail(s) actif(s) en cours` : 'Aucun bail actif pour le moment'}
           </p>
         </div>
-        <span className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
+        <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
           Total attendu : <strong>{formatFCFA(breakdown.paidAmount + breakdown.partialAmount + breakdown.overdueAmount)}</strong>
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        {/* Visual Donut / Progress Gauge - 5 cols */}
-        <div className="md:col-span-5 relative py-2 flex items-center justify-center">
-          {/* SVG Donut Ring */}
-          <svg className="w-48 h-48 transform -rotate-90" viewBox="0 0 100 100">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        {/* Visual Donut / Progress Gauge réduit de moitié */}
+        <div className="sm:col-span-5 relative py-1 flex items-center justify-center">
+          {/* SVG Donut Ring compact */}
+          <svg className="w-28 h-28 sm:w-32 sm:h-32 transform -rotate-90" viewBox="0 0 100 100">
             {/* Background track */}
             <circle
               cx="50"
               cy="50"
               r="40"
               stroke="#f1f5f9"
-              strokeWidth="12"
+              strokeWidth="10"
               fill="transparent"
             />
             {/* Overdue segment (Rose) */}
@@ -50,7 +50,7 @@ export function RentCollectionBreakdown({ breakdown }: RentCollectionBreakdownPr
               cy="50"
               r="40"
               stroke="#f43f5e"
-              strokeWidth="12"
+              strokeWidth="10"
               strokeDasharray={`${breakdown.overduePct * 2.51} 251`}
               strokeDashoffset="0"
               fill="transparent"
@@ -63,7 +63,7 @@ export function RentCollectionBreakdown({ breakdown }: RentCollectionBreakdownPr
               cy="50"
               r="40"
               stroke="#f59e0b"
-              strokeWidth="12"
+              strokeWidth="10"
               strokeDasharray={`${breakdown.partialPct * 2.51} 251`}
               strokeDashoffset={`${-breakdown.overduePct * 2.51}`}
               fill="transparent"
@@ -76,7 +76,7 @@ export function RentCollectionBreakdown({ breakdown }: RentCollectionBreakdownPr
               cy="50"
               r="40"
               stroke="#10b981"
-              strokeWidth="12"
+              strokeWidth="10"
               strokeDasharray={`${breakdown.paidPct * 2.51} 251`}
               strokeDashoffset={`${-(breakdown.overduePct + breakdown.partialPct) * 2.51}`}
               fill="transparent"
@@ -85,86 +85,86 @@ export function RentCollectionBreakdown({ breakdown }: RentCollectionBreakdownPr
             />
           </svg>
 
-          {/* Inner Center Label */}
+          {/* Inner Center Label compact */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
+            <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-none">
               {breakdown.paidPct}%
             </span>
-            <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">
+            <span className="text-[9px] font-black text-emerald-600 uppercase tracking-wider mt-0.5">
               Recouvré
             </span>
-            <span className="text-[10px] text-slate-400 mt-0.5">
-              {breakdown.paidCount} / {totalBaux} locataires
+            <span className="text-[8.5px] text-slate-400 mt-0.5">
+              {breakdown.paidCount}/{totalBaux} locataires
             </span>
           </div>
         </div>
 
-        {/* Breakdown Rows - 7 cols */}
-        <div className="md:col-span-7 space-y-3">
+        {/* Breakdown Rows compacts */}
+        <div className="sm:col-span-7 space-y-2">
           {/* Payés */}
-          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shrink-0" />
+          <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shrink-0" />
               <div>
-                <span className="text-xs font-bold text-slate-800 block">
+                <span className="text-xs font-bold text-slate-800 block leading-tight">
                   Loyers Soldés ({breakdown.paidCount})
                 </span>
-                <span className="text-[10px] text-emerald-700 font-semibold">
+                <span className="text-[9.5px] text-emerald-700 font-semibold block">
                   Quittances émises
                 </span>
               </div>
             </div>
             <div className="text-right">
-              <span className="text-xs font-black text-slate-900 block">
+              <span className="text-xs font-black text-slate-900 block leading-tight">
                 {formatFCFA(breakdown.paidAmount)}
               </span>
-              <span className="text-[10px] font-bold text-slate-500">
+              <span className="text-[9.5px] font-bold text-slate-500">
                 {breakdown.paidPct}%
               </span>
             </div>
           </div>
 
           {/* Partiels */}
-          <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/60 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-3 h-3 rounded-full bg-amber-500 shadow-sm shrink-0" />
+          <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/60 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-sm shrink-0" />
               <div>
-                <span className="text-xs font-bold text-slate-800 block">
+                <span className="text-xs font-bold text-slate-800 block leading-tight">
                   Paiements Partiels ({breakdown.partialCount})
                 </span>
-                <span className="text-[10px] text-amber-700 font-semibold">
+                <span className="text-[9.5px] text-amber-700 font-semibold block">
                   Acomptes reçus
                 </span>
               </div>
             </div>
             <div className="text-right">
-              <span className="text-xs font-black text-slate-900 block">
+              <span className="text-xs font-black text-slate-900 block leading-tight">
                 {formatFCFA(breakdown.partialAmount)}
               </span>
-              <span className="text-[10px] font-bold text-slate-500">
+              <span className="text-[9.5px] font-bold text-slate-500">
                 {breakdown.partialPct}%
               </span>
             </div>
           </div>
 
           {/* En Retard */}
-          <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/60 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-3 h-3 rounded-full bg-rose-500 shadow-sm shrink-0" />
+          <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/60 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-sm shrink-0" />
               <div>
-                <span className="text-xs font-bold text-slate-800 block">
+                <span className="text-xs font-bold text-slate-800 block leading-tight">
                   Impayés / En Retard ({breakdown.overdueCount})
                 </span>
-                <span className="text-[10px] text-rose-700 font-semibold">
+                <span className="text-[9.5px] text-rose-700 font-semibold block">
                   Relances prêtes
                 </span>
               </div>
             </div>
             <div className="text-right">
-              <span className="text-xs font-black text-rose-600 block">
+              <span className="text-xs font-black text-rose-600 block leading-tight">
                 {formatFCFA(breakdown.overdueAmount)}
               </span>
-              <span className="text-[10px] font-bold text-rose-600">
+              <span className="text-[9.5px] font-bold text-rose-600">
                 {breakdown.overduePct}%
               </span>
             </div>
