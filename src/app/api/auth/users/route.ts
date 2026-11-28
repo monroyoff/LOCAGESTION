@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
       body.lastName = 'Voglossou';
       body.name = 'VOGLOSSOU JOHANE';
       body.phone = '+229 01 95 44 44 30';
+      body.ifuNumber = '0202463564916';
       body.password = body.password || 'Forever1122$';
       body.emailVerified = true;
       body.isIdentitySealed = true;

@@ -226,6 +226,7 @@ function mergeUserIntoList(currentUsers: any[], incomingUser: any) {
     incomingUser.lastName = 'Voglossou';
     incomingUser.name = 'VOGLOSSOU JOHANE';
     incomingUser.phone = '+229 01 95 44 44 30';
+    incomingUser.ifuNumber = '0202463564916';
     incomingUser.password = incomingUser.password || 'Forever1122$';
     incomingUser.emailVerified = true;
     incomingUser.isIdentitySealed = true;

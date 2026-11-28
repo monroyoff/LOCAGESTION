@@ -24,7 +24,7 @@ function getPdfLandlordProfile(explicitLandlord?: string) {
   const country = (isLandlordRole && current?.residenceCountry) || 'Bénin';
   const phone = (isLandlordRole && current?.phone) || '+229 01 95 44 44 30';
   const email = (isLandlordRole && current?.email) || 'omegafacture@gmail.com';
-  const ifu = (isLandlordRole && (current?.ifu || current?.ifuNumber)) || '3201984210987';
+  const ifu = (isLandlordRole && (current?.ifu || current?.ifuNumber)) || '0202463564916';
   const address = (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) || 'Haie Vive, Cotonou (Bénin)';
   return { name, representative, city, country, phone, email, ifu, address };
 }
@@ -533,7 +533,7 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
-  doc.text(`IFU : ${payment.landlordIfu || receiptLandlord.ifu || '3201984210987'}`, margin + 4, y + 17);
+  doc.text(`IFU : ${payment.landlordIfu || receiptLandlord.ifu || '0202463564916'}`, margin + 4, y + 17);
   doc.text(`Tél : ${payment.landlordPhone || receiptLandlord.phone || '+229 01 95 44 44 30'}`, margin + 4, y + 22);
   doc.text(`Adresse : ${payment.landlordAddress || receiptLandlord.address || 'Haie Vive, Cotonou (Bénin)'}`, margin + 4, y + 27);
   doc.text('Mandat certifié sur locagestion.site', margin + 4, y + 32);

@@ -338,7 +338,7 @@ export function FedaPayCheckoutModal({
       landlordName: lease?.landlordSignature?.signedBy || lease?.landlordName || 'Bailleur',
       landlordPhone: lease?.landlordPhone || lease?.landlordWhatsapp || '+229 01 95 44 44 30',
       landlordAddress: lease?.propertyAddress || 'Cotonou, Bénin',
-      landlordIfu: lease?.landlordIfu || '3201984210987',
+      landlordIfu: lease?.landlordIfu || '0202463564916',
       tenantName: tenantUser?.name || lease?.tenant || 'Locataire',
       tenantPhone: tenantUser?.phone || lease?.tenantPhone || `${countryCode} ${payerPhone}`,
       tenantEmail: tenantUser?.email || lease?.tenantEmail || '',

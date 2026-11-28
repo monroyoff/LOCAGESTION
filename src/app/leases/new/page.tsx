@@ -930,7 +930,7 @@ export default function NewLeasePage() {
       landlordPhone: user?.phone || '+229 01 95 44 44 30',
       landlordWhatsapp: user?.phone || '+229 01 95 44 44 30',
       landlordEmail: user?.email || 'jobovog@gmail.com',
-      landlordIfu: user?.ifuNumber || '3201984210987',
+      landlordIfu: user?.ifuNumber || '0202463564916',
       landlordAddress: user?.residenceDistrict
         ? `${user.residenceDistrict}, ${user.residenceCity || 'Cotonou'}`
         : 'Haie Vive, Cotonou, Bénin',

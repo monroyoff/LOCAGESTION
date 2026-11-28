@@ -1018,7 +1018,7 @@ function TenantPortalContent() {
 
     if (!phone) phone = '+229 01 95 44 44 30';
     if (!email) email = 'jobovog@gmail.com';
-    if (!ifu) ifu = '3201984210987';
+    if (!ifu) ifu = '0202463564916';
     if (!address) address = 'Haie Vive, Cotonou, Bénin';
     if (!wave) wave = phone;
     if (!mtn) mtn = phone;

@@ -328,7 +328,7 @@ export const INITIAL_LEASES: Lease[] = [
     landlordPhone: '+229 01 95 44 44 30',
     landlordWhatsapp: '+229 01 95 44 44 30',
     landlordEmail: 'jobovog@gmail.com',
-    landlordIfu: '3201984210987',
+    landlordIfu: '0202463564916',
     landlordAddress: 'Haie Vive, Cotonou, Bénin',
     landlordPaymentMethods: {
       wave: '+229 01 95 44 44 30',
@@ -386,7 +386,7 @@ export const INITIAL_LEASES: Lease[] = [
     landlordPhone: '+229 01 95 44 44 30',
     landlordWhatsapp: '+229 01 95 44 44 30',
     landlordEmail: 'jobovog@gmail.com',
-    landlordIfu: '3201984210987',
+    landlordIfu: '0202463564916',
     landlordAddress: 'Haie Vive, Cotonou, Bénin',
     landlordPaymentMethods: {
       wave: '+229 01 95 44 44 30',
@@ -564,7 +564,7 @@ export const LeaseService = {
               landlordPhone: '+229 01 95 44 44 30',
               landlordWhatsapp: '+229 01 95 44 44 30',
               landlordEmail: 'jobovog@gmail.com',
-              landlordIfu: '3201984210987',
+              landlordIfu: '0202463564916',
               landlordAddress: 'Haie Vive, Cotonou, Bénin',
               landlordPaymentMethods: {
                 wave: '+229 01 95 44 44 30',
@@ -577,6 +577,17 @@ export const LeaseService = {
               jojoLease.landlordSignature.signedBy = 'VOGLOSSOU JOHANE';
             }
           }
+
+          // Mise à jour universelle de l'IFU certifié de VOGLOSSOU JOHANE sur tous ses baux
+          parsed.forEach((l: Lease) => {
+            if (
+              l.landlordId === 'usr-bailleur-voglossou' ||
+              (l.landlordName && l.landlordName.toUpperCase().includes('VOGLOSSOU')) ||
+              (l.landlordEmail && l.landlordEmail.toLowerCase().includes('jobovog'))
+            ) {
+              l.landlordIfu = '0202463564916';
+            }
+          });
 
           try {
             localStorage.setItem(LEASES_STORAGE_KEY, JSON.stringify(parsed));

@@ -40,7 +40,7 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
   const resolvedLandlordIfu =
     payment.landlordIfu ||
     (isLandlordUser ? (user?.ifuNumber || user?.ifu) : null) ||
-    '3201984210987';
+    '0202463564916';
   const resolvedLandlordAddress =
     payment.landlordAddress ||
     (isLandlordUser ? (user?.propertyAddress || user?.residenceCity) : null) ||
