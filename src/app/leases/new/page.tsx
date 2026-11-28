@@ -62,6 +62,7 @@ import { SkeletonStepperForm } from '@/components/ui/SkeletonLoader';
 import { UserSpace, Property, RentalListing } from '@/lib/types';
 import { ListingsService } from '@/lib/services/listings-service';
 import { MOCK_PROPERTIES, COUNTRIES_CITIES } from '@/lib/data/mock-data';
+import { CitySearchCombobox } from '@/components/ui/CitySearchCombobox';
 import { generateLeasePDF } from '@/lib/export/pdf-download';
 import { InspectionModal, InspectionData } from '@/components/leases/InspectionModal';
 import { InspectionService } from '@/lib/services/inspection-service';
@@ -1584,7 +1585,7 @@ export default function NewLeasePage() {
                           </select>
                         </div>
 
-                        {/* 2. Sélecteur de Ville (Dynamique selon le pays) */}
+                        {/* 2. Moteur de Recherche de Ville */}
                         <div>
                           <label className="text-xs font-bold text-slate-700 block mb-1 flex items-center justify-between">
                             <span>Ville / Commune</span>
@@ -1592,29 +1593,17 @@ export default function NewLeasePage() {
                               {currentCountryCities.length} localités
                             </span>
                           </label>
-                          <select
-                            value={isCustomCity ? '__AUTRE_VILLE__' : manualCity}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val === '__AUTRE_VILLE__') {
-                                setIsCustomCity(true);
-                                setCustomCityName('');
-                              } else {
-                                setIsCustomCity(false);
-                                setManualCity(val);
-                              }
+                          <CitySearchCombobox
+                            value={manualCity}
+                            onChange={(city) => {
+                              setManualCity(city);
+                              setIsCustomCity(false);
                             }}
-                            className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none cursor-pointer"
-                          >
-                            {currentCountryCities.map((cityName) => (
-                              <option key={cityName} value={cityName}>
-                                {cityName}
-                              </option>
-                            ))}
-                            <option value="__AUTRE_VILLE__">
-                              ✍️ Autre ville / localité (Saisie libre)...
-                            </option>
-                          </select>
+                            country={selectedCountryName}
+                            cities={currentCountryCities}
+                            allowCustom={true}
+                            placeholder="Rechercher une ville (ex: Allada, Cotonou...)"
+                          />
                         </div>
 
                         {/* 3. Quartier / Repère */}
@@ -1631,27 +1620,6 @@ export default function NewLeasePage() {
                           />
                         </div>
                       </div>
-
-                      {/* Champ de saisie libre si 'Autre ville' est sélectionné */}
-                      {isCustomCity && (
-                        <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                          <label className="text-xs font-bold text-amber-900 shrink-0">
-                            Nom de votre ville / localité :
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="Saisissez le nom exact de la ville..."
-                            value={customCityName}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setCustomCityName(val);
-                              setManualCity(val);
-                            }}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-                            autoFocus
-                          />
-                        </div>
-                      )}
                     </div>
                   </div>
                 )}

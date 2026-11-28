@@ -957,14 +957,22 @@ Le son et la notification de cloche sont impérativement déclenchés lors de :
   - Les plafonds légaux de caution et d'avance (ex: 3 mois au Bénin selon la Loi 2018-12, 2 mois en Côte d'Ivoire selon la Loi 2019-576).
   - La juridiction compétente en cas de litige.
 
-### 2. Catalogue de Villes Exhaustif par Pays & Intégration d'Allada
-- La liste déroulante des villes s'adapte en temps réel selon le pays sélectionné (`COUNTRIES_CITIES[selectedCountryName].cities`).
-- Pour le Bénin, la liste contient obligatoirement l'intégralité des 77 communes et grandes agglomérations : **Allada**, Cotonou, Abomey-Calavi, Porto-Novo, Parakou, Ouidah, Bohicon, Djougou, Natitingou, Kandi, Dassa-Zoumè, Lokossa, etc.
-- Un indicateur numérique discret affiche le nombre de localités couvertes (ex: *« 77 localités »* pour le Bénin).
+### 2. Catalogue de Villes Exhaustif & Moteur de Recherche Prédictif (`CitySearchCombobox`)
+- **Éradication des Menus `<select>` Statiques Interminables :** Sur l'ensemble de la plateforme, le choix de ville ne se fait plus via des menus déroulants rigides à défilement fastidieux (77 communes au Bénin). Il est propulsé universellement par le composant moderne **`CitySearchCombobox`**.
+- **Recherche Instantanée & Tolérance aux Accents :** L'utilisateur tape simplement les premières lettres (ex: *« all »* pour Allada, *« cot »* pour Cotonou, *« calavi »* pour Abomey-Calavi) : les suggestions se filtrent en temps réel avec mise en avant visuelle, navigation clavier (Flèches Haut/Bas, Entrée, Échap) et pastille de comptage des résultats.
+- **Déploiement Universel sur Toute la Plateforme :**
+  1. **Création de baux (`/leases/new`) :** Saisie directe fluide du lieu du bien.
+  2. **Portail Annonces & Feed (`/listings`) :** Filtrage instantané des logements par ville ou « Toutes les villes ».
+  3. **Guichet de Recherche Globale (`GlobalSearchModal`) :** Recherche multi-critères rapide accessible depuis la loupe header.
+  4. **Patrimoine Bailleur (`NewPropertyModal`) :** Ajout de résidences et immeubles au catalogue.
+  5. **Console de Publication (`PublishListingModal`) :** Mandats et annonces bailleurs/démarcheurs.
+  6. **Gestion de Profil (`UserProfileModal`) :** Modification de la ville de résidence.
+  7. **Onboarding & Inscription (`/auth/register`) :** Sélection dynamique de la ville d'établissement.
 
-### 3. Option de Saisie Libre pour Localités Non Listées (`__AUTRE_VILLE__`)
-- En fin de liste de chaque pays, une option dédiée `✍️ Autre ville / localité (Saisie libre)...` permet de saisir manuellement n'importe quel village, arrondissement ou hameau spécifique.
-- Dès sélection de cette option, un champ textuel interactif s'ouvre pour renseigner le nom exact de la localité sans bloquer l'enregistrement du contrat de bail.
+### 3. Option de Saisie Libre pour Localités Spécifiques (`allowCustom`)
+- Lorsque le mode personnalisé est activé (`allowCustom={true}`), si le terme tapé par l'utilisateur ne figure pas dans le catalogue officiel (ex: village, arrondissement rural, hameau particulier), une option interactive s'affiche automatiquement :  
+  `✍️ Utiliser "[Nom saisi]" (Saisie libre)...`
+- Un simple clic ou appui sur Entrée valide immédiatement le nom de cette localité spécifique sans bloquer l'enregistrement.
 
 ---
 

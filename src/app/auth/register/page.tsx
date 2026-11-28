@@ -32,6 +32,7 @@ import {
 import { useAuth } from '@/lib/context/space-context';
 import { UserSpace } from '@/lib/types';
 import { COUNTRIES_CITIES } from '@/lib/data/mock-data';
+import { CitySearchCombobox } from '@/components/ui/CitySearchCombobox';
 import { detectUserGeoLocation, UserGeoLocation } from '@/lib/services/geo-service';
 import { AuthService, getCountryMatriculeCode } from '@/lib/services/auth-service';
 import { ListingsService } from '@/lib/services/listings-service';
@@ -1194,23 +1195,16 @@ export default function RegisterPage() {
                   <label className="text-xs font-bold text-slate-300 block mb-1.5">
                     Ville de résidence <span className="text-rose-400">*</span>
                   </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      list="cities-suggestions"
-                      value={residenceCity}
-                      onChange={(e) => setResidenceCity(e.target.value)}
-                      placeholder="ex: Cotonou, Paris, Abidjan..."
-                      className="w-full pl-10 pr-3.5 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
-                      required
-                    />
-                    <datalist id="cities-suggestions">
-                      {availableCities.map((city) => (
-                        <option key={city} value={city} />
-                      ))}
-                    </datalist>
-                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  </div>
+                  <CitySearchCombobox
+                    theme="dark"
+                    value={residenceCity}
+                    onChange={(city) => setResidenceCity(city)}
+                    country={residenceCountry}
+                    cities={availableCities}
+                    allowCustom={true}
+                    placeholder="Taper votre ville (ex: Cotonou, Allada, Paris...)"
+                    required
+                  />
                 </div>
               </div>
 

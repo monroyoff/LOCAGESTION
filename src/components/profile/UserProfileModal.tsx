@@ -42,6 +42,7 @@ import {
 } from '@/lib/services/geo-service';
 import { AuthService, isCanonicalJojoVog } from '@/lib/services/auth-service';
 import { COUNTRIES_CITIES } from '@/lib/data/mock-data';
+import { CitySearchCombobox } from '@/components/ui/CitySearchCombobox';
 import { notifySave } from '@/lib/notifications/action-notifier';
 import { useSpace } from '@/lib/context/space-context';
 import { ListingsService } from '@/lib/services/listings-service';
@@ -952,22 +953,14 @@ export function UserProfileModal({
                   <MapPin className="w-3.5 h-3.5 text-brand-500" />
                   <span>Ville de résidence</span>
                 </label>
-                <div className="relative">
-                  <select
-                    value={profile.residenceCity}
-                    onChange={(e) => setProfile({ ...profile, residenceCity: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all appearance-none cursor-pointer"
-                  >
-                    {currentCountryData.cities.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
-                    ▼
-                  </div>
-                </div>
+                <CitySearchCombobox
+                  value={profile.residenceCity}
+                  onChange={(city) => setProfile({ ...profile, residenceCity: city })}
+                  country={profile.residenceCountry}
+                  cities={currentCountryData.cities}
+                  allowCustom={true}
+                  placeholder="Rechercher une ville..."
+                />
               </div>
 
               {/* Quartier / Emplacement actuel */}

@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { COUNTRIES_CITIES } from '@/lib/data/mock-data';
+import { CitySearchCombobox } from '@/components/ui/CitySearchCombobox';
 import { Property } from '@/lib/types';
 import { formatFCFA } from '@/lib/money/format';
 import { getUserResidenceCountry, getUserResidenceCity } from '@/lib/services/geo-service';
@@ -277,31 +278,18 @@ export function NewPropertyModal({
                   {cities.length} villes
                 </span>
               </div>
-              <select
-                value={isCustomCity ? '__custom__' : city}
-                onChange={(e) => handleCitySelect(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
-              >
-                {cities.map((ci) => (
-                  <option key={ci} value={ci}>
-                    {ci}
-                  </option>
-                ))}
-                <option value="__custom__">✨ Autre ville (saisir manuellement)...</option>
-              </select>
-
-              {isCustomCity && (
-                <div className="mt-2 animate-in fade-in duration-150">
-                  <input
-                    type="text"
-                    required
-                    value={customCity}
-                    onChange={(e) => setCustomCity(e.target.value)}
-                    placeholder="Préciser le nom de la ville ou commune..."
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-brand-400 text-xs font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
-                </div>
-              )}
+              <CitySearchCombobox
+                value={isCustomCity ? customCity : city}
+                onChange={(c) => {
+                  setCity(c);
+                  setIsCustomCity(false);
+                  setCustomCity('');
+                }}
+                country={country}
+                cities={cities}
+                allowCustom={true}
+                placeholder="Rechercher une ville..."
+              />
             </div>
           </div>
 
