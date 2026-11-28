@@ -363,7 +363,7 @@ export default function DashboardPage() {
             />
           </section>
 
-          {/* 4. Donut Recouvrement & Encaissements Mensuels */}
+          {/* 4. Suivi du Recouvrement des Loyers */}
           <section aria-label="Finances et encaissements" className="order-4 lg:order-3">
             <RentCollectionBreakdown breakdown={dashboardKPIs.rentBreakdown} />
           </section>
