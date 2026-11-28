@@ -180,20 +180,13 @@ export default function DashboardPage() {
 
   const handleDashboardCardClick = (cardId: string) => {
     if (cardId === 'collected') {
-      setDashboardPaymentTab('paye');
-      if (typeof document !== 'undefined') {
-        const el = document.getElementById('operations-suivi-loyers');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-      showToast('Filtre actif : Affichage immédiat des loyers soldés');
+      router.push('/payments?status=paye');
     } else if (cardId === 'expenses') {
       router.push('/incidents');
     } else if (cardId === 'average') {
       router.push('/properties');
     } else if (cardId === 'net_income') {
-      router.push('/payments?status=paye');
+      router.push('/payments');
     }
   };
 

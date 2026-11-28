@@ -76,7 +76,7 @@ export function StatCards({ kpis, onCardClick }: StatCardsProps) {
   };
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
       {cards.map((card) => {
         const Icon = card.icon;
         const isPositive = card.variation >= 0;
@@ -86,30 +86,30 @@ export function StatCards({ kpis, onCardClick }: StatCardsProps) {
             key={card.id}
             type="button"
             onClick={() => handleCardClick(card)}
-            className={`p-3.5 rounded-2xl border transition-all text-left flex items-center justify-between group cursor-pointer hover:shadow-sm ${card.bgColor} ${card.borderColor}`}
+            className={`relative p-2.5 sm:p-3.5 rounded-2xl border transition-all text-left flex items-center group cursor-pointer hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.98] ${card.bgColor} ${card.borderColor}`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 w-full pr-4 sm:pr-6">
               <div
-                className={`w-8 h-8 rounded-xl ${card.color} text-white flex items-center justify-center shrink-0 shadow-sm`}
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl ${card.color} text-white flex items-center justify-center shrink-0 shadow-sm`}
               >
-                <Icon className="w-4 h-4 stroke-[2.2]" />
+                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-bold text-slate-600 block leading-tight truncate">
+                <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 block leading-tight">
                   {card.title}
                 </span>
-                <div className="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
-                  <span className="text-sm sm:text-base font-black text-slate-900 leading-tight">
+                <div className="flex items-baseline gap-1 mt-0.5 flex-wrap">
+                  <span className="text-xs sm:text-sm md:text-base font-black text-slate-900 leading-tight whitespace-nowrap">
                     {formatFCFA(card.amount)}
                   </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 shrink-0">
+                  <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 shrink-0">
                     ({isPositive ? '+' : ''}{card.variation}%)
                   </span>
                 </div>
               </div>
             </div>
 
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all shrink-0 ml-1" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all shrink-0 absolute right-2 top-1/2 -translate-y-1/2" />
           </button>
         );
       })}
