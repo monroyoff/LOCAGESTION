@@ -415,16 +415,16 @@ export const INITIAL_LEASES: Lease[] = [
     tenantEmail: 'odjetoyin@gmail.com',
     tenantPhone: '+229 01 62 81 44 17',
     tenantMatricule: 'LOCA-MAT-BJ-89102',
-    tenantAddress: 'Haie Vive, Cotonou',
+    tenantAddress: 'Allada, Quartier Donou/Wakpleta',
     tenantIdType: 'CIP / CNI',
     tenantIdNumber: 'Certifiée',
     emergencyContactName: 'Proche déclaré',
     property: 'Chambre salon sanitaire avec couloir',
     unit: 'Chambre salon sanitaire',
-    propertyAddress: 'Haie Vive, Cotonou, Bénin',
-    propertyDistrict: 'Haie Vive',
-    propertyCity: 'Cotonou',
-    propertyLocation: 'Haie Vive, Cotonou, Bénin',
+    propertyAddress: 'Quartier Donou/Wakpleta, Allada, Bénin',
+    propertyDistrict: 'Donou/Wakpleta',
+    propertyCity: 'Allada',
+    propertyLocation: 'Allada, Quartier Donou/Wakpleta, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
     governingLaw: 'Loi n° 2018-12 du 02 juillet 2018 (Bénin)',
@@ -652,7 +652,14 @@ export const LeaseService = {
               l.landlordWhatsapp = '+229 01 95 44 44 30';
               l.landlordEmail = 'jobovog@gmail.com';
               l.landlordIfu = '0202463564916';
-              l.landlordAddress = 'Haie Vive, Cotonou, Bénin';
+              l.landlordAddress = l.landlordAddress || 'Haie Vive, Cotonou, Bénin';
+              l.property = 'Chambre salon sanitaire avec couloir';
+              l.unit = 'Chambre salon sanitaire';
+              l.propertyAddress = 'Quartier Donou/Wakpleta, Allada, Bénin';
+              l.propertyDistrict = 'Donou/Wakpleta';
+              l.propertyCity = 'Allada';
+              l.propertyLocation = 'Allada, Quartier Donou/Wakpleta, Bénin';
+              l.country = 'Bénin';
               l.utilitiesDeposit = l.utilitiesDeposit || 25000;
               l.deposit = l.deposit || 75000;
               l.rent = l.rent || 25000;

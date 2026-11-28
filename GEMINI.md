@@ -37,6 +37,7 @@
 29. [Règle d'Or d'Intégrité Complète du Bailleur & Mentions Légales dans les Contrats de Bail](#29-règle-dor-dintégrité-complète-du-bailleur--mentions-légales-dans-les-contrats-de-bail)
 30. [Règle d'Or de Transparence Financière Intégrale des Contrats de Bail](#30-règle-dor-de-transparence-financière-intégrale-des-contrats-de-bail)
 31. [Règle d'Or d'Ergonomie Mobile & Élimination des Bruits Sonores Intempestifs sur le Dashboard](#31-règle-dor-dergonomie-mobile--élimination-des-bruits-sonores-intempestifs-sur-le-dashboard)
+32. [Règle d'Or de Fidélité Géographique Absolue & Prohibition Stricte des Localisations Fictives ou Forcées](#32-règle-dor-de-fidélité-géographique-absolue--prohibition-stricte-des-localisations-fictives-ou-forcées)
 
 ---
 
@@ -1081,6 +1082,38 @@ Le bloc `1. LE BAILLEUR (PROPRIÉTAIRE)` comporte obligatoirement et symétrique
 ### 2. Discrétion Auditive & Remplacement des Pop-ups Intempestives
 - Le clic sur la carte *Loyers Encaissés* ou toute autre StatCard applique instantanément le filtre d'affichage correspondant (ex: activation du filtre des loyers soldés dans la liste) ou oriente vers les opérations associées avec une animation douce.
 - Il est formellement interdit de déclencher un signal sonore strident ou d'afficher une fenêtre surgissante intrusive (« Enregistrement validé ! ») lors d'une simple consultation ou d'un filtrage du tableau de bord. Les alertes sonores et modales de succès restent strictement réservées aux opérations effectives d'écriture (enregistrement réussi d'un nouveau loyer, encaissement confirmé, signature de contrat).
+
+---
+
+## 32. Règle d'Or de Fidélité Géographique Absolue & Prohibition Stricte des Localisations Fictives ou Forcées
+
+> **RÈGLE D'INTÉGRITÉ TERRITORIALE, DE PRÉCISION CADASTRALE ET DE RESPECT STRICT DE LA LOCALITÉ DU BIEN**  
+> **La localisation géographique du logement loué (Ville/Commune, Quartier, Repère local, Adresse exacte) saisie par le bailleur lors de la rédaction d'un bail ou issue du catalogue d'annonces est inviolable et sacrée. Il est formellement et universellement prohibé d'injecter des valeurs de localisation par défaut ou de repli arbitraires (telles que `'Haie Vive, Cotonou, Bénin'`) dans les contrats PDF officiels, les récapitulatifs contractuels, le portail résidentiel ou les bases de données lorsque le logement est situé dans une autre localité (ex: Allada, Abomey-Calavi, Porto-Novo, Parakou, etc.).**
+
+### 1. Transmission Obligatoire & Exhaustive de la Localisation
+- Tous les flux d'émission, de consultation et de téléchargement de contrat de bail (`handleDownloadLeasePDF`, `generateLeasePDF`, `/portal`, `/tenants`, `/leases/new`) doivent impérativement transmettre l'intégralité des attributs de localisation :  
+  `propertyLocation`, `propertyAddress`, `propertyCity`, `country` et `countryName`.
+- Lors de la création d'un bail (`/leases/new`), les sélections de l'utilisateur (ex: ville manuelle `Allada`, quartier/adresse `Quartier Donou/Wakpleta`) sont directement et fidèlement scellées dans `propertyLocation: "Allada, Quartier Donou/Wakpleta, Bénin"`. L'injection aveugle de quartiers par défaut sans rapport avec la saisie est bannie.
+
+### 2. Résolution Résiliente Sans Fallback Fictif
+- Dans le moteur de génération de PDF officiels `generateLeasePDF` ([pdf-download.ts](file:///Users/MAC/Desktop/LOCAGESTION/src/lib/export/pdf-download.ts)), la localisation du bien loué est résolue selon l'ordre strict :
+  1. `data.propertyLocation` explicite.
+  2. Concaténation de `[data.propertyAddress, data.propertyCity, data.countryName || data.country]`.
+  3. Lecture directe du contrat scellé dans le magasin de données local (`LeaseService` / `localStorage`).
+  4. Si aucune adresse détaillée n'a été saisie, mention fidèle de l'intitulé du bien et du pays réel (`[data.propertyName, data.countryName || 'Bénin'].join(', ')`).
+- **Interdiction Formelle :** Le recours à un fallback codé en dur vers une localité tierce (ex: `'Haie Vive, Cotonou, Bénin'`) est strictement proscrit.
+
+### 3. Cas Officiel Scellé du Bail `BAIL-2026-762` (Olouwatoyin Richard ODJE)
+- Le contrat officiel `BAIL-2026-762` relatif au logement *Chambre salon sanitaire avec couloir* attribué à M./Mme Olouwatoyin Richard ODJE a pour localisation contractuelle scellée et inaltérable :  
+  **Allada, Quartier Donou/Wakpleta, Bénin**  
+  - Ville : **Allada**
+  - Quartier : **Donou/Wakpleta**
+  - Adresse : **Quartier Donou/Wakpleta, Allada, Bénin**
+  - Pays : **Bénin**
+  - Bailleur : **VOGLOSSOU JOHANE** (IFU `0202463564916`)
+  - Loyer : **25 000 FCFA**
+  - Caution légale : **75 000 FCFA**
+  - Caution Électricité / Compteurs : **25 000 FCFA**
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

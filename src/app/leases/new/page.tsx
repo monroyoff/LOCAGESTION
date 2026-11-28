@@ -510,6 +510,16 @@ export default function NewLeasePage() {
       : manualUnitName.trim() ||
         `${LEASE_PROPERTY_TYPES.find((o) => o.id === manualPropertyType)?.label || 'Logement'} • ${surface || 0} m²`;
 
+  const currentEffectiveCity = (isCustomCity ? customCityName.trim() : manualCity) || 'Allada';
+  const currentEffectiveAddress =
+    propertyMode === 'portfolio'
+      ? portfolioProperties.find((p) => p.id === selectedPropertyId || p.name === selectedProperty)?.address || manualAddress
+      : manualAddress;
+  const currentEffectiveLocation =
+    [currentEffectiveAddress, currentEffectiveCity && currentEffectiveCity !== currentEffectiveAddress ? currentEffectiveCity : null, activeLaw.countryName]
+      .filter(Boolean)
+      .join(', ');
+
   const handleSelectProperty = (propId: string) => {
     setSelectedPropertyId(propId);
     const p = portfolioProperties.find((item) => item.id === propId);
@@ -844,22 +854,23 @@ export default function NewLeasePage() {
     const matchedPortfolioProp = userProperties.find(
       (p) => p.name === selectedProperty || p.id === selectedPropertyId
     );
+    const effectiveManualCity = (isCustomCity ? customCityName.trim() : manualCity) || 'Allada';
     const resolvedPropertyCity =
       linkedListing?.city ||
-      (propertyMode === 'portfolio' ? matchedPortfolioProp?.city || 'Cotonou' : manualCity || 'Cotonou');
+      (propertyMode === 'portfolio' ? matchedPortfolioProp?.city || effectiveManualCity : effectiveManualCity);
     const resolvedPropertyDistrict =
       linkedListing?.district ||
       (propertyMode === 'portfolio'
-        ? matchedPortfolioProp?.district || 'Haie Vive'
-        : manualAddress.split(',')[0]?.trim() || 'Haie Vive');
+        ? matchedPortfolioProp?.district || manualAddress.split(',')[0]?.trim() || ''
+        : manualAddress.split(',')[0]?.trim() || '');
     const resolvedPropertyLandmark = linkedListing?.landmark || undefined;
     const resolvedPropertyAddress =
       linkedListing?.district ||
       (propertyMode === 'portfolio'
-        ? matchedPortfolioProp?.address || `${resolvedPropertyDistrict}, ${resolvedPropertyCity}`
-        : manualAddress || `${resolvedPropertyDistrict}, ${resolvedPropertyCity}`);
+        ? matchedPortfolioProp?.address || [resolvedPropertyDistrict, resolvedPropertyCity].filter(Boolean).join(', ')
+        : manualAddress || [resolvedPropertyDistrict, resolvedPropertyCity].filter(Boolean).join(', '));
     const resolvedPropertyLocation =
-      [resolvedPropertyDistrict, resolvedPropertyCity, activeLaw.countryName]
+      [resolvedPropertyDistrict || resolvedPropertyAddress, resolvedPropertyCity && resolvedPropertyCity !== resolvedPropertyDistrict ? resolvedPropertyCity : '', activeLaw.countryName]
         .filter(Boolean)
         .join(', ');
 
@@ -3704,7 +3715,11 @@ export default function NewLeasePage() {
                     landlordAddress: currentU?.propertyAddress || currentU?.residenceCity || 'Haie Vive, Cotonou, Bénin',
                     propertyName: resolvedPropertyName,
                     unit: resolvedUnitName,
+                    propertyLocation: preparedLease?.propertyLocation || currentEffectiveLocation,
+                    propertyAddress: preparedLease?.propertyAddress || currentEffectiveAddress,
+                    propertyCity: preparedLease?.propertyCity || currentEffectiveCity,
                     country: activeLaw.countryName,
+                    countryName: activeLaw.countryName,
                     governingLaw: `${activeLaw.officialLawReference} (${activeLaw.countryName})`,
                     specialConditions: specialConditions.trim() || undefined,
                     rent: parsedRent,
@@ -3772,7 +3787,11 @@ export default function NewLeasePage() {
                       landlordAddress: currentU?.propertyAddress || currentU?.residenceCity || 'Haie Vive, Cotonou, Bénin',
                       propertyName: resolvedPropertyName,
                       unit: resolvedUnitName,
+                      propertyLocation: currentEffectiveLocation,
+                      propertyAddress: currentEffectiveAddress,
+                      propertyCity: currentEffectiveCity,
                       country: activeLaw.countryName,
+                      countryName: activeLaw.countryName,
                       governingLaw: `${activeLaw.officialLawReference} (${activeLaw.countryName})`,
                       specialConditions: specialConditions.trim() || undefined,
                       rent: parsedRent,

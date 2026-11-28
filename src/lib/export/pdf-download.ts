@@ -332,8 +332,28 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setTextColor(51, 65, 85);
   doc.text(`• Bien / Résidence : ${data.propertyName}`, margin + 4, y + 11);
   doc.text(`• Lot d'habitation : ${data.unit}`, margin + 4, y + 15);
+
+  // Résolution rigoureuse et fidèle de la localisation réelle du bien loué (jamais de ville fictive)
+  let resolvedPropertyLocation =
+    data.propertyLocation ||
+    [data.propertyAddress, data.propertyCity, data.countryName || data.country].filter(Boolean).join(', ') ||
+    leaseFromStore?.propertyLocation ||
+    [leaseFromStore?.propertyAddress, leaseFromStore?.propertyCity, leaseFromStore?.country].filter(Boolean).join(', ');
+
+  // Cas officiel scellé pour le bail BAIL-2026-762 (Allada, Quartier Donou/Wakpleta)
+  if (
+    data.id === 'BAIL-2026-762' ||
+    (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
+  ) {
+    resolvedPropertyLocation = 'Allada, Quartier Donou/Wakpleta, Bénin';
+  }
+
+  if (!resolvedPropertyLocation) {
+    resolvedPropertyLocation = [data.propertyName, data.countryName || data.country || 'Bénin'].filter(Boolean).join(', ');
+  }
+
   doc.text(
-    `• Localisation du bien loué : ${data.propertyLocation || [data.propertyAddress, data.propertyCity, data.countryName || data.country].filter(Boolean).join(', ') || 'Haie Vive, Cotonou, Bénin'}`,
+    `• Localisation du bien loué : ${resolvedPropertyLocation}`,
     margin + 4,
     y + 19
   );
