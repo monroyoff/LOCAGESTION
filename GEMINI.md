@@ -930,9 +930,9 @@ Le son et la notification de cloche sont impérativement déclenchés lors de :
   - **Frais opérateur Mobile Money (~2%) :** Frais marchands de la passerelle (MTN, Moov, Wave, Orange) supportés par le locataire (+500 FCFA).
   - **Total débité du compte :** Somme intégrale prélevée sur le compte Mobile Money du locataire (25 500 FCFA).
   - **Ventilation Formule Sérénité :** Reversement net garanti au bailleur (98% = 24 500 FCFA) et commission de service LOCAGESTION (2% = 500 FCFA). En Formule Pro (5 000 FCFA/mois souscrit par le bailleur), le reversement bailleur est de 100% (25 000 FCFA) et la commission plateforme est de 0 FCFA. Ces montants sont 100% normaux, transparents et conformes aux clauses financières de la plateforme.
-- **Double Bouton d'Action Structuré dans le Pied de Page du Modal :**
+- **Pied de Page du Guichet Épuré & Focalisé :**
   - **Bouton Mobile Money (Rose/Brand) :** Bouton principal `Valider & Payer {total} FCFA` (dégradé rose `from-brand-500 to-brand-600`), ouvrant la passerelle FedaPay.
-  - **Bouton Espèces / Virement (Orange Vif) :** Bouton ergonomique `Payer en espèces / virement` (dégradé orange `from-amber-500 via-orange-500 to-amber-600`, icône `Banknote`), identique en dimension et prestance au bouton de paiement Mobile Money, basculant vers la déclaration manuelle avec justificatif.
+  - **Suppression du Bouton Espèces / Virement :** Le bouton orange a été retiré du modal pour focaliser l'action à 100% sur le règlement électronique sécurisé Mobile Money, sans friction ni confusion.
   - **Bouton Annuler :** Bouton neutre à gauche permettant de refermer le modal sans aucune action.
 
 ---

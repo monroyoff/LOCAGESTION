@@ -18,7 +18,6 @@ import {
   ExternalLink,
   RefreshCw,
   FlaskConical,
-  Banknote,
 } from 'lucide-react';
 import { Lease } from '@/lib/services/lease-service';
 import { FedaPayService, RentSplitCalculation } from '@/lib/services/fedapay-service';
@@ -720,41 +719,23 @@ export function FedaPayCheckoutModal({
         {/* Modal Footer Actions */}
         {step === 'checkout' && (
           <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                Annuler
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Annuler
+            </button>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-              {onSwitchToManualDeclaration && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onSwitchToManualDeclaration();
-                  }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:via-orange-600 hover:to-amber-700 text-white font-extrabold text-xs shadow-md shadow-orange-500/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <Banknote className="w-4 h-4 shrink-0" />
-                  <span>Payer en espèces / virement</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handlePay}
-                disabled={isSubmitting || !payerPhone.trim()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-extrabold text-xs shadow-pink-glow active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-              >
-                <span>Valider &amp; Payer {formatFCFA(split.totalTenantCharged)}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handlePay}
+              disabled={isSubmitting || !payerPhone.trim()}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-extrabold text-xs shadow-pink-glow active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <span>Valider &amp; Payer {formatFCFA(split.totalTenantCharged)}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         )}
 
