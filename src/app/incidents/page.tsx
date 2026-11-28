@@ -295,7 +295,7 @@ function IncidentsPageContent() {
               <div className="flex items-center gap-2 pb-1">
                 <button
                   type="button"
-                  onClick={() => router.push('/')}
+                  onClick={() => router.push('/dashboard')}
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer hover:bg-slate-50"
                 >
                   <Home className="w-4 h-4 text-slate-600" />

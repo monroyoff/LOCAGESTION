@@ -65,7 +65,7 @@ L'architecture applicative repose sur **3 espaces strictement cloisonnés** déf
 │ ESPACE BAILLEUR │               │ ESPACE RÉSIDENT │               │  DÉMARCHEUR /   │
 │   (PROPRIÉTAIRE)│               │   (LOCATAIRE)   │               │   ANNONCES      │
 ├─────────────────┤               ├─────────────────┤               ├─────────────────┤
-│ Route : /       │               │ Route : /portal │               │ Route : /listings│
+│ Route : /dashboard│             │ Route : /portal │               │ Route : /listings│
 │ - Dashboard KPIs│               │ - Quittances    │               │ - Feed annonces │
 │ - Propriétés    │               │ - Paiements     │               │ - Mes pubs (CRUD)│
 │ - Baux & Tenants│               │ - Incidents     │               │ - Visites       │
@@ -75,7 +75,7 @@ L'architecture applicative repose sur **3 espaces strictement cloisonnés** déf
 ```
 
 ### 1. Espace Bailleur (`role: 'bailleur'`)
-- **Point d'entrée :** `/` (Tableau de bord).
+- **Point d'entrée :** `/dashboard` (Tableau de bord). La route racine `/` étant la vitrine Landing Page publique.
 - **Menu Sidebar dédié :** Dashboard, Propriétés (`/properties`), Baux (`/leases`), Locataires (`/tenants`), Paiements (`/payments`), Relances & Mises en demeure (`/reminders`), Incidents & Travaux (`/incidents`), Messagerie (`/messages`).
 - **Isolation :** Les boutons *"Publier une annonce"* et *"Mes publications"* ont été retirés de la barre latérale du bailleur afin de garder un espace de gestion administrative épuré (ils restent naturellement accessibles depuis la page Annonces).
 - **Pouvoirs :** Création et validation des baux, émission de quittances certifiées, suivi des impayés, génération de lettres de préavis d'expulsion huissier/tribunal.

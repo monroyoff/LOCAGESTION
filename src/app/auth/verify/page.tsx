@@ -65,7 +65,7 @@ function VerifyEmailContent() {
             } else if (updated.role === 'demarcheur') {
               router.push('/listings');
             } else {
-              router.push('/');
+              router.push('/dashboard');
             }
           }, 1200);
         } else {

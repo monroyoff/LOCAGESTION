@@ -647,7 +647,7 @@ function MessagesContent() {
             <div className={`flex items-center gap-2 ${mobileChatOpen ? 'hidden lg:flex' : 'flex'}`}>
               <button
                 type="button"
-                onClick={() => router.push(isDemarcheur ? '/listings' : isLandlord ? '/' : '/portal')}
+                onClick={() => router.push(isDemarcheur ? '/listings' : isLandlord ? '/dashboard' : '/portal')}
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer hover:bg-slate-50"
               >
                 <Home className="w-4 h-4 text-slate-600" />

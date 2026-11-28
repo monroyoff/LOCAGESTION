@@ -325,12 +325,12 @@ export function Header({
         router.push('/listings');
       }
     } else {
-      if (pathname === '/') {
+      if (pathname === '/dashboard') {
         if (typeof window !== 'undefined') {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       } else {
-        router.push('/');
+        router.push('/dashboard');
       }
     }
   };

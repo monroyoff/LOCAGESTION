@@ -193,7 +193,7 @@ export function SpaceProvider({ children }: { children: React.ReactNode }) {
       } else if (res.user.role === 'demarcheur') {
         router.push('/listings');
       } else {
-        router.push('/');
+        router.push('/dashboard');
       }
     }
     return res;
@@ -221,7 +221,7 @@ export function SpaceProvider({ children }: { children: React.ReactNode }) {
         } else if (res.user.role === 'demarcheur') {
           router.push('/listings');
         } else {
-          router.push('/');
+          router.push('/dashboard');
         }
       }
     }
@@ -260,7 +260,7 @@ export function SpaceProvider({ children }: { children: React.ReactNode }) {
     } else if (targetSpace === 'demarcheur') {
       router.push('/listings');
     } else {
-      router.push('/');
+      router.push('/dashboard');
     }
   };
 
