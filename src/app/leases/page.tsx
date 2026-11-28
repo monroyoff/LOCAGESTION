@@ -34,10 +34,11 @@ import {
   ArrowLeft,
   Trash2,
   Archive,
+  Lock,
 } from 'lucide-react';
 import { InspectionModal, InspectionData } from '@/components/leases/InspectionModal';
 import { TenantIdentityModal } from '@/components/leases/TenantIdentityModal';
-import { InspectionService } from '@/lib/services/inspection-service';
+import { InspectionService, isLeaseBilateralSigned } from '@/lib/services/inspection-service';
 import { formatFCFA } from '@/lib/money/format';
 import { UserSpace } from '@/lib/types';
 import { QuickActionModal } from '@/components/dashboard/QuickActionModal';
@@ -1130,7 +1131,11 @@ export default function LeasesPage() {
                               setIsInspectionModalOpen(true);
                             }}
                             className="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                            title="Gérer l'état des lieux, photos et vidéos pour ce bail"
+                            title={
+                              isLeaseBilateralSigned(lease)
+                                ? "Consulter l'état des lieux scellé & immuable (bail bilatéralement signé)"
+                                : "Gérer l'état des lieux, photos et vidéos pour ce bail"
+                            }
                           >
                             <Camera className="w-3.5 h-3.5 text-emerald-600" />
                             <span>
@@ -1143,6 +1148,9 @@ export default function LeasesPage() {
                                 return ` (${pC} ph.${vC > 0 ? ` / ${vC} vid.` : ''})`;
                               })()}
                             </span>
+                            {isLeaseBilateralSigned(lease) && (
+                              <Lock className="w-3 h-3 text-emerald-700 ml-0.5" />
+                            )}
                           </button>
 
                           {/* Bouton Pièces d'identité du Locataire */}
@@ -1217,12 +1225,20 @@ export default function LeasesPage() {
           unitNumber={selectedInspectionLease.unit}
           tenantName={selectedInspectionLease.tenant}
           inspectionData={InspectionService.getInspectionByLeaseId(selectedInspectionLease.id)}
+          readOnly={isLeaseBilateralSigned(selectedInspectionLease)}
           onSave={(updated) => {
-            InspectionService.saveInspection(selectedInspectionLease.id, updated);
-            notifySave(
-              `État des lieux du bail ${selectedInspectionLease.id} mis à jour (${updated.photos.length} photo(s)${(updated.videos?.length || 0) > 0 ? ` • ${updated.videos?.length} vidéo(s)` : ''}).`,
-              'État des lieux enregistré !'
-            );
+            const saved = InspectionService.saveInspection(selectedInspectionLease.id, updated);
+            if (saved) {
+              notifySave(
+                `État des lieux du bail ${selectedInspectionLease.id} mis à jour (${updated.photos.length} photo(s)${(updated.videos?.length || 0) > 0 ? ` • ${updated.videos?.length} vidéo(s)` : ''}).`,
+                'État des lieux enregistré !'
+              );
+            } else {
+              notifySave(
+                `L'état des lieux du bail ${selectedInspectionLease.id} est scellé et immuable suite à la signature bilatérale du bail.`,
+                'Constat Scellé'
+              );
+            }
           }}
         />
       )}

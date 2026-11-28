@@ -41,6 +41,7 @@
 33. [Règle d'Or d'Affichage Intégral du Contact d'Urgence du Preneur dans les Contrats de Bail](#33-règle-dor-daffichage-intégral-du-contact-durgence-du-preneur-dans-les-contrats-de-bail)
 34. [Règle d'Or de Conformité Juridique Républicaine du Bail Béninois (Loi n° 2022-30 & Arrêté du 22 juin 2022)](#34-règle-dor-de-conformité-juridique-républicaine-du-bail-béninois-loi-n-2022-30--arrêté-du-22-juin-2022)
 35. [Règle d'Or d'Exclusivité des Règlements Mobile Money & Suppression Stricte du Virement Bancaire dans les Contrats de Bail](#35-règle-dor-dexclusivité-des-règlements-mobile-money--suppression-stricte-du-virement-bancaire-dans-les-contrats-de-bail)
+36. [Règle d'Or de Scellement Immuable des États des Lieux lors de la Signature Bilatérale du Bail](#36-règle-dor-de-scellement-immuable-des-états-des-lieux-lors-de-la-signature-bilatérale-du-bail)
 
 ---
 
@@ -1192,6 +1193,53 @@ Dans la reproduction intégrale des 9 articles types (Page 2 du contrat PDF et p
 
 ### 3. Application Immédiate au Bail `BAIL-2026-762` et à l'Ensemble des Baux
 - Le contrat de bail nouvellement signé par **VOGLOSSOU JOHANE** et en attente de contresignature par **Olouwatoyin Richard ODJE** (`BAIL-2026-762`) ainsi que tous les baux enregistrés dans [data/leases.json](file:///Users/MAC/Desktop/LOCAGESTION/data/leases.json) et [lease-service.ts](file:///Users/MAC/Desktop/LOCAGESTION/src/lib/services/lease-service.ts) ont été expurgés de toute coordonnée ou mention de virement bancaire. Seuls les numéros certifiés Mobile Money (Wave, MTN, Moov) sont autorisés et scellés.
+
+---
+
+## 36. Règle d'Or de Scellement Immuable des États des Lieux lors de la Signature Bilatérale du Bail
+
+> **RÈGLE FONDAMENTALE D'INTÉGRITÉ CONTRADICTOIRE, D'IMMUTABILITÉ PROBANTE ET DE SÉCURITÉ JURIDIQUE ABSOLUE DE L'ÉTAT DES LIEUX**  
+> **Dès lors qu'un contrat de bail est signé par le bailleur et contresigné par le locataire (signature bilatérale effective ou statut actif), le procès-verbal d'état des lieux (EDL d'entrée ou de sortie), son dossier photographique, ses enregistrements vidéo contradictoires, ses relevés de compteurs (Cash Power, eau), son inventaire des clés et ses observations/réserves deviennent DÉFINITIVEMENT SCELLÉS et IMMUABLES. Il est strictement et techniquement impossible, tant pour le bailleur que pour le locataire, d'ajouter de nouvelles photos, d'ajouter des vidéos, de supprimer des médias existants, de modifier des légendes ou d'écrire/altérer des notes ou relevés. Les deux parties conservent un droit imprescriptible de consultation intégrale, de zoom photographique haute définition, de visionnage vidéo et de téléchargement du procès-verbal officiel scellé en PDF vectoriel avec sceau cryptographique SHA-256.**
+
+### 1. Fondement Juridique & Intégrité Contradictoire (OHADA & Législations Nationales)
+- L'état des lieux d'entrée et les constats contradictoires (photos horodatées, vidéos d'ensemble, index des compteurs) constituent la pièce maîtresse permettant de juger, lors du départ du locataire, de la réalité des dégradations locatives et de la restitution du dépôt de garantie (caution).
+- Autoriser l'ajout unilatéral ou ultérieur de photos ou de réserves après contresignature du contrat ouvrirait la porte à des falsifications, contestations et litiges insolubles.
+- Par conséquent, la signature bilatérale du bail opère un **scellement juridique automatique et irréversible** de l'état des lieux.
+
+### 2. Verrouillage Technique au Niveau des Services (`InspectionService`)
+- La méthode `InspectionService.isInspectionSealed(leaseId)` vérifie si le bail associé est bilatéralement signé (`(signedByLandlord && signedByTenant) || lease.status === 'actif' || lease.status === 'resilie'`).
+- La méthode `InspectionService.saveInspection(leaseId, data)` refuse et bloque toute tentative d'écriture ou d'écrasement en base locale ou distante dès que `isInspectionSealed(leaseId)` est vrai, protégeant ainsi l'intégrité des données même en cas de tentative de forçage par script ou API.
+
+### 3. Verrouillage Intégral de l'Interface Utilisateur (`InspectionModal`)
+Lorsqu'un état des lieux est scellé (`isSealed = true`), la modale adopte un comportement strictement verrouillé et protecteur pour le bailleur comme pour le locataire :
+- **Badge d'en-tête solennel :** Affichage d'un badge émeraude distinctif : `🔒 Scellé & Immuable • Bail Signé & Contresigné`.
+- **Dossier Photos (Onglet Photos) :**
+  - Bandeau officiel : *« Dossier Photographique Certifié Conforme & Scellé • Scellé Numérique Immuable »*.
+  - Masquage intégral des boutons d'importation de photos, zones de téléversement (drag & drop), sélecteurs de fichiers locaux et boutons d'exemples de pièces.
+  - Masquage des icônes de corbeille / suppression sur tous les clichés existants.
+  - Verrouillage en texte brut lecture seule des intitulés, légendes et pièces (aucun champ modifiable).
+  - Préservation intégrale du clic pour agrandissement en haute définition (Lightbox plein écran).
+- **Dossier Vidéos (Onglet Vidéos) :**
+  - Bandeau officiel : *« Dossier Vidéo Scellé & Immuable • Preuve Vidéo Scellée »*.
+  - Masquage intégral des boutons d'enregistrement vidéo, téléversement de fichiers MP4/MOV et ajout de liens vidéo externes (Drive, Loom).
+  - Masquage des boutons de suppression sur les vidéos enregistrées.
+  - Verrouillage en texte brut des titres et pièces rattachées.
+  - Préservation du lecteur vidéo intégré et des liens de visionnage contradictoire.
+- **Relevé des Compteurs & Clés (Onglet Compteurs) :**
+  - Bandeau d'information : *« Index de compteurs et inventaire des clés scellés suite à la signature bilatérale du bail »*.
+  - Champs `meterCashPower`, `meterWater` et `keysDelivered` en `readOnly` absolu (fond grisé, curseur par défaut).
+  - Boutons de sélection d'état général (`Neuf`, `Très bon`, `Bon`, `À rafraîchir`) désactivés (`disabled`).
+- **Réserves & Observations (Onglet Observations) :**
+  - Bandeau d'information scellé.
+  - Zone de texte `notes` en `readOnly` absolu, interdisant toute modification ou ajout de mentions postérieures.
+- **Pied de page de la modale (Footer Actions) :**
+  - Disparition complète du bouton vert *"Enregistrer & Annexer au Bail"*.
+  - Présence exclusive des boutons d'accès et d'audit : *"Télécharger PV Scellé (PDF)"* et *"Fermer la consultation"*.
+
+### 4. Harmonisation dans l'Espace Bailleur (`/leases`) et le Portail Résident (`/portal`)
+- Dans la console Bailleur (`/leases`), le bouton d'état des lieux affiche un cadenas et le badge de scellement dès signature bilatérale. L'ouverture de la modale s'effectue en mode scellé immuable (`readOnly={true}`).
+- Dans le portail Locataire (`/portal`), les états des lieux sont présentés avec le badge `🔒 État des Lieux Scellé & Immuable` et ouvrent la modale en lecture scellée.
+- Le document PDF vectoriel généré (`generateInspectionPDF`) certifie l'état contradictoire arrêté au jour de la remise des clés et de la signature bilatérale du bail.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

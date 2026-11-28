@@ -30,6 +30,7 @@ import {
 import { generateInspectionPDF } from '@/lib/export/pdf-download';
 import { notifySave } from '@/lib/notifications/action-notifier';
 import { InspectionVideoStorage } from '@/lib/services/inspection-video-storage';
+import { InspectionService } from '@/lib/services/inspection-service';
 
 export interface InspectionPhoto {
   id: string;
@@ -173,6 +174,11 @@ export function InspectionModal({
   onSave,
   readOnly = false,
 }: InspectionModalProps) {
+  // Règle d'Or 36 : Dès que le contrat de bail est signé par le bailleur et contresigné par le locataire,
+  // l'état des lieux est scellé pour le bailleur et le locataire (impossible d'ajouter des photos ni vidéos ni écrire)
+  const isBilateralSigned = Boolean(leaseId && InspectionService.isInspectionSealed(leaseId));
+  const isSealed = Boolean(readOnly || isBilateralSigned);
+
   const [data, setData] = useState<InspectionData>(() => ({
     ...initialData,
     photos: Array.isArray(initialData.photos) ? initialData.photos : [],
@@ -220,6 +226,10 @@ export function InspectionModal({
 
   // Handle uploading local photos (multiple supported with fast client-side compression)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isSealed) {
+      notifySave("Cet état des lieux est scellé et immuable suite à la signature bilatérale du bail.", "Scellement immuable");
+      return;
+    }
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
@@ -276,6 +286,10 @@ export function InspectionModal({
 
   // Handle local video upload
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isSealed) {
+      notifySave("Cet état des lieux est scellé et immuable suite à la signature bilatérale du bail.", "Scellement immuable");
+      return;
+    }
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
@@ -328,6 +342,7 @@ export function InspectionModal({
   };
 
   const handleAddExternalLinkVideo = () => {
+    if (isSealed) return;
     if (!linkUrlInput.trim()) return;
     const now = new Date();
     const dateFormatted = now.toLocaleDateString('fr-FR');
@@ -354,6 +369,7 @@ export function InspectionModal({
   };
 
   const handleAddDemoVideo = () => {
+    if (isSealed) return;
     const now = new Date();
     const dateFormatted = now.toLocaleDateString('fr-FR');
     const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -376,6 +392,7 @@ export function InspectionModal({
   };
 
   const handleDeleteVideo = async (id: string) => {
+    if (isSealed) return;
     await InspectionVideoStorage.deleteVideo(id);
     setData((prev) => ({
       ...prev,
@@ -385,6 +402,7 @@ export function InspectionModal({
   };
 
   const handleUpdateVideo = (id: string, field: 'label' | 'room', value: string) => {
+    if (isSealed) return;
     setData((prev) => ({
       ...prev,
       videos: (prev.videos || []).map((v) => (v.id === id ? { ...v, [field]: value } : v)),
@@ -393,6 +411,7 @@ export function InspectionModal({
 
   // Add preset template photo if needed
   const handleAddPresetPhoto = (room: string, defaultLabel: string, presetUrl: string) => {
+    if (isSealed) return;
     const now = new Date();
     const dateFormatted = now.toLocaleDateString('fr-FR');
     const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -413,6 +432,7 @@ export function InspectionModal({
   };
 
   const handleDeletePhoto = (id: string) => {
+    if (isSealed) return;
     setData((prev) => ({
       ...prev,
       photos: prev.photos.filter((p) => p.id !== id),
@@ -420,6 +440,7 @@ export function InspectionModal({
   };
 
   const handleUpdatePhoto = (id: string, field: 'label' | 'room', value: string) => {
+    if (isSealed) return;
     setData((prev) => ({
       ...prev,
       photos: prev.photos.map((p) => (p.id === id ? { ...p, [field]: value } : p)),
@@ -451,6 +472,10 @@ export function InspectionModal({
   };
 
   const handleSaveAndClose = () => {
+    if (isSealed) {
+      onClose();
+      return;
+    }
     if (onSave) onSave(data);
     notifySave(
       `Procès-verbal d'état des lieux validé avec ${data.photos.length} photos horodatées annexées.`,
@@ -478,10 +503,10 @@ export function InspectionModal({
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                     {data.type === 'entree' ? 'État des Lieux d’Entrée' : 'État des Lieux de Sortie'}
                   </span>
-                  {readOnly && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                      <Lock className="w-3 h-3 text-amber-400" />
-                      <span>Consultation Locataire • Non modifiable</span>
+                  {isSealed && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-emerald-400" />
+                      <span>Scellé & Immuable • Bail Signé & Contresigné</span>
                     </span>
                   )}
                 </div>
@@ -580,7 +605,7 @@ export function InspectionModal({
             {/* TAB 1: PHOTOS & VISUAL EVIDENCE */}
             {activeTab === 'photos' && (
               <div className="space-y-6 animate-in fade-in duration-150">
-                {readOnly ? (
+                {isSealed ? (
                   <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg border border-slate-700">
                     <div className="flex items-center gap-3.5">
                       <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
@@ -589,19 +614,20 @@ export function InspectionModal({
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="text-sm font-black text-white">
-                            Dossier Photographique Certifié Conforme
+                            Dossier Photographique Certifié Conforme & Scellé
                           </h3>
                           <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                            Scellé Numérique
+                            Scellé Numérique Immuable
                           </span>
                         </div>
                         <p className="text-xs text-slate-300 mt-1">
-                          Ces <strong>{data.photos.length} photos contradictoires</strong> ont été établies et certifiées par votre bailleur lors de l'état des lieux. Cliquez sur une photo pour l'agrandir en haute définition.
+                          Ces <strong>{data.photos.length} photos contradictoires</strong> sont définitivement scellées suite à la signature bilatérale du contrat de bail. Tout ajout de photo, suppression ou modification de légende est strictement verrouillé. Cliquez sur une photo pour l'agrandir en haute définition.
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-amber-300 px-3 py-1.5 rounded-xl bg-white/10 shrink-0 border border-amber-500/30">
-                      🔒 Lecture Seule • Non modifiable
+                    <span className="text-xs font-bold text-emerald-300 px-3 py-1.5 rounded-xl bg-emerald-950/60 shrink-0 border border-emerald-500/30 flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Scellé & Immuable</span>
                     </span>
                   </div>
                 ) : (
@@ -778,7 +804,7 @@ export function InspectionModal({
                               {photo.room}
                             </span>
                           </div>
-                          {!readOnly && (
+                          {!isSealed && (
                             <button
                               type="button"
                               onClick={() => handleDeletePhoto(photo.id)}
@@ -798,7 +824,7 @@ export function InspectionModal({
                         </div>
 
                         {/* Card Info & Caption Editing */}
-                        {readOnly ? (
+                        {isSealed ? (
                           <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
                             <div>
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
@@ -856,7 +882,7 @@ export function InspectionModal({
             {/* TAB: VIDEOS & WALKTHROUGH */}
             {activeTab === 'videos' && (
               <div className="space-y-6 animate-in fade-in duration-150">
-                {readOnly ? (
+                {isSealed ? (
                   <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg border border-slate-700">
                     <div className="flex items-center gap-3.5">
                       <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
@@ -865,7 +891,7 @@ export function InspectionModal({
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="text-sm font-black text-white">
-                            Dossier Vidéo & Visite des Lieux
+                            Dossier Vidéo Scellé & Immuable
                           </h3>
                           <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
                             Preuve Vidéo Scellée
@@ -874,16 +900,17 @@ export function InspectionModal({
                         <p className="text-xs text-slate-300 mt-1">
                           {(data.videos || []).length > 0 ? (
                             <>
-                              <strong>{(data.videos || []).length} vidéo(s) contradictoire(s)</strong> enregistrée(s) lors de l'état des lieux. Cliquez sur lecture pour visionner la visite.
+                              <strong>{(data.videos || []).length} vidéo(s) contradictoire(s)</strong> scellée(s) lors de l'état des lieux. Tout ajout de vidéo, suppression ou modification d'intitulé est strictement verrouillé. Cliquez sur lecture pour visionner la visite.
                             </>
                           ) : (
-                            "Aucun enregistrement vidéo n'a été annexé à cet état des lieux."
+                            "Aucun enregistrement vidéo n'a été annexé lors de l'établissement du bail."
                           )}
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-amber-300 px-3 py-1.5 rounded-xl bg-white/10 shrink-0 border border-amber-500/30">
-                      🔒 Lecture Seule • Non modifiable
+                    <span className="text-xs font-bold text-blue-300 px-3 py-1.5 rounded-xl bg-blue-950/60 shrink-0 border border-blue-500/30 flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-blue-400" />
+                      <span>Scellé & Immuable</span>
                     </span>
                   </div>
                 ) : (
@@ -1033,7 +1060,7 @@ export function InspectionModal({
                         {/* Video Details & Meta */}
                         <div className="p-4 space-y-3 flex-1 flex flex-col justify-between bg-white">
                           <div className="space-y-2">
-                            {readOnly ? (
+                            {isSealed ? (
                               <h4 className="text-xs font-bold text-slate-900">{vid.label}</h4>
                             ) : (
                               <input
@@ -1046,7 +1073,7 @@ export function InspectionModal({
                             )}
 
                             <div className="flex items-center justify-between gap-2 text-[11px]">
-                              {readOnly ? (
+                              {isSealed ? (
                                 <span className="font-semibold text-slate-600">{vid.room}</span>
                               ) : (
                                 <select
@@ -1068,7 +1095,7 @@ export function InspectionModal({
                             </div>
                           </div>
 
-                          {!readOnly && (
+                          {!isSealed && (
                             <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
                               <button
                                 type="button"
@@ -1092,6 +1119,19 @@ export function InspectionModal({
             {/* TAB 2: METERS & KEYS */}
             {activeTab === 'meters' && (
               <div className="space-y-5 animate-in fade-in duration-150">
+                {isSealed && (
+                  <div className="p-3.5 rounded-2xl bg-slate-900 text-white flex items-center justify-between gap-3 border border-slate-700 shadow-sm">
+                    <div className="flex items-center gap-2.5">
+                      <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span className="text-xs font-bold text-slate-200">
+                        Index de compteurs et inventaire des clés scellés suite à la signature bilatérale du bail.
+                      </span>
+                    </div>
+                    <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                      Immuable
+                    </span>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Compteur Électricité */}
                   <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
@@ -1101,12 +1141,12 @@ export function InspectionModal({
                     </label>
                     <input
                       type="text"
-                      readOnly={readOnly}
+                      readOnly={isSealed}
                       value={data.meterCashPower}
-                      onChange={readOnly ? undefined : (e) => setData({ ...data, meterCashPower: e.target.value })}
+                      onChange={isSealed ? undefined : (e) => setData({ ...data, meterCashPower: e.target.value })}
                       placeholder="Ex: 1 420 kWh (Cash Power N° 041289238)"
                       className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
-                        readOnly
+                        isSealed
                           ? 'bg-slate-100 border-slate-200 text-slate-800 cursor-default'
                           : 'bg-slate-50 border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500'
                       }`}
@@ -1124,12 +1164,12 @@ export function InspectionModal({
                     </label>
                     <input
                       type="text"
-                      readOnly={readOnly}
+                      readOnly={isSealed}
                       value={data.meterWater}
-                      onChange={readOnly ? undefined : (e) => setData({ ...data, meterWater: e.target.value })}
+                      onChange={isSealed ? undefined : (e) => setData({ ...data, meterWater: e.target.value })}
                       placeholder="Ex: 384 m³ (SODECI / SONEB N° 99312)"
                       className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
-                        readOnly
+                        isSealed
                           ? 'bg-slate-100 border-slate-200 text-slate-800 cursor-default'
                           : 'bg-slate-50 border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500'
                       }`}
@@ -1147,12 +1187,12 @@ export function InspectionModal({
                     </label>
                     <input
                       type="text"
-                      readOnly={readOnly}
+                      readOnly={isSealed}
                       value={data.keysDelivered}
-                      onChange={readOnly ? undefined : (e) => setData({ ...data, keysDelivered: e.target.value })}
+                      onChange={isSealed ? undefined : (e) => setData({ ...data, keysDelivered: e.target.value })}
                       placeholder="Ex: 3 clés de sûreté porte d'entrée + 1 télécommande portail + 1 badge"
                       className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
-                        readOnly
+                        isSealed
                           ? 'bg-slate-100 border-slate-200 text-slate-800 cursor-default'
                           : 'bg-slate-50 border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500'
                       }`}
@@ -1180,10 +1220,10 @@ export function InspectionModal({
                         <button
                           key={state.id}
                           type="button"
-                          disabled={readOnly}
-                          onClick={readOnly ? undefined : () => setData({ ...data, generalState: state.id as any })}
+                          disabled={isSealed}
+                          onClick={isSealed ? undefined : () => setData({ ...data, generalState: state.id as any })}
                           className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
-                            readOnly ? 'cursor-default' : 'cursor-pointer'
+                            isSealed ? 'cursor-default' : 'cursor-pointer'
                           } ${
                             isSelected
                               ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-500/20 shadow-xs'
@@ -1202,6 +1242,19 @@ export function InspectionModal({
             {/* TAB 3: NOTES & RESERVES */}
             {activeTab === 'notes' && (
               <div className="space-y-4 animate-in fade-in duration-150">
+                {isSealed && (
+                  <div className="p-3.5 rounded-2xl bg-slate-900 text-white flex items-center justify-between gap-3 border border-slate-700 shadow-sm">
+                    <div className="flex items-center gap-2.5">
+                      <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span className="text-xs font-bold text-slate-200">
+                        Observations et réserves contradictoires définitivement scellées dans le bail.
+                      </span>
+                    </div>
+                    <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                      Immuable
+                    </span>
+                  </div>
+                )}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
                   <label className="text-xs font-black uppercase text-slate-700 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-emerald-600" />
@@ -1209,12 +1262,12 @@ export function InspectionModal({
                   </label>
                   <textarea
                     rows={6}
-                    readOnly={readOnly}
+                    readOnly={isSealed}
                     value={data.notes}
-                    onChange={readOnly ? undefined : (e) => setData({ ...data, notes: e.target.value })}
+                    onChange={isSealed ? undefined : (e) => setData({ ...data, notes: e.target.value })}
                     placeholder="Notez ici les constats particuliers (ex: micro-rayures plinthes, peinture neuve refaite le 10/11, bon fonctionnement des climatiseurs et chauffe-eau)..."
                     className={`w-full p-3.5 rounded-xl border text-xs font-medium transition-all leading-relaxed ${
-                      readOnly
+                      isSealed
                         ? 'bg-slate-100 border-slate-200 text-slate-800 cursor-default'
                         : 'bg-slate-50 border-slate-200 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500'
                     }`}
@@ -1250,7 +1303,7 @@ export function InspectionModal({
               </span>
             </div>
 
-            {readOnly ? (
+            {isSealed ? (
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <button
                   type="button"
@@ -1258,7 +1311,7 @@ export function InspectionModal({
                   className="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <Download className="w-4 h-4 text-emerald-600" />
-                  <span>Télécharger PV Officiel (PDF)</span>
+                  <span>Télécharger PV Scellé (PDF)</span>
                 </button>
                 <button
                   type="button"
