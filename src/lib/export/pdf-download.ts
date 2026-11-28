@@ -320,21 +320,21 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
     data.emergencyContactName ||
     leaseFromStore?.emergencyContactName ||
     (data.id === 'BAIL-2026-762' || (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
-      ? 'Mme ODJE Félicité'
+      ? 'ODJE Joseph'
       : undefined);
 
   const resolvedEmergencyContactPhone =
     data.emergencyContactPhone ||
     leaseFromStore?.emergencyContactPhone ||
     (data.id === 'BAIL-2026-762' || (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
-      ? '+229 01 66 12 34 56'
+      ? '+229 01 66 68 06 88'
       : undefined);
 
   const resolvedEmergencyContactRelation =
     data.emergencyContactRelation ||
     leaseFromStore?.emergencyContactRelation ||
     (data.id === 'BAIL-2026-762' || (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
-      ? 'Épouse / Conjointe'
+      ? 'Proche / Famille'
       : undefined);
 
   let emergencyContactText = 'Proche déclaré';

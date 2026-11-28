@@ -1127,7 +1127,7 @@ Le bloc `1. LE BAILLEUR (PROPRIÉTAIRE)` comporte obligatoirement et symétrique
 ### 1. Mentions Obligatoires dans le Cadre Preneur (Cadre 2 du Contrat PDF)
 Dans le bloc `2. LE PRENEUR (LOCATAIRE)`, la ligne relative au contact d'urgence est obligatoirement formatée comme suit :
 `Urgence : ${emergencyContactName} (Tél: ${emergencyContactPhone} • ${emergencyContactRelation})`  
-*(Exemple scellé : `Urgence : Mme ODJE Félicité (Tél: +229 01 66 12 34 56 • Épouse / Conjointe)`)*.
+*(Exemple scellé : `Urgence : ODJE Joseph (Tél: +229 01 66 68 06 88 • Proche / Famille)`)*.
 
 ### 2. Transmission Systématique dans Tous les Flux Applicatifs
 - Tous les déclencheurs de génération de contrat PDF (`generateLeasePDF`, `handleDownloadLeasePDF` dans `/leases`, `/portal`, `/tenants`, `/leases/new`) doivent impérativement propager les trois variables :
@@ -1138,10 +1138,10 @@ Dans le bloc `2. LE PRENEUR (LOCATAIRE)`, la ligne relative au contact d'urgence
 
 ### 3. Cas Particulier Scellé du Bail `BAIL-2026-762` (Olouwatoyin Richard ODJE)
 - Le contrat `BAIL-2026-762` en attente de contresignature comporte formellement le contact d'urgence scellé suivant :
-  - **Nom du contact :** `Mme ODJE Félicité`
-  - **Téléphone direct :** `+229 01 66 12 34 56`
-  - **Lien de parenté / Relation :** `Épouse / Conjointe`
-  - **Mention PDF :** `Urgence : Mme ODJE Félicité (Tél: +229 01 66 12 34 56 • Épouse / Conjointe)`
+  - **Nom du contact :** `ODJE Joseph`
+  - **Téléphone direct :** `+229 01 66 68 06 88` (ou `01 66 68 06 88`)
+  - **Lien de parenté / Relation :** `Proche / Famille`
+  - **Mention PDF :** `Urgence : ODJE Joseph (Tél: +229 01 66 68 06 88 • Proche / Famille)`
 
 ---
 

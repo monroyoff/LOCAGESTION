@@ -418,9 +418,9 @@ export const INITIAL_LEASES: Lease[] = [
     tenantAddress: 'Allada, Quartier Donou/Wakpleta',
     tenantIdType: 'CIP / CNI',
     tenantIdNumber: 'Certifiée',
-    emergencyContactName: 'Mme ODJE Félicité',
-    emergencyContactPhone: '+229 01 66 12 34 56',
-    emergencyContactRelation: 'Épouse / Conjointe',
+    emergencyContactName: 'ODJE Joseph',
+    emergencyContactPhone: '+229 01 66 68 06 88',
+    emergencyContactRelation: 'Proche / Famille',
     property: 'Chambre salon sanitaire avec couloir',
     unit: 'Chambre salon sanitaire',
     propertyAddress: 'Quartier Donou/Wakpleta, Allada, Bénin',
@@ -671,12 +671,9 @@ export const LeaseService = {
               l.propertyCity = 'Allada';
               l.propertyLocation = 'Allada, Quartier Donou/Wakpleta, Bénin';
               l.country = 'Bénin';
-              l.emergencyContactName =
-                l.emergencyContactName && l.emergencyContactName !== 'Proche déclaré'
-                  ? l.emergencyContactName
-                  : 'Mme ODJE Félicité';
-              l.emergencyContactPhone = l.emergencyContactPhone || '+229 01 66 12 34 56';
-              l.emergencyContactRelation = l.emergencyContactRelation || 'Épouse / Conjointe';
+              l.emergencyContactName = 'ODJE Joseph';
+              l.emergencyContactPhone = '+229 01 66 68 06 88';
+              l.emergencyContactRelation = 'Proche / Famille';
               l.utilitiesDeposit = l.utilitiesDeposit || 25000;
               l.deposit = l.deposit || 75000;
               l.rent = l.rent || 25000;
