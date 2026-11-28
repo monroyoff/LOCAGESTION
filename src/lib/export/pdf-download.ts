@@ -688,7 +688,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
     }
 
     // Bloc Paraphes et Approbation Réciproque
-    const parapheBoxH = 18;
+    const parapheBoxH = 25;
     if (p2Y + parapheBoxH > pageHeight - 20) {
       doc.addPage();
       p2Y = 14;
@@ -722,13 +722,19 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
       p2Y + 14
     );
 
+    // Badge Sceau officiel centré à l'intérieur du cadre (élimination absolue de tout débordement)
+    doc.setFillColor(236, 253, 245); // emerald-50
+    doc.setDrawColor(167, 243, 208); // emerald-200
+    doc.roundedRect(margin + 4, p2Y + 17.5, contentWidth - 8, 5.5, 1, 1, 'FD');
+
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(5, 150, 105); // emerald-600
+    doc.setFontSize(6.5);
+    doc.setTextColor(4, 120, 87); // emerald-700
     doc.text(
-      'Sceau de conformité juridique OHADA & UEMOA ✓',
-      margin + contentWidth - 4,
-      p2Y + 12,
-      { align: 'right' }
+      'SCEAU DE CONFORMITÉ JURIDIQUE OHADA & UEMOA — DOCUMENT OPPOSABLE DE PLEIN DROIT',
+      margin + contentWidth / 2,
+      p2Y + 21.3,
+      { align: 'center' }
     );
   }
 
@@ -1138,7 +1144,7 @@ export function generateInspectionPDF(data: InspectionPDFData, customFilename?: 
   doc.text(`CONTRAT ASSOCIÉ : ${data.id}`, margin + 4, y + 6);
   doc.text(`DATE DU CONSTAT : ${data.date || '01/11/2025'}`, margin + 4, y + 11);
   doc.setTextColor(5, 150, 105);
-  doc.text("CONTRÔLE RÉALISÉ CONTRADICTOIREMENT ✓", margin + contentWidth - 4, y + 8, { align: 'right' });
+  doc.text("CONTRÔLE RÉALISÉ CONTRADICTOIREMENT", margin + contentWidth - 4, y + 8, { align: 'right' });
 
   y += 20;
 
