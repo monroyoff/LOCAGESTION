@@ -2103,7 +2103,7 @@ export default function NewLeasePage() {
 
                     <p className="text-[11px] text-slate-600 leading-relaxed">
                       {isBenin
-                        ? 'Exigé par la Direction Générale des Impôts (DGI Bénin) et l\'ANDF pour l\'enregistrement légal et fiscal obligatoire du contrat de bail (Loi n° 2018-12).'
+                        ? 'Exigé par la Direction Générale des Impôts (DGI Bénin) et l\'ANDF pour l\'enregistrement légal et fiscal obligatoire du contrat de bail (Loi n° 2022-30 & Arrêté du 22 juin 2022).'
                         : 'Identifiant fiscal du locataire pour déclarations administratives ou formalités fiscales.'}
                     </p>
 
@@ -2827,6 +2827,13 @@ export default function NewLeasePage() {
                       )}
                     </button>
                   </div>
+
+                  {activeLaw.legalPreamble && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 leading-relaxed font-semibold flex items-start gap-2.5 shadow-xs">
+                      <Scale className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      <span>{activeLaw.legalPreamble}.</span>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-[11px]">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">

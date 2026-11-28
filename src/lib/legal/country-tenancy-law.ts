@@ -21,6 +21,7 @@ export interface CountryTenancyLaw {
   officialLawReference: string;
   officialLawTitle: string;
   shortReference: string;
+  legalPreamble?: string;
   depositCapMonths: number;
   advanceCapMonths: number;
   depositAdviceText: string;
@@ -40,14 +41,17 @@ export const COUNTRIES_TENANCY_LAWS: Record<string, CountryTenancyLaw> = {
     countryCode: 'BJ',
     countryName: 'Bénin',
     flag: '🇧🇯',
-    officialLawReference: 'Loi n° 2018-12 du 02 juillet 2018',
+    officialLawReference:
+      "Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022 & Loi n° 2022-30 du 20 décembre 2022",
     officialLawTitle:
-      "Régime du bail à usage d'habitation domestique en République du Bénin",
-    shortReference: 'Loi 2018-12 (Bénin)',
+      "Régime juridique du bail à usage d'habitation en République du Bénin (Loi n° 2022-30 & Arrêté du 22 juin 2022)",
+    shortReference: 'Loi 2022-30 & Arrêté 2022 (Bénin)',
+    legalPreamble:
+      "Au Bénin, le contrat type de bail à usage d'habitation a été institué par l'Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022, complété ensuite par la Loi n° 2022-30 du 20 décembre 2022 fixant le régime juridique du bail à usage d'habitation",
     depositCapMonths: 3,
     advanceCapMonths: 3,
     depositAdviceText:
-      'Loi 2018-12 (Art. 13) : Le montant du cautionnement ne peut en aucun cas excéder trois (3) mois de loyer hors charges.',
+      "Loi 2022-30 & Arrêté MCVDD 2022 (Art. 13) : Le montant du cautionnement ne peut en aucun cas excéder trois (3) mois de loyer hors charges.",
     restitutionDeadlineDays: 30,
     noticeMonths: 3,
     taxAuthority: 'Administration Fiscale (DGI) et ANDF',
@@ -70,10 +74,10 @@ export const COUNTRIES_TENANCY_LAWS: Record<string, CountryTenancyLaw> = {
       },
       {
         articleNumber: 'ARTICLE 2',
-        title: 'DÉPÔT DE GARANTIE ET CAUTION COMPTEURS (LOI N° 2018-12 ART. 13 & 17)',
+        title: 'DÉPÔT DE GARANTIE ET CAUTION COMPTEURS (LOI N° 2022-30 & ARRÊTÉ DU 22 JUIN 2022)',
         summary: 'Plafonnement légal de la caution à 3 mois et restitution sous 30 jours calendaires.',
         fullText:
-          "En garantie de la parfaite exécution de ses obligations, le Preneur verse au Bailleur à la signature du présent contrat un dépôt de garantie strictement conforme aux prescriptions d'ordre public de la Loi n° 2018-12 (Art. 13), ne pouvant excéder trois (3) mois de loyer. Cette somme, non productive d'intérêts, ne saurait en aucun cas dispenser le locataire du paiement d'un terme de loyer. Elle sera intégralement restituée dans un délai maximum de trente (30) jours calendaires suivant la remise définitive des clés et l'établissement contradictoire de l'état des lieux de sortie, déduction faite de toute somme légitimement due par le Preneur au titre des loyers, réparations locatives et arriérés éventuels de factures SBEE/SONEB.",
+          "En garantie de la parfaite exécution de ses obligations, le Preneur verse au Bailleur à la signature du présent contrat un dépôt de garantie strictement conforme aux prescriptions d'ordre public de la Loi n° 2022-30 et de l'Arrêté du 22 juin 2022 (Art. 13), ne pouvant excéder trois (3) mois de loyer. Cette somme, non productive d'intérêts, ne saurait en aucun cas dispenser le locataire du paiement d'un terme de loyer. Elle sera intégralement restituée dans un délai maximum de trente (30) jours calendaires suivant la remise définitive des clés et l'établissement contradictoire de l'état des lieux de sortie, déduction faite de toute somme légitimement due par le Preneur au titre des loyers, réparations locatives et arriérés éventuels de factures SBEE/SONEB.",
         isMandatory: true,
       },
       {
@@ -86,7 +90,7 @@ export const COUNTRIES_TENANCY_LAWS: Record<string, CountryTenancyLaw> = {
       },
       {
         articleNumber: 'ARTICLE 4',
-        title: 'RÉPARTITION LÉGALE DES TRAVAUX ET CHARGES LOCATIVES (LOI N° 2018-12 ART. 22 À 25)',
+        title: 'RÉPARTITION LÉGALE DES TRAVAUX ET CHARGES LOCATIVES (LOI N° 2022-30 & ARRÊTÉ DU 22 JUIN 2022)',
         summary: 'Grosses réparations et structure à charge du bailleur ; entretien courant au locataire.',
         fullText:
           "Le Bailleur a la charge d'entretenir les locaux en état de servir à l'usage prévu et d'exécuter à ses frais toutes les grosses réparations intéressant la structure, le gros œuvre, la toiture, les canalisations d'évacuation principales et la vétusté des installations (Art. 22). Le Preneur prend à sa charge l'entretien quotidien, le remplacement des menues pièces d'usure courante (robinetterie, prises, interrupteurs, serrures) ainsi que la prise en charge intégrale de ses consommations d'eau et d'électricité compteurs individuels.",
@@ -102,7 +106,7 @@ export const COUNTRIES_TENANCY_LAWS: Record<string, CountryTenancyLaw> = {
       },
       {
         articleNumber: 'ARTICLE 6',
-        title: 'CLAUSE RÉSOLUTOIRE EXPRESSE DE PLEIN DROIT (LOI N° 2018-12 ART. 35)',
+        title: 'CLAUSE RÉSOLUTOIRE EXPRESSE DE PLEIN DROIT (LOI N° 2022-30 & ARRÊTÉ DU 22 JUIN 2022)',
         summary: 'Résiliation automatique 30 jours après mise en demeure ou commandement infructueux.',
         fullText:
           "À défaut de paiement d'un seul terme de loyer ou de charges à son échéance exacte, ou en cas d'inexécution d'une seule des obligations résultant du présent contrat, le bail sera résilié immédiatement et de plein droit trente (30) jours calendaires après un commandement de payer ou une mise en demeure notifiée par exploit d'huissier ou lettre recommandée demeurée sans effet. Passé ce délai légal, le Preneur sera réputé occupant sans droit ni titre et son expulsion pourra être ordonnée par ordonnance de référé sans autre forme de procès.",

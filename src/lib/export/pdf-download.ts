@@ -166,11 +166,16 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setFillColor(15, 23, 42); // slate-900
   doc.rect(margin, y, contentWidth, 18, 'F');
 
+  const officialLawBanner =
+    law.countryCode === 'BJ' || law.countryName === 'Bénin'
+      ? 'LOI N° 2022-30 DU 20 DÉCEMBRE 2022 • ARRÊTÉ DU 22 JUIN 2022'
+      : law.officialLawReference.toUpperCase();
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.text(
-    `${law.countryName.toUpperCase()} • ${law.officialLawReference.toUpperCase()} • CONFORME OHADA`,
+    `${law.countryName.toUpperCase()} • ${officialLawBanner} • CONFORME OHADA`,
     margin + contentWidth / 2,
     y + 6,
     {
@@ -468,7 +473,8 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   y += 32;
 
   const hasSpecialConditions = Boolean(data.specialConditions && data.specialConditions.trim());
-  const clausesBoxHeight = hasSpecialConditions ? 52 : 46;
+  const isBeninLaw = law.countryCode === 'BJ' || law.countryName === 'Bénin';
+  const clausesBoxHeight = hasSpecialConditions ? (isBeninLaw ? 55 : 52) : (isBeninLaw ? 49 : 46);
 
   // 6. Clauses et Engagements Juridiques Réglementaires par Pays
   doc.setFillColor(255, 255, 255);
@@ -478,19 +484,30 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`CADRE JURIDIQUE : ${law.officialLawReference.toUpperCase()} (${law.countryName.toUpperCase()})`, margin + 4, y + 5.5);
+  const legalBoxTitle = isBeninLaw
+    ? 'CADRE JURIDIQUE : LOI N° 2022-30 DU 20 DÉCEMBRE 2022 & ARRÊTÉ DU 22 JUIN 2022 (BÉNIN)'
+    : `CADRE JURIDIQUE : ${law.officialLawReference.toUpperCase()} (${law.countryName.toUpperCase()})`;
+  doc.text(legalBoxTitle, margin + 4, y + 5.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.5);
   doc.setTextColor(71, 85, 105);
 
-  const clauses = [
+  const clauses: string[] = [];
+
+  if (isBeninLaw) {
+    clauses.push(
+      "Au Bénin, le contrat type de bail à usage d'habitation a été institué par l'Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022, complété ensuite par la Loi n° 2022-30 du 20 décembre 2022 fixant le régime juridique du bail à usage d'habitation."
+    );
+  }
+
+  clauses.push(
     `1. DESTINATION : Locaux loués à usage exclusif d'habitation. Sous-location et cession strictement prohibées sans accord écrit préalable.`,
     `2. CAUTIONNEMENT CONFORME : Dépôt de garantie conforme au plafond d'ordre public (${law.depositCapMonths} mois max). Restitution sous ${law.restitutionDeadlineDays} jours suivant état des lieux contradictoire et apurement des factures d'eau/énergie.`,
     `3. ENTRETIEN & CHARGES : Grosses réparations et structure à charge du bailleur ; menues réparations locatives d'usage à charge du preneur.`,
     `4. CLAUSE RÉSOLUTOIRE EXPRESSE : Résiliation automatique et de plein droit trente (30) jours calendaires après mise en demeure ou sommation de payer infructueuse, ouvrant droit à l'expulsion immédiate.`,
-    `5. ENREGISTREMENT & JURIDICTION : Déclaré auprès de ${law.taxAuthority}. Compétence exclusive attribuée à : ${law.competentCourt}.`,
-  ];
+    `5. ENREGISTREMENT & JURIDICTION : Déclaré auprès de ${law.taxAuthority}. Compétence exclusive attribuée à : ${law.competentCourt}.`
+  );
 
   if (hasSpecialConditions && data.specialConditions) {
     clauses.push(
@@ -498,11 +515,11 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
     );
   }
 
-  let cy = y + 10;
+  let cy = y + 9.5;
   clauses.forEach((c) => {
     const lines = doc.splitTextToSize(c, contentWidth - 8);
     doc.text(lines, margin + 4, cy);
-    cy += lines.length * 2.9 + 0.9;
+    cy += lines.length * 2.7 + 0.8;
   });
 
   y += clausesBoxHeight + 5;

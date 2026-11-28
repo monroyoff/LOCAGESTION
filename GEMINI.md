@@ -39,6 +39,7 @@
 31. [Règle d'Or d'Ergonomie Mobile & Élimination des Bruits Sonores Intempestifs sur le Dashboard](#31-règle-dor-dergonomie-mobile--élimination-des-bruits-sonores-intempestifs-sur-le-dashboard)
 32. [Règle d'Or de Fidélité Géographique Absolue & Prohibition Stricte des Localisations Fictives ou Forcées](#32-règle-dor-de-fidélité-géographique-absolue--prohibition-stricte-des-localisations-fictives-ou-forcées)
 33. [Règle d'Or d'Affichage Intégral du Contact d'Urgence du Preneur dans les Contrats de Bail](#33-règle-dor-daffichage-intégral-du-contact-durgence-du-preneur-dans-les-contrats-de-bail)
+34. [Règle d'Or de Conformité Juridique Républicaine du Bail Béninois (Loi n° 2022-30 & Arrêté du 22 juin 2022)](#34-règle-dor-de-conformité-juridique-républicaine-du-bail-béninois-loi-n-2022-30--arrêté-du-22-juin-2022)
 
 ---
 
@@ -111,7 +112,7 @@ L'architecture applicative repose sur **3 espaces strictement cloisonnés** déf
 Le fichier `src/lib/legal/country-tenancy-law.ts` constitue le moteur de conformité juridique de l'application pour les 14 pays membres :
 
 ### Zone UEMOA (Union Économique et Monétaire Ouest Africaine) — Monnaie : Franc CFA (XOF)
-- **Bénin (BJ) :** Loi n° 2018-12 du 02 juillet 2018. Caution plafonnée à 3 mois, avance plafonnée à 3 mois. Restitution sous 30 jours. Juridiction : Tribunal de Première Instance de Cotonou. Mentions fiscales DGI / ANDF.
+- **Bénin (BJ) :** Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022 instituant le contrat type de bail d'habitation, complété par la Loi n° 2022-30 du 20 décembre 2022 fixant le régime juridique du bail à usage d'habitation. Caution plafonnée à 3 mois, avance plafonnée à 3 mois. Restitution sous 30 jours. Juridiction : Tribunal de Première Instance de Première Classe de Cotonou (ou tribunal territorialement compétent). Mentions fiscales DGI / ANDF.
 - **Côte d’Ivoire (CI) :** Loi n° 2019-576 du 26 juin 2019. Caution plafonnée à 2 mois, avance plafonnée à 2 mois. Juridiction : Tribunal de Commerce / Première Instance d'Abidjan.
 - **Sénégal (SN) :** Loi n° 81-52 (Code des obligations civiles et commerciales) & Décrets sur la régulation des loyers. Caution max 2 mois. Juridiction : Tribunal d'Instance de Dakar.
 - **Togo (TG) :** Décret n° 2022-034/PR sur le plafonnement des cautions (max 3 mois).
@@ -1141,6 +1142,36 @@ Dans le bloc `2. LE PRENEUR (LOCATAIRE)`, la ligne relative au contact d'urgence
   - **Téléphone direct :** `+229 01 66 12 34 56`
   - **Lien de parenté / Relation :** `Épouse / Conjointe`
   - **Mention PDF :** `Urgence : Mme ODJE Félicité (Tél: +229 01 66 12 34 56 • Épouse / Conjointe)`
+
+---
+
+## 34. Règle d'Or de Conformité Juridique Républicaine du Bail Béninois (Loi n° 2022-30 & Arrêté du 22 juin 2022)
+
+> **RÈGLE D'ORDRE PUBLIC, DE SOUVERAINETÉ LÉGISLATIVE ET D'ACTUALISATION DES CLAUSES JURIDIQUES DU BAIL EN RÉPUBLIQUE DU BÉNIN**  
+> **En République du Bénin, le régime juridique régissant les contrats de bail à usage d'habitation est impérativement et exclusivement fondé sur l'Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022 instituant le contrat type de bail, complété par la Loi n° 2022-30 du 20 décembre 2022 fixant le régime juridique du bail à usage d'habitation. Toutes les interfaces de création de bail, les récapitulatifs contractuels, les fiches de baux et les contrats officiels PDF générés doivent intégrer textuellement cette formule juridique exacte et ne plus faire référence de façon isolée ou périmée à l'ancienne loi 2018-12.**
+
+### 1. Formule Juridique Sacrée & Obligatoire dans les Clauses du Contrat
+Le cadre juridique du contrat officiel de bail d'habitation au Bénin doit obligatoirement débuter par la mention légale intégrale :  
+> *"Au Bénin, le contrat type de bail à usage d'habitation a été institué par l'Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022, complété ensuite par la Loi n° 2022-30 du 20 décembre 2022 fixant le régime juridique du bail à usage d'habitation."*
+
+### 2. Retranscription dans le Contrat PDF Officiel (`generateLeasePDF`)
+- **Bandeau Supérieur du Contrat :**  
+  `BÉNIN • LOI N° 2022-30 DU 20 DÉCEMBRE 2022 • ARRÊTÉ DU 22 JUIN 2022 • CONFORME OHADA`
+- **Titre du Cadre Juridique (Bloc 6) :**  
+  `CADRE JURIDIQUE : LOI N° 2022-30 DU 20 DÉCEMBRE 2022 & ARRÊTÉ DU 22 JUIN 2022 (BÉNIN)`
+- **Contenu du Bloc Juridique :**  
+  L'Arrêté du 22 juin 2022 et la Loi n° 2022-30 sont formellement invoqués en tête de bloc comme fondement légal du contrat type, suivi des 5 clauses d'ordre public (Destination exclusive, Cautionnement conforme plafonné à 3 mois max avec restitution sous 30 jours, Entretien et charges, Clause résolutoire expresse après 30 jours, Enregistrement fiscal DGI / ANDF et attribution de juridiction).
+
+### 3. Affichage dans le Parcours de Rédaction (`/leases/new` Étape 4)
+- **Juridiction & Réglementation Nationale Applicable :**  
+  `Bénin — Loi 2022-30 & Arrêté 2022 (Bénin)`
+- **Texte Officiel Référencé :**  
+  `Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022 & Loi n° 2022-30 du 20 décembre 2022`
+- **Bandeau de Prescription d'Ordre Public :**  
+  Affichage d'un encadré distinctif reprenant la formule officielle institutionnelle.
+
+### 4. Application Immédiate à l'Ensemble des Baux Béninois et au Bail `BAIL-2026-762`
+- Le contrat de bail nouvellement signé par **VOGLOSSOU JOHANE** et en attente de contresignature par **Olouwatoyin Richard ODJE** (`BAIL-2026-762`) ainsi que tous les baux sous juridiction béninoise enregistrés sur la plateforme (`BAIL-2026-421`, etc.) intègrent immédiatement et automatiquement `governingLaw: "Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)"`.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

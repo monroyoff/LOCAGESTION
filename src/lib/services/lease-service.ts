@@ -310,7 +310,7 @@ export const INITIAL_LEASES: Lease[] = [
     propertyLocation: 'Haie Vive, Cotonou, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
-    governingLaw: 'Loi n° 2018-12 du 02 juillet 2018 (Bénin)',
+    governingLaw: 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)',
     rent: 25000,
     deposit: 75000,
     advanceMonths: 3,
@@ -366,7 +366,7 @@ export const INITIAL_LEASES: Lease[] = [
     propertyLocation: 'Zogbadjè, Abomey-Calavi, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
-    governingLaw: 'Loi n° 2018-12 du 02 juillet 2018 (Bénin)',
+    governingLaw: 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)',
     rent: 35000,
     deposit: 105000,
     advanceMonths: 3,
@@ -429,7 +429,7 @@ export const INITIAL_LEASES: Lease[] = [
     propertyLocation: 'Allada, Quartier Donou/Wakpleta, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
-    governingLaw: 'Loi n° 2018-12 du 02 juillet 2018 (Bénin)',
+    governingLaw: 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)',
     rent: 25000,
     deposit: 75000,
     utilitiesDeposit: 25000,
@@ -635,6 +635,15 @@ export const LeaseService = {
 
           // Mise à jour universelle des coordonnées certifiées de VOGLOSSOU JOHANE et caution électricité sur tous ses baux
           parsed.forEach((l: Lease) => {
+            if (
+              l.country === 'Bénin' ||
+              l.id === 'BAIL-2026-762' ||
+              l.id === 'BAIL-2026-421' ||
+              l.id === 'BAIL-2026-422' ||
+              (l.governingLaw && l.governingLaw.includes('2018-12'))
+            ) {
+              l.governingLaw = 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)';
+            }
             if (
               l.landlordId === 'usr-bailleur-voglossou' ||
               (l.landlordName && l.landlordName.toUpperCase().includes('VOGLOSSOU')) ||

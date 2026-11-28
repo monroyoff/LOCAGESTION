@@ -79,7 +79,7 @@ export function LandingPainPoints() {
               </h3>
               <p className="font-body-md text-body-md text-on-surface-variant">
                 Exiger 6 à 10 mois de loyer d'avance viole la loi. LOCAGESTION applique un bridage algorithmique conforme aux codes nationaux :{' '}
-                <span className="text-on-surface font-semibold">Max 3 mois au Bénin (Loi 2018-12)</span> et{' '}
+                <span className="text-on-surface font-semibold">Max 3 mois au Bénin (Loi 2022-30 & Arrêté 2022)</span> et{' '}
                 <span className="text-on-surface font-semibold">2m caution + 2m avance en Côte d'Ivoire (Loi 2019-576)</span>.
               </p>
             </div>

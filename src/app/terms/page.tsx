@@ -70,7 +70,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-base font-black text-slate-900">4. Moteur Juridique, Baux OHADA & Quittances Certifiées</h2>
             <p>
-              Les modèles de baux générés sur LOCAGESTION intègrent automatiquement les dispositions d'ordre public de la législation du pays où se situe le bien immobilier (ex. : <em>Loi n° 2018-12 au Bénin, Loi n° 2019-576 en Côte d'Ivoire, Loi n° 81-52 au Sénégal, Décret n° 2022-034 au Togo, Acte Uniforme OHADA portant sur le Droit Commercial Général</em>).
+              Les modèles de baux générés sur LOCAGESTION intègrent automatiquement les dispositions d'ordre public de la législation du pays où se situe le bien immobilier (ex. : <em>Loi n° 2022-30 et Arrêté du 22 juin 2022 au Bénin, Loi n° 2019-576 en Côte d'Ivoire, Loi n° 81-52 au Sénégal, Décret n° 2022-034 au Togo, Acte Uniforme OHADA portant sur le Droit Commercial Général</em>).
             </p>
             <p>
               La signature électronique apposée sur les baux bénéficie d'un horodatage numérique et d'une empreinte cryptographique SHA-256 garantissant son intégrité probatoire.
