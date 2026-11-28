@@ -1151,6 +1151,8 @@ function TenantPortalContent() {
           : data.generalState === 'bon'
           ? 'Bon état général'
           : 'À rafraîchir',
+      photosCount: data.photos?.length || 0,
+      videosCount: (data.videos || []).length,
     });
     showToast(`Procès-verbal officiel d'état des lieux (${targetLease.id}) téléchargé en PDF !`);
   };
@@ -1158,7 +1160,8 @@ function TenantPortalContent() {
   const renderLeaseInspectionCard = (targetLease: Lease, showContractBadge = true) => {
     const leaseInspection = InspectionService.getInspectionByLeaseId(targetLease.id);
     const photosCount = leaseInspection.photos?.length || 0;
-    const hasPhotos = photosCount > 0;
+    const videosCount = (leaseInspection.videos || []).length;
+    const hasPhotos = photosCount > 0 || videosCount > 0;
     const landlordName = targetLease.landlordSignature?.signedBy || targetLease.landlordName || 'Bailleur';
     const usage = getUsageInfo(targetLease.propertyUsage);
     const UsageIcon = usage.icon;
@@ -1220,7 +1223,7 @@ function TenantPortalContent() {
               className="py-2.5 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 text-center"
             >
               <Eye className="w-4 h-4 shrink-0" />
-              <span>Consulter l'état des lieux & photos ({photosCount})</span>
+              <span>Consulter l'état des lieux ({photosCount} photos{videosCount > 0 ? `, ${videosCount} vidéos` : ''})</span>
             </button>
 
             <button
@@ -2320,9 +2323,13 @@ function TenantPortalContent() {
                         <Camera className="w-3.5 h-3.5 text-emerald-600" />
                         <span>
                           État des lieux
-                          {InspectionService.getInspectionByLeaseId(currentLease.id).photos.length > 0
-                            ? ` (${InspectionService.getInspectionByLeaseId(currentLease.id).photos.length} photos)`
-                            : ''}
+                          {(() => {
+                            const insp = InspectionService.getInspectionByLeaseId(currentLease.id);
+                            const pC = insp.photos.length;
+                            const vC = (insp.videos || []).length;
+                            if (pC === 0 && vC === 0) return '';
+                            return ` (${pC} ph.${vC > 0 ? ` / ${vC} vid.` : ''})`;
+                          })()}
                         </span>
                       </button>
                     )}
@@ -2511,7 +2518,9 @@ function TenantPortalContent() {
                           const isSel = selectedEdlLeaseId === l.id;
                           const usage = getUsageInfo(l.propertyUsage);
                           const UsageIcon = usage.icon;
-                          const lPhotos = InspectionService.getInspectionByLeaseId(l.id).photos.length;
+                          const insp = InspectionService.getInspectionByLeaseId(l.id);
+                          const lPhotos = insp.photos.length;
+                          const lVideos = (insp.videos || []).length;
                           return (
                             <button
                               key={`edl-btn-${l.id}`}
@@ -2530,9 +2539,9 @@ function TenantPortalContent() {
                               }`}>
                                 {l.id}
                               </span>
-                              {lPhotos > 0 && (
+                              {(lPhotos > 0 || lVideos > 0) && (
                                 <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${isSel ? 'bg-emerald-800 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
-                                  {lPhotos} ph.
+                                  {lPhotos} ph.{lVideos > 0 ? ` / ${lVideos} vid.` : ''}
                                 </span>
                               )}
                             </button>
@@ -3638,7 +3647,9 @@ function TenantPortalContent() {
                         const isSel = selectedEdlLeaseId === l.id;
                         const usage = getUsageInfo(l.propertyUsage);
                         const UsageIcon = usage.icon;
-                        const lPhotos = InspectionService.getInspectionByLeaseId(l.id).photos.length;
+                        const insp = InspectionService.getInspectionByLeaseId(l.id);
+                        const lPhotos = insp.photos.length;
+                        const lVideos = (insp.videos || []).length;
                         return (
                           <button
                             key={`tab-edl-btn-${l.id}`}
@@ -3657,9 +3668,9 @@ function TenantPortalContent() {
                             }`}>
                               {l.id}
                             </span>
-                            {lPhotos > 0 && (
+                            {(lPhotos > 0 || lVideos > 0) && (
                               <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${isSel ? 'bg-emerald-800 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
-                                {lPhotos} ph.
+                                {lPhotos} ph.{lVideos > 0 ? ` / ${lVideos} vid.` : ''}
                               </span>
                             )}
                           </button>

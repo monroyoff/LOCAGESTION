@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Camera,
@@ -21,9 +21,15 @@ import {
   Layers,
   Sparkles,
   Lock,
+  Video,
+  Film,
+  Play,
+  Link2,
+  FileVideo,
 } from 'lucide-react';
 import { generateInspectionPDF } from '@/lib/export/pdf-download';
 import { notifySave } from '@/lib/notifications/action-notifier';
+import { InspectionVideoStorage } from '@/lib/services/inspection-video-storage';
 
 export interface InspectionPhoto {
   id: string;
@@ -31,6 +37,17 @@ export interface InspectionPhoto {
   label: string;
   room: string;
   timestamp: string;
+}
+
+export interface InspectionVideo {
+  id: string;
+  url: string;
+  label: string;
+  room: string;
+  timestamp: string;
+  sizeMb?: number;
+  duration?: string;
+  isExternalLink?: boolean;
 }
 
 export interface InspectionData {
@@ -42,6 +59,7 @@ export interface InspectionData {
   generalState: 'neuf' | 'tres_bon' | 'bon' | 'rafraichir';
   notes: string;
   photos: InspectionPhoto[];
+  videos?: InspectionVideo[];
 }
 
 interface InspectionModalProps {
@@ -57,6 +75,7 @@ interface InspectionModalProps {
 }
 
 const ROOM_OPTIONS = [
+  'Vue d’ensemble / Visite complète',
   'Salon / Séjour',
   'Chambre principale',
   'Chambre 2',
@@ -154,11 +173,48 @@ export function InspectionModal({
   onSave,
   readOnly = false,
 }: InspectionModalProps) {
-  const [data, setData] = useState<InspectionData>(initialData);
-  const [activeTab, setActiveTab] = useState<'photos' | 'meters' | 'notes'>('photos');
+  const [data, setData] = useState<InspectionData>(() => ({
+    ...initialData,
+    photos: Array.isArray(initialData.photos) ? initialData.photos : [],
+    videos: Array.isArray(initialData.videos) ? initialData.videos : [],
+  }));
+  const [activeTab, setActiveTab] = useState<'photos' | 'videos' | 'meters' | 'notes'>('photos');
   const [previewPhoto, setPreviewPhoto] = useState<InspectionPhoto | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  const [linkUrlInput, setLinkUrlInput] = useState('');
+  const [linkLabelInput, setLinkLabelInput] = useState('');
+  const [linkRoomInput, setLinkRoomInput] = useState('Vue d’ensemble / Visite complète');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+
+  // Restore video URLs from IndexedDB on mount if needed
+  useEffect(() => {
+    let isMounted = true;
+    const restoreVideos = async () => {
+      if (!data.videos || data.videos.length === 0) return;
+      const updatedVideos = await Promise.all(
+        data.videos.map(async (v) => {
+          if (v.isExternalLink || (v.url && !v.url.startsWith('blob:'))) {
+            return v;
+          }
+          const recovered = await InspectionVideoStorage.getVideoUrl(v.id);
+          if (recovered && isMounted) {
+            return { ...v, url: recovered };
+          }
+          return v;
+        })
+      );
+      if (isMounted) {
+        setData((prev) => ({ ...prev, videos: updatedVideos }));
+      }
+    };
+    restoreVideos();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -218,6 +274,123 @@ export function InspectionModal({
     }
   };
 
+  // Handle local video upload
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const file = fileList[0];
+    const sizeInMb = file.size / (1024 * 1024);
+    if (sizeInMb > 120) {
+      notifySave(
+        "Le fichier vidéo dépasse 120 Mo. Veuillez sélectionner un clip plus court ou compressé.",
+        "Fichier trop lourd"
+      );
+      return;
+    }
+
+    setIsUploadingVideo(true);
+    const now = new Date();
+    const dateFormatted = now.toLocaleDateString('fr-FR');
+    const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const timestampStr = `${dateFormatted} à ${timeFormatted}`;
+    const videoId = `video-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    try {
+      const videoUrl = await InspectionVideoStorage.saveVideo(videoId, file);
+      const newVideo: InspectionVideo = {
+        id: videoId,
+        url: videoUrl,
+        label: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Visite vidéo contradictoire',
+        room: 'Vue d’ensemble / Visite complète',
+        timestamp: timestampStr,
+        sizeMb: parseFloat(sizeInMb.toFixed(1)),
+      };
+
+      setData((prev) => ({
+        ...prev,
+        videos: [newVideo, ...(prev.videos || [])],
+      }));
+
+      notifySave(
+        `Vidéo (${newVideo.sizeMb} Mo) ajoutée et stockée avec succès pour l'état des lieux.`,
+        'Vidéo annexée !'
+      );
+    } catch (err) {
+      console.error('Erreur importation vidéo:', err);
+      notifySave("Une erreur est survenue lors de l'importation de la vidéo.", 'Erreur');
+    } finally {
+      setIsUploadingVideo(false);
+      if (videoInputRef.current) {
+        videoInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleAddExternalLinkVideo = () => {
+    if (!linkUrlInput.trim()) return;
+    const now = new Date();
+    const dateFormatted = now.toLocaleDateString('fr-FR');
+    const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+    const newVideo: InspectionVideo = {
+      id: `video-link-${Date.now()}`,
+      url: linkUrlInput.trim(),
+      label: linkLabelInput.trim() || 'Lien vidéo visite contradictoire',
+      room: linkRoomInput,
+      timestamp: `${dateFormatted} à ${timeFormatted}`,
+      isExternalLink: true,
+    };
+
+    setData((prev) => ({
+      ...prev,
+      videos: [newVideo, ...(prev.videos || [])],
+    }));
+
+    setLinkUrlInput('');
+    setLinkLabelInput('');
+    setIsLinkModalOpen(false);
+    notifySave("Lien vidéo externe annexé à l'état des lieux.", "Vidéo liée !");
+  };
+
+  const handleAddDemoVideo = () => {
+    const now = new Date();
+    const dateFormatted = now.toLocaleDateString('fr-FR');
+    const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+    const newVideo: InspectionVideo = {
+      id: `video-demo-${Date.now()}`,
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      label: 'Visite guidée générale du logement & remise des clés',
+      room: 'Vue d’ensemble / Visite complète',
+      timestamp: `${dateFormatted} à ${timeFormatted}`,
+      sizeMb: 15.2,
+      duration: '0:15',
+    };
+
+    setData((prev) => ({
+      ...prev,
+      videos: [newVideo, ...(prev.videos || [])],
+    }));
+    notifySave("Vidéo de démonstration ajoutée avec succès.", "Visite guidée ajoutée !");
+  };
+
+  const handleDeleteVideo = async (id: string) => {
+    await InspectionVideoStorage.deleteVideo(id);
+    setData((prev) => ({
+      ...prev,
+      videos: (prev.videos || []).filter((v) => v.id !== id),
+    }));
+    notifySave("Vidéo supprimée de l'état des lieux.", "Vidéo retirée");
+  };
+
+  const handleUpdateVideo = (id: string, field: 'label' | 'room', value: string) => {
+    setData((prev) => ({
+      ...prev,
+      videos: (prev.videos || []).map((v) => (v.id === id ? { ...v, [field]: value } : v)),
+    }));
+  };
+
   // Add preset template photo if needed
   const handleAddPresetPhoto = (room: string, defaultLabel: string, presetUrl: string) => {
     const now = new Date();
@@ -271,6 +444,8 @@ export function InspectionModal({
           : data.generalState === 'bon'
           ? 'Bon état général'
           : 'À rafraîchir',
+      photosCount: data.photos.length,
+      videosCount: (data.videos || []).length,
     });
     notifySave('Téléchargement du procès-verbal d’état des lieux en PDF officiel.', 'PDF Généré !');
   };
@@ -342,6 +517,22 @@ export function InspectionModal({
                 <span>Photos & Constats Visuels</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">
                   {data.photos.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('videos')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-xs font-black transition-all cursor-pointer border-b-2 ${
+                  activeTab === 'videos'
+                    ? 'border-emerald-600 text-emerald-700 bg-white shadow-xs'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Video className="w-4 h-4 text-brand-600" />
+                <span>Vidéos & Visite Guidée</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800">
+                  {(data.videos || []).length}
                 </span>
               </button>
 
@@ -662,6 +853,242 @@ export function InspectionModal({
               </div>
             )}
 
+            {/* TAB: VIDEOS & WALKTHROUGH */}
+            {activeTab === 'videos' && (
+              <div className="space-y-6 animate-in fade-in duration-150">
+                {readOnly ? (
+                  <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg border border-slate-700">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
+                        <Video className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-black text-white">
+                            Dossier Vidéo & Visite des Lieux
+                          </h3>
+                          <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                            Preuve Vidéo Scellée
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300 mt-1">
+                          {(data.videos || []).length > 0 ? (
+                            <>
+                              <strong>{(data.videos || []).length} vidéo(s) contradictoire(s)</strong> enregistrée(s) lors de l'état des lieux. Cliquez sur lecture pour visionner la visite.
+                            </>
+                          ) : (
+                            "Aucun enregistrement vidéo n'a été annexé à cet état des lieux."
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-amber-300 px-3 py-1.5 rounded-xl bg-white/10 shrink-0 border border-amber-500/30">
+                      🔒 Lecture Seule • Non modifiable
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    {/* Video Upload & Add Options Card */}
+                    <div className="p-5 rounded-3xl bg-blue-500/5 hover:bg-blue-500/10 border-2 border-dashed border-blue-500/30 hover:border-blue-500/60 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all">
+                      <div className="flex items-center gap-4 text-center sm:text-left">
+                        <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-600/20">
+                          <Video className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-black text-slate-900">
+                            Ajoutez une vidéo de l'état des lieux
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Filmez ou importez une visite guidée en vidéo (MP4, MOV, WebM jusqu'à 120 Mo) pour un constat contradictoire incontestable.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto shrink-0">
+                        <input
+                          type="file"
+                          ref={videoInputRef}
+                          onChange={handleVideoUpload}
+                          accept="video/*"
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isUploadingVideo) videoInputRef.current?.click();
+                          }}
+                          disabled={isUploadingVideo}
+                          className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                        >
+                          {isUploadingVideo ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
+                              <span>Enregistrement vidéo...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Film className="w-4 h-4" />
+                              <span>+ Importer / Filmer vidéo</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setIsLinkModalOpen(true)}
+                          className="w-full sm:w-auto px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-blue-500 text-slate-700 hover:text-blue-700 text-xs font-bold transition-all cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                        >
+                          <Link2 className="w-4 h-4 text-blue-600" />
+                          <span>Lien externe (Drive/Loom)</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Quick Demo Video Suggestion */}
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                        <span className="text-xs text-slate-600 font-medium">
+                          Vous n'avez pas de vidéo sous la main ?
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddDemoVideo}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 text-xs font-bold text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer shadow-xs shrink-0 flex items-center gap-1.5"
+                      >
+                        <Play className="w-3.5 h-3.5 text-blue-600" />
+                        <span>+ Ajouter vidéo de démonstration</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {/* Video List & Players */}
+                {(!data.videos || data.videos.length === 0) ? (
+                  <div className="p-8 rounded-3xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-3">
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-200 text-slate-400 flex items-center justify-center">
+                      <FileVideo className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-800">Aucune vidéo annexée</h4>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                        L'annexion d'une vidéo permet de figer l'état général des pièces, la robinetterie en marche, l'allumage des luminaires et la propreté générale.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {data.videos.map((vid) => (
+                      <div
+                        key={vid.id}
+                        className="rounded-3xl bg-white border border-slate-200 shadow-sm overflow-hidden flex flex-col transition-all hover:shadow-md"
+                      >
+                        {/* Video player or external link card */}
+                        <div className="relative bg-slate-950 aspect-video flex items-center justify-center overflow-hidden">
+                          {vid.isExternalLink ? (
+                            <div className="p-6 text-center text-white space-y-3">
+                              <div className="w-12 h-12 mx-auto rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
+                                <Link2 className="w-6 h-6" />
+                              </div>
+                              <div>
+                                <h5 className="text-xs font-bold text-slate-200 truncate max-w-xs mx-auto">
+                                  {vid.label}
+                                </h5>
+                                <p className="text-[10px] text-slate-400 mt-0.5 truncate max-w-xs mx-auto">
+                                  {vid.url}
+                                </p>
+                              </div>
+                              <a
+                                href={vid.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition-colors"
+                              >
+                                <span>Ouvrir la vidéo</span>
+                                <Play className="w-3.5 h-3.5 fill-current" />
+                              </a>
+                            </div>
+                          ) : (
+                            <video
+                              src={vid.url}
+                              controls
+                              preload="metadata"
+                              className="w-full h-full object-contain"
+                            />
+                          )}
+
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-[10px] font-black text-white flex items-center gap-1">
+                            <Film className="w-3 h-3 text-blue-400" />
+                            <span>{vid.room}</span>
+                          </span>
+
+                          {vid.sizeMb && (
+                            <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-black/75 backdrop-blur-md text-[10px] font-mono text-slate-300">
+                              {vid.sizeMb} Mo
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Video Details & Meta */}
+                        <div className="p-4 space-y-3 flex-1 flex flex-col justify-between bg-white">
+                          <div className="space-y-2">
+                            {readOnly ? (
+                              <h4 className="text-xs font-bold text-slate-900">{vid.label}</h4>
+                            ) : (
+                              <input
+                                type="text"
+                                value={vid.label}
+                                onChange={(e) => handleUpdateVideo(vid.id, 'label', e.target.value)}
+                                placeholder="Intitulé de la vidéo..."
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:bg-white focus:border-blue-500 outline-none"
+                              />
+                            )}
+
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              {readOnly ? (
+                                <span className="font-semibold text-slate-600">{vid.room}</span>
+                              ) : (
+                                <select
+                                  value={vid.room}
+                                  onChange={(e) => handleUpdateVideo(vid.id, 'room', e.target.value)}
+                                  className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 outline-none cursor-pointer"
+                                >
+                                  {ROOM_OPTIONS.map((r) => (
+                                    <option key={r} value={r}>
+                                      {r}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+
+                              <span className="text-slate-400 text-[10px] font-mono">
+                                {vid.timestamp}
+                              </span>
+                            </div>
+                          </div>
+
+                          {!readOnly && (
+                            <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteVideo(vid.id)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-bold"
+                                title="Supprimer cette vidéo"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Supprimer</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* TAB 2: METERS & KEYS */}
             {activeTab === 'meters' && (
               <div className="space-y-5 animate-in fade-in duration-150">
@@ -815,7 +1242,11 @@ export function InspectionModal({
             <div className="flex items-center gap-2 text-xs text-slate-600">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>
-                <strong className="text-slate-900">{data.photos.length} photo(s)</strong> horodatée(s) prêtes à être annexées au contrat
+                <strong className="text-slate-900">{data.photos.length} photo(s)</strong>
+                {(data.videos || []).length > 0 && (
+                  <> et <strong className="text-slate-900">{(data.videos || []).length} vidéo(s)</strong></>
+                )}{' '}
+                horodatée(s) prêtes à être annexées au contrat
               </span>
             </div>
 
@@ -860,6 +1291,100 @@ export function InspectionModal({
           </div>
         </div>
       </div>
+
+      {/* MODAL POUR AJOUTER UN LIEN VIDÉO EXTERNE */}
+      {isLinkModalOpen && (
+        <div className="fixed inset-0 z-70 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                  <Link2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">
+                    Lier une vidéo externe
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    YouTube, Google Drive, Loom, Vimeo ou lien direct MP4
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLinkModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  URL / Lien web de la vidéo *
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://drive.google.com/... ou https://youtu.be/..."
+                  value={linkUrlInput}
+                  onChange={(e) => setLinkUrlInput(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  Intitulé / Titre de la vidéo
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: Visite vidéo 360° du séjour et sanitaires"
+                  value={linkLabelInput}
+                  onChange={(e) => setLinkLabelInput(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  Pièce ou espace concerné
+                </label>
+                <select
+                  value={linkRoomInput}
+                  onChange={(e) => setLinkRoomInput(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-blue-500 outline-none cursor-pointer"
+                >
+                  {ROOM_OPTIONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsLinkModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleAddExternalLinkVideo}
+                disabled={!linkUrlInput.trim()}
+                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-black shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+              >
+                Annexer la vidéo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* FULL-SCREEN PHOTO LIGHTBOX PREVIEW */}
       {previewPhoto && (

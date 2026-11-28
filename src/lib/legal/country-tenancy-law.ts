@@ -652,6 +652,9 @@ export function resolveCountryTenancyLaw(countryOrCityInput?: string): CountryTe
     q.includes('benin') ||
     q.includes('cotonou') ||
     q.includes('calavi') ||
+    q.includes('allada') ||
+    q.includes('bohicon') ||
+    q.includes('abomey') ||
     q.includes('porto-novo') ||
     q.includes('parakou') ||
     q.includes('ouidah') ||

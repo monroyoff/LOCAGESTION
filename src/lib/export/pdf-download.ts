@@ -103,6 +103,8 @@ export interface InspectionPDFData {
   meterWater?: string;
   keysDelivered?: string;
   generalState?: string;
+  photosCount?: number;
+  videosCount?: number;
 }
 
 export interface NoticePDFData {
@@ -853,11 +855,11 @@ export function generateInspectionPDF(data: InspectionPDFData, customFilename?: 
 
   // Constat par pièce
   doc.setFillColor(255, 255, 255);
-  doc.roundedRect(margin, y, contentWidth, 50, 2, 2, 'FD');
+  doc.roundedRect(margin, y, contentWidth, 58, 2, 2, 'FD');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(15, 23, 42);
-  doc.text('CONSTAT DÉTAILLÉ DE L’ÉTAT DU LOGEMENT', margin + 4, y + 6);
+  doc.text('CONSTAT DÉTAILLÉ DE L’ÉTAT DU LOGEMENT & MÉDIAS ANNEXÉS', margin + 4, y + 6);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
@@ -868,6 +870,7 @@ export function generateInspectionPDF(data: InspectionPDFData, customFilename?: 
     "• Chambre principale : Peinture propre, fenêtres avec vitrage et moustiquaires neuves, serrures vérifiées.",
     "• Salle d'eau & WC : Douche à l'italienne propre, évacuation testée, chauffe-eau Ariston 50L en parfait état de marche.",
     "• Balcon / Extérieur : Garde-corps scellé et sécurisé, aération libre sans encombrement.",
+    `• Pièces probatoires numériques : ${data.photosCount ?? 0} photographie(s) horodatée(s) et ${data.videosCount ?? 0} vidéo(s) d'inspection certifiées conformes au dossier.`,
   ];
 
   let cy = y + 12;
@@ -876,7 +879,7 @@ export function generateInspectionPDF(data: InspectionPDFData, customFilename?: 
     cy += 7;
   });
 
-  y += 56;
+  y += 64;
 
   // Signatures
   doc.setFillColor(248, 250, 252);

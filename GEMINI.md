@@ -31,6 +31,8 @@
 23. [Règle d'Or de Gestion de l'Historique des Baux & Déplacement Automatique des Contrats Résiliés ou Supprimés](#23-règle-dor-de-gestion-de-lhistorique-des-baux--déplacement-automatique-des-contrats-résiliés-ou-supprimés)
 24. [Règle d'Or de Fonctionnement Universel de la Cloche de Notification & Signal Sonore Instantané sur Toute la Plateforme](#24-règle-dor-de-fonctionnement-universel-de-la-cloche-de-notification--signal-sonore-instantané-sur-toute-la-plateforme)
 25. [Règle d'Or d'Intégrité Absolue des Montants de Loyer & Exclusion Stricte du Mode Test pour les Locataires](#25-règle-dor-dintégrité-absolue-des-montants-de-loyer--exclusion-stricte-du-mode-test-pour-les-locataires)
+26. [Règle d'Or de Sélection Exhaustive Multi-Pays & Multi-Villes dans la Création de Baux](#26-règle-dor-de-sélection-exhaustive-multi-pays--multi-villes-dans-la-création-de-baux)
+27. [Règle d'Or d'Intégration Vidéo dans les États des Lieux (EDL Contradictoire)](#27-règle-dor-dintégration-vidéo-dans-les-états-des-lieux-edl-contradictoire)
 
 ---
 
@@ -939,6 +941,54 @@ Le son et la notification de cloche sont impérativement déclenchés lors de :
   - **Bouton Mobile Money (Rose/Brand) :** Bouton principal `Valider & Payer {total} FCFA` (dégradé rose `from-brand-500 to-brand-600`), ouvrant la passerelle FedaPay.
   - **Suppression du Bouton Espèces / Virement :** Le bouton orange a été retiré du modal pour focaliser l'action à 100% sur le règlement électronique sécurisé Mobile Money, sans friction ni confusion.
   - **Bouton Annuler :** Bouton neutre à gauche permettant de refermer le modal sans aucune action.
+
+---
+
+## 26. Règle d'Or de Sélection Exhaustive Multi-Pays & Multi-Villes dans la Création de Baux
+
+> **RÈGLE FONDAMENTALE D'ACCESSIBILITÉ TERRITORIALE, DE PRÉCISION GÉOGRAPHIQUE ET DE CONFORMITÉ MULTI-PAYS**  
+> **Lors de la création d'un nouveau bail (`/leases/new`), particulièrement en mode « Saisie libre & directe », l'utilisateur doit pouvoir sélectionner n'importe lequel des 14 pays membres (UEMOA / CEMAC) et accéder instantanément à l'ensemble des villes et communes associées (notamment Allada, Abomey-Calavi et les 77 communes du Bénin), avec repli élégant de saisie libre pour toute localité spécifique.**
+
+### 1. Sélecteur de Pays Dynamique & Synchronisation Juridique Immédiate
+- Dans le formulaire de saisie directe (`/leases/new`), un champ proéminent **« Pays du bien »** avec drapeau national permet de sélectionner le pays de situation de l'immeuble parmi le dictionnaire exhaustif `COUNTRIES_CITIES` (Bénin, Côte d'Ivoire, Sénégal, Togo, Cameroun, Burkina Faso, Mali, Niger, Gabon, Congo, Centrafrique, Guinée-Bissau, Guinée Équatoriale, Tchad).
+- La modification du pays adapte instantanément :
+  - La législation d'ordre public applicable (`activeLaw: CountryTenancyLaw = resolveCountryTenancyLaw(...)`).
+  - La monnaie contractuelle (Franc CFA XOF ou XAF).
+  - Les plafonds légaux de caution et d'avance (ex: 3 mois au Bénin selon la Loi 2018-12, 2 mois en Côte d'Ivoire selon la Loi 2019-576).
+  - La juridiction compétente en cas de litige.
+
+### 2. Catalogue de Villes Exhaustif par Pays & Intégration d'Allada
+- La liste déroulante des villes s'adapte en temps réel selon le pays sélectionné (`COUNTRIES_CITIES[selectedCountryName].cities`).
+- Pour le Bénin, la liste contient obligatoirement l'intégralité des 77 communes et grandes agglomérations : **Allada**, Cotonou, Abomey-Calavi, Porto-Novo, Parakou, Ouidah, Bohicon, Djougou, Natitingou, Kandi, Dassa-Zoumè, Lokossa, etc.
+- Un indicateur numérique discret affiche le nombre de localités couvertes (ex: *« 77 localités »* pour le Bénin).
+
+### 3. Option de Saisie Libre pour Localités Non Listées (`__AUTRE_VILLE__`)
+- En fin de liste de chaque pays, une option dédiée `✍️ Autre ville / localité (Saisie libre)...` permet de saisir manuellement n'importe quel village, arrondissement ou hameau spécifique.
+- Dès sélection de cette option, un champ textuel interactif s'ouvre pour renseigner le nom exact de la localité sans bloquer l'enregistrement du contrat de bail.
+
+---
+
+## 27. Règle d'Or d'Intégration Vidéo dans les États des Lieux (EDL Contradictoire)
+
+> **RÈGLE D'INVIOLABILITÉ PROBATOIRE, D'IMMUTABILITÉ TECHNIQUE ET DE RICHESSE MÉDIATIQUE**  
+> **L'état des lieux contradictoire (EDL d'entrée et de sortie) prend en charge nativement l'annexion d'enregistrements vidéo haute définition en complément des photographies horodatées, avec stockage résilient sous IndexedDB pour éliminer tout risque de dépassement de quota du navigateur (`localStorage`), lecteur vidéo intégré et mention certifiée au procès-verbal officiel PDF.**
+
+### 1. Formats Vidéo Supportés & Double Mode d'Annexion
+- **Fichier Vidéo Local :** Prise en charge native des fichiers MP4, MOV, WebM, MKV jusqu'à 120 Mo par clip. Le bailleur ou locataire peut filmer directement depuis son smartphone ou importer un fichier depuis sa galerie.
+- **Lien Vidéo Externe Cloud :** Possibilité d'annexer une vidéo hébergée sur Google Drive, YouTube, Loom, Vimeo ou stockage cloud via un modal dédié `isLinkModalOpen`.
+- **Visite Complète & Visite par Pièce :** Les vidéos peuvent être taguées `Vue d’ensemble / Visite complète`, `Salon / Séjour`, `Chambre principale`, `Cuisine`, `Salle d'eau`, `Compteurs & Clés`, etc.
+
+### 2. Stockage Résilient sous IndexedDB (`InspectionVideoStorage`)
+- Les vidéos locales sont stockées sous IndexedDB (`locagestion_media_db`, store `inspection_videos`) afin de préserver l'espace restreint du `localStorage` (limité à 5–10 Mo selon les navigateurs) et d'empêcher toute exception `QuotaExceededError`.
+- La persistance des vidéos survit aux rafraîchissements de page, réouvertures de session et déconnexions.
+
+### 3. Visibilité Bilatérale Bailleur & Locataire
+- **Espace Bailleur (`/leases`, `/leases/new`) :** Enregistrement, modification du titre, choix de la pièce, lecture et suppression des clips vidéo.
+- **Espace Locataire (`/portal?tab=edl`) :** Consultation en lecture seule certifiée, visionnage des vidéos et vérification contradictoire des preuves avant contresignature ou lors de la restitution du dépôt de garantie.
+
+### 4. Mention Juridique au Procès-Verbal Officiel PDF
+- Le générateur de procès-verbal `generateInspectionPDF` intègre formellement dans le constat contradictoire le décompte certifié des photographies et enregistrements vidéo annexés :  
+  *« • Pièces probatoires numériques : X photographie(s) horodatée(s) et Y vidéo(s) d'inspection certifiées conformes au dossier. »*
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

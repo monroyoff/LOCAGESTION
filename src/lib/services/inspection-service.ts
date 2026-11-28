@@ -8,6 +8,17 @@ export interface InspectionPhoto {
   timestamp: string;
 }
 
+export interface InspectionVideo {
+  id: string;
+  url: string;
+  label: string;
+  room: string;
+  timestamp: string;
+  sizeMb?: number;
+  duration?: string;
+  isExternalLink?: boolean;
+}
+
 export interface InspectionData {
   type: 'entree' | 'sortie';
   date: string;
@@ -17,6 +28,7 @@ export interface InspectionData {
   generalState: 'neuf' | 'tres_bon' | 'bon' | 'rafraichir';
   notes: string;
   photos: InspectionPhoto[];
+  videos?: InspectionVideo[];
   landlordSignedBy?: string;
   landlordSignedAt?: string;
   tenantSignedAt?: string;
@@ -33,6 +45,7 @@ export const DEFAULT_INSPECTION_DATA: InspectionData = {
   generalState: 'tres_bon',
   notes: '',
   photos: [],
+  videos: [],
 };
 
 export const InspectionService = {
@@ -54,11 +67,17 @@ export const InspectionService = {
   getInspectionByLeaseId(leaseId: string): InspectionData {
     const all = this.getAllInspections();
     if (all[leaseId]) {
-      return all[leaseId];
+      const item = all[leaseId];
+      return {
+        ...item,
+        photos: Array.isArray(item.photos) ? item.photos : [],
+        videos: Array.isArray(item.videos) ? item.videos : [],
+      };
     }
     return {
       ...DEFAULT_INSPECTION_DATA,
       date: new Date().toISOString().split('T')[0],
+      videos: [],
     };
   },
 

@@ -61,7 +61,7 @@ import { formatFCFA } from '@/lib/money/format';
 import { SkeletonStepperForm } from '@/components/ui/SkeletonLoader';
 import { UserSpace, Property, RentalListing } from '@/lib/types';
 import { ListingsService } from '@/lib/services/listings-service';
-import { MOCK_PROPERTIES } from '@/lib/data/mock-data';
+import { MOCK_PROPERTIES, COUNTRIES_CITIES } from '@/lib/data/mock-data';
 import { generateLeasePDF } from '@/lib/export/pdf-download';
 import { InspectionModal, InspectionData } from '@/components/leases/InspectionModal';
 import { InspectionService } from '@/lib/services/inspection-service';
@@ -151,6 +151,8 @@ export default function NewLeasePage() {
   const [manualPropertyType, setManualPropertyType] = useState('chambre_salon');
   const [manualUnitName, setManualUnitName] = useState('');
   const [manualCity, setManualCity] = useState('Cotonou');
+  const [isCustomCity, setIsCustomCity] = useState(false);
+  const [customCityName, setCustomCityName] = useState('');
   const [manualAddress, setManualAddress] = useState('');
 
   // Données communes
@@ -449,6 +451,15 @@ export default function NewLeasePage() {
   });
 
   const activeLaw: CountryTenancyLaw = resolveCountryTenancyLaw(selectedCountryName);
+
+  const currentCountryCities = useMemo(() => {
+    const entry =
+      COUNTRIES_CITIES[selectedCountryName] ||
+      Object.entries(COUNTRIES_CITIES).find(
+        ([k]) => k.toLowerCase() === selectedCountryName.toLowerCase()
+      )?.[1];
+    return entry?.cities || ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Parakou', 'Allada'];
+  }, [selectedCountryName]);
 
   const isBenin =
     activeLaw.countryCode === 'BJ' ||
@@ -1540,49 +1551,107 @@ export default function NewLeasePage() {
                       </div>
                     </div>
 
-                    {/* Localisation : Ville & Adresse */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          Ville
-                        </label>
-                        <select
-                          value={manualCity}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setManualCity(val);
-                            const detected = resolveCountryTenancyLaw(val);
-                            if (detected) {
-                              setSelectedCountryName(detected.countryName);
-                            }
-                          }}
-                          className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none cursor-pointer"
-                        >
-                          <option value="Cotonou">Cotonou (Bénin)</option>
-                          <option value="Abidjan">Abidjan (Côte d'Ivoire)</option>
-                          <option value="Dakar">Dakar (Sénégal)</option>
-                          <option value="Lomé">Lomé (Togo)</option>
-                          <option value="Ouagadougou">Ouagadougou (Burkina Faso)</option>
-                          <option value="Douala">Douala (Cameroun)</option>
-                          <option value="Yaoundé">Yaoundé (Cameroun)</option>
-                          <option value="Bamako">Bamako (Mali)</option>
-                          <option value="Niamey">Niamey (Niger)</option>
-                          <option value="Autre">Autre ville</option>
-                        </select>
+                    {/* Localisation : Pays, Ville & Quartier / Adresse */}
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {/* 1. Sélecteur de Pays */}
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1 flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-brand-600" />
+                            <span>Pays du bien</span>
+                          </label>
+                          <select
+                            value={selectedCountryName}
+                            onChange={(e) => {
+                              const newCountry = e.target.value;
+                              setSelectedCountryName(newCountry);
+                              const countryEntry =
+                                COUNTRIES_CITIES[newCountry] ||
+                                Object.entries(COUNTRIES_CITIES).find(
+                                  ([k]) => k.toLowerCase() === newCountry.toLowerCase()
+                                )?.[1];
+                              const firstCity = countryEntry?.cities?.[0] || 'Cotonou';
+                              setManualCity(firstCity);
+                              setIsCustomCity(false);
+                            }}
+                            className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none cursor-pointer"
+                          >
+                            {Object.entries(COUNTRIES_CITIES).map(([cName, cData]) => (
+                              <option key={cName} value={cName}>
+                                {cData.flag} {cName}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* 2. Sélecteur de Ville (Dynamique selon le pays) */}
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1 flex items-center justify-between">
+                            <span>Ville / Commune</span>
+                            <span className="text-[10px] font-semibold text-brand-600">
+                              {currentCountryCities.length} localités
+                            </span>
+                          </label>
+                          <select
+                            value={isCustomCity ? '__AUTRE_VILLE__' : manualCity}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val === '__AUTRE_VILLE__') {
+                                setIsCustomCity(true);
+                                setCustomCityName('');
+                              } else {
+                                setIsCustomCity(false);
+                                setManualCity(val);
+                              }
+                            }}
+                            className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none cursor-pointer"
+                          >
+                            {currentCountryCities.map((cityName) => (
+                              <option key={cityName} value={cityName}>
+                                {cityName}
+                              </option>
+                            ))}
+                            <option value="__AUTRE_VILLE__">
+                              ✍️ Autre ville / localité (Saisie libre)...
+                            </option>
+                          </select>
+                        </div>
+
+                        {/* 3. Quartier / Repère */}
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Quartier / Rue / Repère
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ex: Donou Wagleta, Haie Vive, Cocody..."
+                            value={manualAddress}
+                            onChange={(e) => setManualAddress(e.target.value)}
+                            className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                          />
+                        </div>
                       </div>
 
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          Quartier / Rue / Repère
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Ex: Haie Vive, Rue 340 / Cocody Angré 8e Tranche..."
-                          value={manualAddress}
-                          onChange={(e) => setManualAddress(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
-                        />
-                      </div>
+                      {/* Champ de saisie libre si 'Autre ville' est sélectionné */}
+                      {isCustomCity && (
+                        <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                          <label className="text-xs font-bold text-amber-900 shrink-0">
+                            Nom de votre ville / localité :
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Saisissez le nom exact de la ville..."
+                            value={customCityName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setCustomCityName(val);
+                              setManualCity(val);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                            autoFocus
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1614,14 +1683,15 @@ export default function NewLeasePage() {
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                          État des Lieux d'Entrée & Photos
+                          État des Lieux d'Entrée & Médias
                         </h4>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
-                          {inspectionData.photos.length} photo{inspectionData.photos.length > 1 ? 's' : ''} horodatée{inspectionData.photos.length > 1 ? 's' : ''}
+                          {inspectionData.photos.length} photo{inspectionData.photos.length > 1 ? 's' : ''}
+                          {(inspectionData.videos?.length || 0) > 0 && ` • ${inspectionData.videos?.length} vidéo${(inspectionData.videos?.length || 0) > 1 ? 's' : ''}`}
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Ajoutez les photos des pièces, compteurs et clés pour les annexer contradictoirement au bail.
+                        Ajoutez les photos et vidéos des pièces, compteurs et clés pour les annexer contradictoirement au bail.
                       </p>
                     </div>
                   </div>
@@ -1632,7 +1702,7 @@ export default function NewLeasePage() {
                     className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 shrink-0"
                   >
                     <ClipboardCheck className="w-4 h-4" />
-                    <span>Ouvrir l'état des lieux & photos</span>
+                    <span>Ouvrir l'état des lieux & photos/vidéos</span>
                   </button>
                 </div>
               </div>
@@ -2981,7 +3051,7 @@ export default function NewLeasePage() {
                         </div>
                         <div>
                           <span className="text-xs font-black text-slate-900 block">
-                            Procès-Verbal d'État des Lieux Contradictoire ({inspectionData.photos.length} photos horodatées)
+                            Procès-Verbal d'État des Lieux Contradictoire ({inspectionData.photos.length} photo{inspectionData.photos.length > 1 ? 's' : ''}{(inspectionData.videos?.length || 0) > 0 ? ` • ${inspectionData.videos?.length} vidéo${(inspectionData.videos?.length || 0) > 1 ? 's' : ''}` : ''})
                           </span>
                           <span className="text-[11px] text-slate-600 block mt-0.5">
                             Compteur : {inspectionData.meterCashPower} • {inspectionData.keysDelivered}
@@ -2995,7 +3065,7 @@ export default function NewLeasePage() {
                         className="px-3.5 py-2 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs self-start sm:self-auto shrink-0"
                       >
                         <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Voir / Modifier les photos</span>
+                        <span>Voir / Modifier photos & vidéos</span>
                       </button>
                     </div>
                   </div>

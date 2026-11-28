@@ -1104,10 +1104,19 @@ export default function LeasesPage() {
                               setIsInspectionModalOpen(true);
                             }}
                             className="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                            title="Gérer l'état des lieux & photos pour ce bail"
+                            title="Gérer l'état des lieux, photos et vidéos pour ce bail"
                           >
                             <Camera className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>État des lieux &amp; photos</span>
+                            <span>
+                              État des lieux
+                              {(() => {
+                                const insp = InspectionService.getInspectionByLeaseId(lease.id);
+                                const pC = insp.photos.length;
+                                const vC = (insp.videos || []).length;
+                                if (pC === 0 && vC === 0) return ' & médias';
+                                return ` (${pC} ph.${vC > 0 ? ` / ${vC} vid.` : ''})`;
+                              })()}
+                            </span>
                           </button>
 
                           <button
@@ -1168,7 +1177,7 @@ export default function LeasesPage() {
           onSave={(updated) => {
             InspectionService.saveInspection(selectedInspectionLease.id, updated);
             notifySave(
-              `État des lieux du bail ${selectedInspectionLease.id} mis à jour avec ${updated.photos.length} photos horodatées.`,
+              `État des lieux du bail ${selectedInspectionLease.id} mis à jour (${updated.photos.length} photo(s)${(updated.videos?.length || 0) > 0 ? ` • ${updated.videos?.length} vidéo(s)` : ''}).`,
               'État des lieux enregistré !'
             );
           }}
