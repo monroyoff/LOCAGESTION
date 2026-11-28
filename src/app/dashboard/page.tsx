@@ -403,15 +403,15 @@ export default function DashboardPage() {
 
           {/* 6. Indicateurs Clés & Raccourcis d'Opérations (Placés tout en bas après Opérations & Suivi des Loyers) */}
           <section aria-label="Indicateurs clés et opérations" className="order-6 lg:order-6">
-            <div className="flex items-center justify-between mb-3 px-1">
+            <div className="flex items-center justify-between mb-2 px-1">
               <div>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+                <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
                   <span>Synthèse Financière & Indicateurs Clés</span>
-                  <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                    Interactif • Cliquez pour ouvrir les opérations
+                  <span className="text-[9.5px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                    Interactif
                   </span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Cliquez sur chaque carte pour accéder directement au module et aux opérations correspondantes.
                 </p>
               </div>

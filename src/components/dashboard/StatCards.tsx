@@ -102,7 +102,7 @@ export function StatCards({ kpis, onCardClick }: StatCardsProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
       {cards.map((card) => {
         const Icon = card.icon;
         const isPositive = card.variation >= 0;
@@ -119,7 +119,7 @@ export function StatCards({ kpis, onCardClick }: StatCardsProps) {
                 handleCardClick(card);
               }
             }}
-            className={`bg-white rounded-3xl p-5 sm:p-6 border transition-all duration-200 relative overflow-hidden group hover:shadow-xl hover:-translate-y-1 cursor-pointer select-none active:scale-[0.98] touch-manipulation ${
+            className={`bg-white rounded-2xl p-3 sm:p-3.5 border transition-all duration-200 relative overflow-hidden group hover:shadow-md hover:-translate-y-0.5 cursor-pointer select-none active:scale-[0.98] touch-manipulation ${
               card.featured
                 ? `border-brand-500/30 shadow-card ring-1 ring-brand-500/10 ${card.hoverRing}`
                 : `border-slate-200/80 shadow-soft ${card.hoverRing}`
@@ -128,47 +128,47 @@ export function StatCards({ kpis, onCardClick }: StatCardsProps) {
           >
             {/* Top decorative gradient glow for featured card */}
             {card.featured && (
-              <div className="absolute -top-16 -right-16 w-32 h-32 bg-brand-500/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -top-12 -right-12 w-24 h-24 bg-brand-500/10 rounded-full blur-xl pointer-events-none" />
             )}
 
             {/* Header: Title + Icon + Action hint */}
-            <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <div className="min-w-0 flex-1">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block truncate group-hover:text-slate-800 transition-colors">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate group-hover:text-slate-800 transition-colors">
                   {card.title}
                 </span>
-                <span className="text-[11px] text-slate-400 mt-0.5 block truncate">
+                <span className="text-[9.5px] text-slate-400 mt-0.5 block truncate">
                   {card.description}
                 </span>
               </div>
               <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${card.iconBg} group-hover:scale-105 transition-transform shadow-xs`}
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg} group-hover:scale-105 transition-transform shadow-xs`}
               >
-                <Icon className="w-5 h-5 stroke-[2.2]" />
+                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
               </div>
             </div>
 
             {/* Amount in FCFA */}
-            <div className="mb-4">
-              <div className="text-2xl sm:text-[26px] font-black text-slate-900 tracking-tight leading-tight group-hover:text-brand-600 transition-colors">
+            <div className="mb-2">
+              <div className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight group-hover:text-brand-600 transition-colors">
                 {formatFCFA(card.amount)}
               </div>
             </div>
 
             {/* Footer: Variation badge + Action link */}
-            <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
-              <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+              <div className="flex items-center gap-1 min-w-0">
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 ${
+                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold border shrink-0 ${
                     isPositive
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-rose-50 text-rose-700 border-rose-200'
                   }`}
                 >
                   {isPositive ? (
-                    <TrendingUp className="w-3.5 h-3.5" />
+                    <TrendingUp className="w-3 h-3" />
                   ) : (
-                    <TrendingDown className="w-3.5 h-3.5" />
+                    <TrendingDown className="w-3 h-3" />
                   )}
                   <span>
                     {isPositive ? '+' : ''}
@@ -176,17 +176,17 @@ export function StatCards({ kpis, onCardClick }: StatCardsProps) {
                   </span>
                 </span>
 
-                <span className="text-[11px] font-medium text-slate-400 truncate hidden xl:inline">
+                <span className="text-[9.5px] font-medium text-slate-400 truncate hidden xl:inline">
                   {card.periodLabel}
                 </span>
               </div>
 
               {/* Renvoyer directement aux opérations concernées */}
-              <div className="flex items-center gap-1 text-[11px] font-bold text-slate-400 group-hover:text-slate-900 transition-colors shrink-0">
-                <span className="text-[10px] font-bold text-slate-500 group-hover:text-slate-900">
+              <div className="flex items-center gap-0.5 text-[9.5px] font-bold text-slate-400 group-hover:text-slate-900 transition-colors shrink-0">
+                <span className="text-[9.5px] font-bold text-slate-500 group-hover:text-slate-900">
                   {card.actionLabel}
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <ArrowUpRight className="w-3 h-3 text-slate-400 group-hover:text-brand-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
               </div>
             </div>
           </div>
