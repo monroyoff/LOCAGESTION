@@ -44,6 +44,10 @@ import {
   TenantNotification,
   STORAGE_KEY_TENANT_NOTIFS,
 } from '@/lib/services/tenant-notification-service';
+import {
+  ConversationService,
+  getUnreadConversationsCount,
+} from '@/lib/services/conversation-service';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -79,6 +83,7 @@ export function Header({
   const [tenantNotifs, setTenantNotifs] = useState<TenantNotification[]>([]);
   // Alertes Sécurité Super-Admin
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(null);
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -94,11 +99,27 @@ export function Header({
     const nextTenantNotifs = TenantNotificationService.getNotifications(user);
     setNotifications(nextLandlordNotifs);
     setTenantNotifs(nextTenantNotifs);
-    setUnreadAlertsCount(ModerationService.getUnreadAlertsCount());
+    const alertsCount = ModerationService.getUnreadAlertsCount();
+    setUnreadAlertsCount(alertsCount);
 
-    const totalUnread = isLandlordView
+    // Calcul universel des éléments non lus (notifications + messages + alertes sécurité)
+    const allConvs = typeof window !== 'undefined' ? ConversationService.getAllConversations() : [];
+    const convUnread = getUnreadConversationsCount(allConvs, user, activeSpace);
+
+    const baseUnread = isLandlordView
       ? nextLandlordNotifs.filter((n) => !n.read).length
       : nextTenantNotifs.filter((n) => !n.read).length;
+
+    // Déduplication pour les messages déjà répertoriés dans les notifications
+    const msgNotifs = isLandlordView
+      ? nextLandlordNotifs.filter((n) => !n.read && (n.type === 'message_received' || (n as unknown as { link?: string }).link?.includes('/messages'))).length
+      : nextTenantNotifs.filter((n) => !n.read && (n.type === 'chat_message' || n.link?.includes('/messages'))).length;
+
+    const extraConvs = Math.max(0, convUnread - msgNotifs);
+    const adminAlerts = (isAdmin || user?.role === 'admin') ? alertsCount : 0;
+    const totalUnread = baseUnread + extraConvs + adminAlerts;
+
+    setUnreadCount(totalUnread);
 
     if (prevUnreadRef.current !== null && totalUnread > prevUnreadRef.current) {
       try {
@@ -170,10 +191,6 @@ export function Header({
       document.removeEventListener('touchstart', handleClickOutside);
     };
   }, [isNotifOpen]);
-
-  const unreadCount = isLandlordView
-    ? notifications.filter((n) => !n.read).length
-    : tenantNotifs.filter((n) => !n.read).length;
 
   const sortedNotifications = useMemo(() => {
     return [...notifications].sort(compareNotificationsDesc);
@@ -440,13 +457,21 @@ export function Header({
               type="button"
               onClick={() => setIsNotifOpen((prev) => !prev)}
               className="p-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-brand-600 hover:border-brand-300 shadow-sm transition-colors cursor-pointer relative"
-              aria-label={isTenant ? 'Notifications Locataire' : isDemarcheur ? 'Notifications Démarcheur' : 'Notifications Bailleur'}
-              title={isTenant ? 'Notifications Locataire' : isDemarcheur ? 'Notifications Démarcheur' : 'Notifications Bailleur'}
+              aria-label={
+                unreadCount > 0
+                  ? `(${unreadCount}) Notification${unreadCount > 1 ? 's' : ''}`
+                  : isTenant ? 'Notifications Locataire' : isDemarcheur ? 'Notifications Démarcheur' : 'Notifications Bailleur'
+              }
+              title={
+                unreadCount > 0
+                  ? `(${unreadCount}) Notification${unreadCount > 1 ? 's' : ''} non lue${unreadCount > 1 ? 's' : ''}`
+                  : 'Notifications'
+              }
             >
               <Bell className="w-4 h-4 text-slate-600" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-amber-500 text-white rounded-full text-[10px] font-black flex items-center justify-center animate-pulse shadow-md border-2 border-white">
-                  {unreadCount}
+                <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-rose-500 text-white rounded-full text-[10px] font-black flex items-center justify-center animate-pulse shadow-md border-2 border-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
@@ -467,7 +492,7 @@ export function Header({
                         {isTenant ? 'Notifications Locataire' : isDemarcheur ? 'Notifications Démarcheur' : isAdmin ? 'Notifications Administration' : 'Notifications Bailleur'}
                       </span>
                       {unreadCount > 0 && (
-                        <span className="text-[10px] font-black px-2 py-0.2 rounded-full bg-amber-500 text-white">
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white">
                           {unreadCount} nouv.
                         </span>
                       )}

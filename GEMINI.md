@@ -42,6 +42,7 @@
 34. [Règle d'Or de Conformité Juridique Républicaine du Bail Béninois (Loi n° 2022-30 & Arrêté du 22 juin 2022)](#34-règle-dor-de-conformité-juridique-républicaine-du-bail-béninois-loi-n-2022-30--arrêté-du-22-juin-2022)
 35. [Règle d'Or d'Exclusivité des Règlements Mobile Money & Suppression Stricte du Virement Bancaire dans les Contrats de Bail](#35-règle-dor-dexclusivité-des-règlements-mobile-money--suppression-stricte-du-virement-bancaire-dans-les-contrats-de-bail)
 36. [Règle d'Or de Scellement Immuable des États des Lieux lors de la Signature Bilatérale du Bail](#36-règle-dor-de-scellement-immuable-des-états-des-lieux-lors-de-la-signature-bilatérale-du-bail)
+37. [Règle d'Or de Signalétique Universelle des Notifications & Badges Dynamiques sur la Cloche et le Menu Principal (Web, Mobile & App)](#37-règle-dor-de-signalétique-universelle-des-notifications--badges-dynamiques-sur-la-cloche-et-le-menu-principal-web-mobile--app)
 
 ---
 
@@ -1240,6 +1241,49 @@ Lorsqu'un état des lieux est scellé (`isSealed = true`), la modale adopte un c
 - Dans la console Bailleur (`/leases`), le bouton d'état des lieux affiche un cadenas et le badge de scellement dès signature bilatérale. L'ouverture de la modale s'effectue en mode scellé immuable (`readOnly={true}`).
 - Dans le portail Locataire (`/portal`), les états des lieux sont présentés avec le badge `🔒 État des Lieux Scellé & Immuable` et ouvrent la modale en lecture scellée.
 - Le document PDF vectoriel généré (`generateInspectionPDF`) certifie l'état contradictoire arrêté au jour de la remise des clés et de la signature bilatérale du bail.
+
+---
+
+## 37. Règle d'Or de Signalétique Universelle des Notifications & Badges Dynamiques sur la Cloche et le Menu Principal (Web, Mobile & App)
+
+> **RÈGLE FONDAMENTALE DE VISIBILITÉ IMMÉDIATE & ZÉRO PERTE D'INFORMATION SUR TOUS LES SUPPORTS (WEB DESKTOP, MOBILE & APPLICATION PWA/TWA)**  
+> **Dès lors qu'une notification, un événement ou un message arrive ou reste non traité dans n'importe quel espace de la plateforme (Bailleur, Locataire / Résident, Démarcheur ou Administrateur), le système active simultanément deux indicateurs visuels obligatoires :**  
+> 1. **Sur la Cloche de notification (Header) :** Affichage instantané d'un badge rouge vif éclatant (`bg-rose-500 text-white font-black animate-pulse shadow-md`) contenant le nombre exact d'éléments non lus (ex: `(1)`, `1`, `2`, `9+`). Sur mobile et tablette, ce badge est également répercuté à l'identique sur le bouton du menu hamburger (`Menu`).  
+> 2. **Sur le Bouton concerné dans le Menu Principal (Sidebar Desktop, Tiroir Mobile & App, Menu Résident) :** Affichage d'un badge numérique dynamique rouge vif pulsant (`bg-rose-500 animate-pulse`) positionné directement à côté du nom de la rubrique correspondant précisément à la nature de la notification.
+
+### 1. Matrice Universelle de Routage des Badges par Rubrique
+Chaque type d'événement, notification ou message reçu alimente de façon déterministe le bouton de menu dédié :
+- **Baux & Contrats (`/leases` ou `/portal?tab=bail`) :**
+  - Notifications de type `lease_signed`, `lease_transmitted`, `lease_available`, `lease_terminated`, `lease_reactivated`.
+  - Contrats en attente de signature, nouveaux contrats contresignés par le locataire, baux réactivés ou résiliés.
+- **Pannes & Interventions (`/incidents`) :**
+  - Notifications de type `incident_reported`, `incident_update`, pannes transmises par le preneur ou devis/artisans assignés.
+  - Incidents ouverts non clôturés nécessitant une intervention.
+- **Paiements & Reçus / Mes Quittances (`/payments` ou `/portal?tab=quittances`) :**
+  - Notifications de type `payment_declared`, `receipt_issued`, `payout_disbursed`, `advance_payment_declared`.
+  - Paiements déclarés non vérifiés (Bailleur) ou quittances mensuelles et loyers en attente d'encaissement (Locataire).
+- **Relances & Préavis (`/reminders` ou `/portal?tab=preavis`) :**
+  - Notifications de type `notice_received`, `notice_issued`, `reminder_courtesy`, `formal_notice`, `departure_notice`.
+  - Préavis de départ notifiés par le preneur ou relances formelles de loyer émises par le bailleur.
+- **Messages (`/messages`) :**
+  - Nouveaux messages instantanés reçus dans les conversations actives (`ConversationService.getAllConversations()`, décompte des messages non lus par espace).
+- **Annonces & Visites (`/listings`) :**
+  - Demandes de visite programmées (`visit_requested`), annonces approuvées ou refusées par la modération, notifications de boost.
+- **Console Sécurité / Modération (`/admin`) :**
+  - Alertes de sécurité, détection d'anomalies financières, tentatives de contournement de formules et signalements en attente d'audit pour les administrateurs.
+
+### 2. Parité Rigoureuse Web Desktop, Mobile & Application Native PWA/TWA
+- **Aucune rupture d'ergonomie :** La signalétique est rigoureusement identique que l'utilisateur soit sur grand écran d'ordinateur (PC/Mac), sur navigateur mobile (Safari iOS, Chrome Android) ou sur l'application installée via PWA ou TWA (Google Play Store).
+- **Suppression des masquages arbitraires :** Les rubriques essentielles de l'Espace Résident (`Mes Quittances & Reçus`, `Mon Bail & Contrat`, `Passeport Solvabilité`) restent accessibles dans le menu principal sur desktop comme sur mobile, garantissant que les badges d'alerte soient toujours visibles quel que soit l'écran.
+
+### 3. Diffusion Temps Réel & Signal Sonore Sans Rechargement de Page
+- Dès l'enregistrement ou la mise à jour d'une notification ou d'un message, le système émet un événement local et une synchronisation multi-onglets via `BroadcastChannel('locagestion_realtime')`.
+- Tous les onglets ouverts et instances mobiles actualisent instantanément le compteur de la cloche et les badges du menu principal sans nécessiter de rafraîchissement manuel de la page (`F5`).
+- Un signal sonore doux et professionnel (`SoundService.playNotificationSound()`) retentit uniquement lors de l'incrémentation du nombre d'éléments non lus, excluant toute répétition intempestive en boucle.
+
+### 4. Effacement Dynamique & Clôture Définitive
+- Dès que l'utilisateur clique sur la notification, consulte la page concernée ou marque l'élément comme vu, le compteur de la cloche et le badge de la rubrique correspondante sont immédiatement décrémentés.
+- Dès que le compteur atteint zéro, le badge disparaît fluidement pour laisser place à une interface claire et épurée.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

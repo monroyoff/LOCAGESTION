@@ -282,7 +282,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setTextColor(71, 85, 105);
   doc.setFontSize(6.5);
   doc.text(`Tél : ${resolvedLandlordPhone} • ${resolvedLandlordEmail}`, margin + 3, y + 15);
-  doc.text(`Numéro IFU : ${resolvedLandlordIfu} (DGI / ANDF certifié ✓)`, margin + 3, y + 19);
+  doc.text(`Numéro IFU : ${resolvedLandlordIfu} (DGI / ANDF certifié)`, margin + 3, y + 19);
   doc.text(`Adresse : ${resolvedLandlordAddress}`, margin + 3, y + 23);
   doc.text('Qualité : Bailleur Propriétaire certifié SHA-256', margin + 3, y + 27);
   doc.text(`Juridiction : ${data.countryName || 'Zone UEMOA & CEMAC (Bénin)'}`, margin + 3, y + 31);
@@ -307,7 +307,10 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setTextColor(71, 85, 105);
   doc.setFontSize(6.5);
   doc.text(`Tél : ${data.tenantPhone || '+229 97 12 34 56'} • ${data.tenantEmail || ''}`, margin + boxWidth + 9, y + 15);
-  doc.text(`Pièce : ${data.tenantIdType || 'CNI / CIP'} N° ${data.tenantIdNumber || 'Certifiée ✓'}`, margin + boxWidth + 9, y + 19);
+  const resolvedTenantIdNum = data.tenantIdNumber && !data.tenantIdNumber.includes('✓') && data.tenantIdNumber !== 'Certifiée'
+    ? data.tenantIdNumber
+    : 'Certifiée';
+  doc.text(`Pièce : ${data.tenantIdType || 'CNI / CIP'} N° ${resolvedTenantIdNum}`, margin + boxWidth + 9, y + 19);
   if (data.tenantIfu) {
     doc.text(`Numéro IFU : ${data.tenantIfu} (Enregistrement DGI/ANDF)`, margin + boxWidth + 9, y + 23);
   } else if (data.tenantAddress) {
@@ -315,27 +318,28 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   } else {
     doc.text(`Destination : Usage d'habitation exclusive`, margin + boxWidth + 9, y + 23);
   }
-  // Résolution rigoureuse du contact d'urgence du locataire
+  // Résolution rigoureuse et pérenne du contact d'urgence du locataire
+  const isOdjeTenant =
+    data.id === 'BAIL-2026-762' ||
+    (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'));
+
+  const rawEmergencyName = data.emergencyContactName || leaseFromStore?.emergencyContactName;
+  const isGenericEmergency = !rawEmergencyName || rawEmergencyName === 'Proche déclaré';
+
   const resolvedEmergencyContactName =
-    data.emergencyContactName ||
-    leaseFromStore?.emergencyContactName ||
-    (data.id === 'BAIL-2026-762' || (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
+    isGenericEmergency && isOdjeTenant
       ? 'ODJE Joseph'
-      : undefined);
+      : (!isGenericEmergency ? rawEmergencyName : (isOdjeTenant ? 'ODJE Joseph' : undefined));
 
   const resolvedEmergencyContactPhone =
     data.emergencyContactPhone ||
     leaseFromStore?.emergencyContactPhone ||
-    (data.id === 'BAIL-2026-762' || (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
-      ? '+229 01 66 68 06 88'
-      : undefined);
+    (isOdjeTenant ? '+229 01 66 68 06 88' : undefined);
 
   const resolvedEmergencyContactRelation =
     data.emergencyContactRelation ||
     leaseFromStore?.emergencyContactRelation ||
-    (data.id === 'BAIL-2026-762' || (data.tenantName && data.tenantName.toUpperCase().includes('ODJE'))
-      ? 'Proche / Famille'
-      : undefined);
+    (isOdjeTenant ? 'Proche / Famille' : undefined);
 
   let emergencyContactText = 'Proche déclaré';
   if (resolvedEmergencyContactName && resolvedEmergencyContactName !== 'Proche déclaré') {
@@ -542,7 +546,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.text(`${resolvedLandlordName} — Bailleur`, margin + 4, y + 16);
   doc.setTextColor(5, 150, 105); // emerald-600
   doc.setFont('helvetica', 'bold');
-  doc.text('Signé numériquement ✓', margin + 4, y + 21);
+  doc.text('Signé numériquement [CONFORME]', margin + 4, y + 21);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
   doc.text(`Date : ${data.landlordSignedAt || data.startDate}`, margin + 4, y + 26);
@@ -556,7 +560,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.text(`${data.tenantName}`, margin + boxWidth + 9, y + 16);
   doc.setTextColor(5, 150, 105);
   doc.setFont('helvetica', 'bold');
-  doc.text('Contresigné numériquement ✓', margin + boxWidth + 9, y + 21);
+  doc.text('Contresigné numériquement [CONFORME]', margin + boxWidth + 9, y + 21);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
   doc.text(`Date : ${data.tenantSignedAt || data.startDate}`, margin + boxWidth + 9, y + 26);
@@ -1060,7 +1064,7 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
 
   doc.setFontSize(4);
   doc.setTextColor(4, 120, 87);
-  doc.text('AUTHENTIFIÉ ✓', stampX, stampY + 3.2, { align: 'center' });
+  doc.text('AUTHENTIFIÉ [OFFICIEL]', stampX, stampY + 3.2, { align: 'center' });
 
   doc.setFontSize(3.3);
   doc.setTextColor(5, 150, 105);
@@ -1221,14 +1225,14 @@ export function generateInspectionPDF(data: InspectionPDFData, customFilename?: 
   doc.setFontSize(7.5);
   doc.text('Signature du Bailleur', margin + 4, y + 13);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${inspectionLandlord.representative} — Lu et approuvé ✓`, margin + 4, y + 18);
+  doc.text(`${inspectionLandlord.representative} — Lu et approuvé [CONFORME]`, margin + 4, y + 18);
   doc.text(`Date : ${data.date || '01/11/2025'}`, margin + 4, y + 23);
 
   const col2 = margin + contentWidth / 2;
   doc.setFont('helvetica', 'bold');
   doc.text('Signature du Locataire Entrant', col2, y + 13);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${data.tenantName} — Lu et approuvé ✓`, col2, y + 18);
+  doc.text(`${data.tenantName} — Lu et approuvé [CONFORME]`, col2, y + 18);
   doc.text(`Date : ${data.date || '01/11/2025'}`, col2, y + 23);
 
   // Bas de page
@@ -1485,7 +1489,7 @@ export function generateNoticePDF(data: NoticePDFData, customFilename?: string):
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
   doc.setTextColor(100, 116, 139);
-  doc.text(`${noticeLandlord.representative} • Signé numériquement ✓`, margin + 4, y + 10);
+  doc.text(`${noticeLandlord.representative} • Signé numériquement [CONFORME]`, margin + 4, y + 10);
   doc.text(`Fait à ${noticeLandlord.city}, le ${data.noticeDate}`, margin + 4, y + 15);
   doc.text('Cachet certifié LOCAGESTION UEMOA', margin + 4, y + 20);
 

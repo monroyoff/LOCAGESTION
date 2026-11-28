@@ -34,6 +34,7 @@ import {
   Zap,
   CheckCircle2,
   History,
+  ShieldAlert,
 } from 'lucide-react';
 import { UserSpace, UserSubscriptionDetails } from '@/lib/types';
 import { PlanService } from '@/lib/services/plan-service';
@@ -48,6 +49,7 @@ import { ConversationService, getUnreadConversationsCount } from '@/lib/services
 import { LeaseService } from '@/lib/services/lease-service';
 import { PaymentService } from '@/lib/services/payment-service';
 import { TenantNotificationService } from '@/lib/services/tenant-notification-service';
+import { ModerationService } from '@/lib/services/moderation-service';
 import { areEmailsEqual, arePhoneNumbersEqual } from '@/lib/services/auth-service';
 import { COUNTRIES_CITIES } from '@/lib/data/mock-data';
 
@@ -148,6 +150,7 @@ export function Sidebar({
   const [pendingPaymentsCount, setPendingPaymentsCount] = useState(0);
   const [pendingVisitsCount, setPendingVisitsCount] = useState(0);
   const [myListingsCount, setMyListingsCount] = useState(0);
+  const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
 
   const SEEN_MENU_STORAGE_KEY = 'locagestion:seen_menu_items:v1';
 
@@ -589,6 +592,13 @@ export function Sidebar({
       } catch {
         setMyListingsCount(0);
       }
+
+      // 8. Alertes Sécurité Super-Admin
+      try {
+        setUnreadAlertsCount(ModerationService.getUnreadAlertsCount());
+      } catch {
+        setUnreadAlertsCount(0);
+      }
     };
 
     updateAllBadges();
@@ -762,6 +772,18 @@ export function Sidebar({
       badgeColor: 'bg-amber-500',
       sectionKey: 'incidents',
     },
+    ...(context?.isAdmin || context?.user?.role === 'admin'
+      ? [
+          {
+            name: 'Console Sécurité',
+            href: '/admin',
+            icon: ShieldAlert,
+            active: pathname.startsWith('/admin'),
+            badgeCount: unreadAlertsCount > 0 ? unreadAlertsCount : undefined,
+            badgeColor: 'bg-rose-600',
+          },
+        ]
+      : []),
   ];
 
   // ============================================================================
@@ -775,7 +797,6 @@ export function Sidebar({
       portalTab: 'accueil',
       active: pathname === '/portal' && effectivePortalTab === 'accueil',
     },
-    // Déplacés dans le Menu Résident UNIQUEMENT SUR MOBILE :
     {
       name: 'Mes Quittances & Reçus',
       href: '/portal?tab=quittances',
@@ -784,7 +805,6 @@ export function Sidebar({
       active: pathname === '/portal' && effectivePortalTab === 'quittances',
       badgeCount: pendingPaymentsCount > 0 ? pendingPaymentsCount : undefined,
       badgeColor: 'bg-emerald-600',
-      mobileOnly: true,
       sectionKey: 'payments',
     },
     {
@@ -795,7 +815,6 @@ export function Sidebar({
       active: pathname === '/portal' && effectivePortalTab === 'bail',
       badgeCount: pendingLeasesCount > 0 ? pendingLeasesCount : undefined,
       badgeColor: 'bg-blue-600',
-      mobileOnly: true,
       sectionKey: 'leases',
     },
     {
@@ -804,7 +823,6 @@ export function Sidebar({
       icon: ShieldCheck,
       portalTab: 'solvabilite',
       active: pathname === '/portal' && effectivePortalTab === 'solvabilite',
-      mobileOnly: true,
     },
     {
       name: 'Messages',
@@ -1106,12 +1124,12 @@ export function Sidebar({
                       {item.badge}
                     </span>
                   )}
-                  {item.badgeCount !== undefined && (!item.sectionKey || !item.active) && (
+                  {item.badgeCount !== undefined && item.badgeCount > 0 && (!item.sectionKey || !item.active) && (
                     <span
-                      className={`w-5 h-5 rounded-full ${item.badgeColor || (isTenant ? 'bg-emerald-500' : 'bg-brand-500')
-                        } text-white font-black text-[10px] flex items-center justify-center shadow-md whitespace-nowrap shrink-0`}
+                      className={`min-w-[20px] h-5 px-1.5 rounded-full ${item.badgeColor || 'bg-rose-500'
+                        } text-white font-black text-[10px] flex items-center justify-center shadow-md whitespace-nowrap shrink-0 animate-pulse`}
                     >
-                      {item.badgeCount}
+                      {item.badgeCount > 9 ? '9+' : item.badgeCount}
                     </span>
                   )}
                 </div>
