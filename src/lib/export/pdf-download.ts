@@ -23,9 +23,9 @@ function getPdfLandlordProfile(explicitLandlord?: string) {
   const city = (isLandlordRole && current?.residenceCity) || 'Cotonou';
   const country = (isLandlordRole && current?.residenceCountry) || 'Bénin';
   const phone = (isLandlordRole && current?.phone) || '+229 01 95 44 44 30';
-  const email = (isLandlordRole && current?.email) || 'omegafacture@gmail.com';
+  const email = (isLandlordRole && current?.email) || 'jobovog@gmail.com';
   const ifu = (isLandlordRole && (current?.ifu || current?.ifuNumber)) || '0202463564916';
-  const address = (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) || 'Haie Vive, Cotonou (Bénin)';
+  const address = (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) || 'Haie Vive, Cotonou, Bénin';
   return { name, representative, city, country, phone, email, ifu, address };
 }
 
@@ -52,6 +52,10 @@ export interface LeasePDFData {
   country?: string;
   countryName?: string;
   landlordName?: string;
+  landlordPhone?: string;
+  landlordEmail?: string;
+  landlordIfu?: string;
+  landlordAddress?: string;
   governingLaw?: string;
   specialConditions?: string;
   rent: number;
@@ -205,7 +209,52 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   // 3. Cadre des Deux Parties (Bailleur & Preneur)
   const boxWidth = (contentWidth - 6) / 2;
 
-  // Bailleur
+  // Résolution scellée du Bailleur (Bénin / UEMOA / CEMAC)
+  const landlordProfile = getPdfLandlordProfile(data.landlordName);
+  let leaseFromStore: any = null;
+  if (typeof window !== 'undefined' && data.id) {
+    try {
+      const stored = localStorage.getItem('locagestion:leases:v1');
+      if (stored) {
+        const leases = JSON.parse(stored);
+        if (Array.isArray(leases)) {
+          leaseFromStore = leases.find((l: any) => l.id === data.id);
+        }
+      }
+    } catch (e) {}
+  }
+
+  const resolvedLandlordName =
+    data.landlordName ||
+    leaseFromStore?.landlordName ||
+    landlordProfile.name ||
+    'VOGLOSSOU JOHANE';
+
+  const resolvedLandlordPhone =
+    data.landlordPhone ||
+    leaseFromStore?.landlordPhone ||
+    landlordProfile.phone ||
+    '+229 01 95 44 44 30';
+
+  const resolvedLandlordEmail =
+    data.landlordEmail ||
+    leaseFromStore?.landlordEmail ||
+    landlordProfile.email ||
+    'jobovog@gmail.com';
+
+  const resolvedLandlordIfu =
+    data.landlordIfu ||
+    leaseFromStore?.landlordIfu ||
+    landlordProfile.ifu ||
+    '0202463564916';
+
+  const resolvedLandlordAddress =
+    data.landlordAddress ||
+    leaseFromStore?.landlordAddress ||
+    landlordProfile.address ||
+    'Haie Vive, Cotonou, Bénin';
+
+  // 1. Bailleur (Propriétaire)
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(margin, y, boxWidth, 34, 2, 2, 'FD');
@@ -217,18 +266,21 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setFontSize(8);
   doc.text('1. LE BAILLEUR (PROPRIÉTAIRE)', margin + 3, y + 5);
 
-  const landlordName = data.landlordName || 'Le Bailleur Propriétaire';
   doc.setFontSize(7.5);
   doc.setTextColor(30, 41, 59);
-  doc.text(landlordName, margin + 3, y + 12);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`M./Mme ${resolvedLandlordName}`, margin + 3, y + 11);
+
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
-  doc.text('Bailleur enregistré sur LOCAGESTION', margin + 3, y + 17);
-  doc.text(`Juridiction : ${data.countryName || 'Zone UEMOA & CEMAC'}`, margin + 3, y + 22);
-  doc.text('Signature électronique certifiée SHA-256', margin + 3, y + 27);
-  doc.text('Plateforme : https://locagestion.site', margin + 3, y + 31);
+  doc.setFontSize(6.5);
+  doc.text(`Tél : ${resolvedLandlordPhone} • ${resolvedLandlordEmail}`, margin + 3, y + 15);
+  doc.text(`Numéro IFU : ${resolvedLandlordIfu} (DGI / ANDF certifié ✓)`, margin + 3, y + 19);
+  doc.text(`Adresse : ${resolvedLandlordAddress}`, margin + 3, y + 23);
+  doc.text('Qualité : Bailleur Propriétaire certifié SHA-256', margin + 3, y + 27);
+  doc.text(`Juridiction : ${data.countryName || 'Zone UEMOA & CEMAC (Bénin)'}`, margin + 3, y + 31);
 
-  // Preneur / Locataire
+  // 2. Preneur / Locataire
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(margin + boxWidth + 6, y, boxWidth, 34, 2, 2, 'FD');
@@ -240,8 +292,9 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.setFontSize(8);
   doc.text('2. LE PRENEUR (LOCATAIRE)', margin + boxWidth + 9, y + 5);
 
-  doc.setFontSize(7);
+  doc.setFontSize(7.5);
   doc.setTextColor(30, 41, 59);
+  doc.setFont('helvetica', 'bold');
   doc.text(`M./Mme ${data.tenantName}`, margin + boxWidth + 9, y + 11);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
@@ -408,18 +461,17 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.text('ATTESTATION DE CONTRESIGNATURE ÉLECTRONIQUE (HORODATAGE LÉGAL)', margin + 4, y + 6);
 
   // Signature Bailleur
-  const leaseLandlord = getPdfLandlordProfile(data.landlordName);
   doc.setFontSize(7.5);
   doc.text('Le Bailleur (Propriétaire)', margin + 4, y + 12);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${leaseLandlord.representative} — Bailleur`, margin + 4, y + 16);
+  doc.text(`${resolvedLandlordName} — Bailleur`, margin + 4, y + 16);
   doc.setTextColor(5, 150, 105); // emerald-600
   doc.setFont('helvetica', 'bold');
   doc.text('Signé numériquement ✓', margin + 4, y + 21);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
   doc.text(`Date : ${data.landlordSignedAt || data.startDate}`, margin + 4, y + 26);
-  doc.text(`Certifié conforme par ${leaseLandlord.name}`, margin + 4, y + 30);
+  doc.text(`Certifié conforme par ${resolvedLandlordName}`, margin + 4, y + 30);
 
   // Signature Locataire
   doc.setTextColor(15, 23, 42);

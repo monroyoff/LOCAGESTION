@@ -631,18 +631,29 @@ export const LeaseService = {
             }
           }
 
-          // Mise à jour universelle de l'IFU certifié de VOGLOSSOU JOHANE et caution électricité sur tous ses baux
+          // Mise à jour universelle des coordonnées certifiées de VOGLOSSOU JOHANE et caution électricité sur tous ses baux
           parsed.forEach((l: Lease) => {
             if (
               l.landlordId === 'usr-bailleur-voglossou' ||
               (l.landlordName && l.landlordName.toUpperCase().includes('VOGLOSSOU')) ||
               (l.landlordEmail && l.landlordEmail.toLowerCase().includes('jobovog'))
             ) {
+              l.landlordName = 'VOGLOSSOU JOHANE';
+              l.landlordPhone = l.landlordPhone || '+229 01 95 44 44 30';
+              l.landlordWhatsapp = l.landlordWhatsapp || '+229 01 95 44 44 30';
+              l.landlordEmail = 'jobovog@gmail.com';
               l.landlordIfu = '0202463564916';
+              l.landlordAddress = l.landlordAddress || 'Haie Vive, Cotonou, Bénin';
             }
             if (l.id === 'BAIL-2026-762' || (l.tenant && l.tenant.toUpperCase().includes('ODJE'))) {
-              l.utilitiesDeposit = l.utilitiesDeposit || 25000;
+              l.landlordId = 'usr-bailleur-voglossou';
+              l.landlordName = 'VOGLOSSOU JOHANE';
+              l.landlordPhone = '+229 01 95 44 44 30';
+              l.landlordWhatsapp = '+229 01 95 44 44 30';
+              l.landlordEmail = 'jobovog@gmail.com';
               l.landlordIfu = '0202463564916';
+              l.landlordAddress = 'Haie Vive, Cotonou, Bénin';
+              l.utilitiesDeposit = l.utilitiesDeposit || 25000;
               l.deposit = l.deposit || 75000;
               l.rent = l.rent || 25000;
             }

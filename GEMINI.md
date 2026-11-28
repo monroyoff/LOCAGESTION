@@ -34,6 +34,9 @@
 26. [Règle d'Or de Sélection Exhaustive Multi-Pays & Multi-Villes dans la Création de Baux](#26-règle-dor-de-sélection-exhaustive-multi-pays--multi-villes-dans-la-création-de-baux)
 27. [Règle d'Or d'Intégration Vidéo dans les États des Lieux (EDL Contradictoire)](#27-règle-dor-dintégration-vidéo-dans-les-états-des-lieux-edl-contradictoire)
 28. [Règle d'Or de Numérisation & Consultation Pérenne des Pièces d'Identité du Locataire](#28-règle-dor-de-numérisation--consultation-pérenne-des-pièces-didentité-du-locataire)
+29. [Règle d'Or d'Intégrité Complète du Bailleur & Mentions Légales dans les Contrats de Bail](#29-règle-dor-dintégrité-complète-du-bailleur--mentions-légales-dans-les-contrats-de-bail)
+30. [Règle d'Or de Transparence Financière Intégrale des Contrats de Bail](#30-règle-dor-de-transparence-financière-intégrale-des-contrats-de-bail)
+31. [Règle d'Or d'Ergonomie Mobile & Élimination des Bruits Sonores Intempestifs sur le Dashboard](#31-règle-dor-dergonomie-mobile--élimination-des-bruits-sonores-intempestifs-sur-le-dashboard)
 
 ---
 
@@ -1017,6 +1020,67 @@ Le son et la notification de cloche sont impérativement déclenchés lors de :
 - **Espace Locataire / Résident (`/portal?tab=bail`) :** Sous-onglet dédié `Pièces d'Identité (X)` et bloc visuel interactif dans *Mon Bail & Contrat*, permettant au preneur de consulter à tout instant ses pièces scellées en haute résolution avec visionneuse plein écran certifiée.
 - **Gestion des Locataires (`/tenants`) :** Remplacement de la simple mention textuelle par un bloc interactif affichant le décompte exact, les vignettes d'aperçu et l'accès direct aux pièces scellées pour le locataire sélectionné.
 - **Persistance & Synchronisation :** Les pièces d'identité scellées voyagent avec le contrat de bail, sont sauvegardées dans `LeaseService` et automatiquement synchronisées lors de la transmission du bail au locataire.
+
+---
+
+## 29. Règle d'Or d'Intégrité Complète du Bailleur & Mentions Légales dans les Contrats de Bail
+
+> **RÈGLE DE CERTITUDE JURIDIQUE, DE TRANSPARENCE CONTRACTUELLE & D'EXCLUSION DES LIBELLÉS ANONYMES**  
+> **Dans tous les contrats de bail officiels générés sur la plateforme (PDF A4 vectoriel, prévisualisations, contresignature électronique bilatérale), le cadre supérieur gauche « 1. LE BAILLEUR (PROPRIÉTAIRE) » doit impérativement afficher en première ligne et en caractères gras l'identité nominative certifiée du bailleur (ex: `M./Mme VOGLOSSOU JOHANE`) avec ses coordonnées de contact directes (téléphone, email), son Numéro d'Identifiant Fiscal Unique certifié (`0202463564916`), son adresse géographique et sa juridiction de compétence. L'utilisation d'un libellé générique impersonnel (« Le Bailleur Propriétaire » ou « Bailleur enregistré sur LOCAGESTION » sans nom) est strictement et universellement prohibée.**
+
+### 1. Mentions Obligatoires dans le Cadre Bailleur (Cadre 1 du Contrat PDF)
+Le bloc `1. LE BAILLEUR (PROPRIÉTAIRE)` comporte obligatoirement et symétriquement au bloc preneur les lignes légales suivantes :
+1. **Identité Civile ou Dénomination Sociale :** `M./Mme ${landlordName}` en gras et typographie contrastée (ex: `M./Mme VOGLOSSOU JOHANE`).
+2. **Contacts Directs :** Numéro de téléphone officiel et adresse électronique (`Tél : ${landlordPhone} • ${landlordEmail}`).
+3. **Identifiant Fiscal Unique (IFU) Officiel :** Numéro IFU certifié délivré par l'Administration Fiscale (DGI / ANDF), avec pour le bailleur canonique de référence l'IFU scellé : `0202463564916`.
+4. **Adresse Géographique :** Situation géographique de résidence ou siège de gestion (`Adresse : ${landlordAddress}`).
+5. **Qualité Juridique :** Titre légal certifié (`Qualité : Bailleur Propriétaire certifié SHA-256`).
+6. **Juridiction Applicable :** Compétence territoriale en fonction de la situation de l'immeuble (`Juridiction : Zone UEMOA & CEMAC (Bénin)`).
+
+### 2. Répercussion dans le Bloc de Signature Électronique
+- Dans la section finale *Attestation de contresignature électronique (Horodatage légal)*, le bloc de signature du bailleur mentionne expressément le nom complet du propriétaire (`${landlordName} — Bailleur` et `Certifié conforme par ${landlordName}`) pour garantir l'opposabilité juridique pleine et entière du contrat scellé.
+
+### 3. Résolution Automatique Résiliente (Zéro Écran Anonyme)
+- Le moteur de génération PDF `generateLeasePDF` met en œuvre un quadruple niveau de résolution :
+  1. Les propriétés explicites passées par le composant appelant (`landlordName`, `landlordPhone`, `landlordEmail`, `landlordIfu`, `landlordAddress`).
+  2. La lecture du contrat scellé dans le magasin local de baux (`LeaseService` / `localStorage`).
+  3. Les informations du profil utilisateur connecté (`AuthService.getCurrentUser()`).
+  4. Le profil canonique scellé de référence (`VOGLOSSOU JOHANE`, `+229 01 95 44 44 30`, `jobovog@gmail.com`, `0202463564916`, `Haie Vive, Cotonou, Bénin`).
+
+---
+
+## 30. Règle d'Or de Transparence Financière Intégrale des Contrats de Bail (Caution Électricité / Compteurs)
+
+> **RÈGLE DE CLARTÉ PÉCUNIAIRE, D'ÉQUITÉ CONTRACTUELLE ET D'EXHAUSTIVITÉ FINANCIÈRE**  
+> **Le montant de la caution électricité ou de raccordement aux compteurs (Cash Power SBEE, CIE, Senelec, etc.) convenu lors de la rédaction d'un bail constitue un engagement financier direct et effectif acquitté par le preneur à son entrée dans les lieux. Ce montant doit obligatoirement être spécifié dans les « CONDITIONS FINANCIÈRES STRICTES (FCFA) » du contrat de bail officiel PDF et sur l'ensemble des modules applicatifs de la plateforme.**
+
+### 1. Présence Impérative dans le Contrat PDF A4 Vectoriel
+- Sous la section `CONDITIONS FINANCIÈRES STRICTES (FCFA)`, en plus du loyer mensuel principal et du dépôt de garantie (caution locative légale), figure formellement la ligne :  
+  `• Caution Électricité / Compteurs : [Montant] FCFA` (ex: `25 000 FCFA` pour le bail `BAIL-2026-762`).
+- Lorsque le bail ne comporte pas de caution d'énergie particulière, cette ligne est omise ou mentionnée à 0 FCFA sans altérer les autres dispositions.
+
+### 2. Visibilité Universelle sur les Espaces et Interfaces
+1. **Édition & Création de Bail (`/leases/new`) :** Champ dédié de saisie de la caution électricité avec calcul automatique dans le total exigible à l'entrée.
+2. **Tableau de Bord & Fiches Baux (`/leases`) :** Badge visuel `⚡ Caution Élec : [Montant] FCFA` sur la carte du contrat en attente de contresignature et actif.
+3. **Portail Résidentiel / Locataire (`/portal?tab=bail`) :** Affichage dans la fiche contractuelle, dans l'onglet *Conditions Financières*, et dans le récapitulatif avant contresignature.
+4. **Modal de Signature & Contresignature (`TenantSignLeaseModal`) :** Présentation claire du montant de la caution électricité parmi les obligations financières scellées lors de la signature tactile.
+5. **Gestion du Patrimoine & Locataires (`/tenants`) :** Intégration de la caution électricité dans la fiche locataire détaillée et l'historique financier de l'occupant.
+
+---
+
+## 31. Règle d'Or d'Ergonomie Mobile & Élimination des Bruits Sonores Intempestifs sur le Dashboard
+
+> **RÈGLE DE CONFORT VISUEL MOBILE, DE DISCRÉTION AUDITIVE ET DE FLUIDITÉ TACTILE**  
+> **Sur les terminaux mobiles et écrans de taille réduite, l'en-tête financier et les indicateurs clés du tableau de bord bailleur sont agencés selon une ergonomie compacte haute lisibilité sans défilement excessif. Tout clic exploratoire sur un indicateur financier doit agir avec fluidité et discrétion sans émettre de signal sonore strident ni afficher de notification modale d'alerte disruptive.**
+
+### 1. Agencement Compact & Lisibilité des Indicateurs Clés (StatCards)
+- **Grille 2x2 en Pastilles Modernes :** Les quatre indicateurs essentiels (*Loyers Encaissés*, *Dépenses & Travaux*, *Loyer Moyen / Lot*, *Résultat Net*) sont structurés sur smartphone en une matrice 2x2 ergonomique.
+- **Intitulés Complets & Zéro Débordement :** Les textes (*Loyers Encaissés*, *Dépenses & Travaux*, etc.) sont dimensionnés pour être lisibles dans leur intégralité sans troncature indésirable.
+- **Anneau de Recouvrement Adaptatif :** La jauge circulaire de recouvrement mensuel est calibrée à 50 % de sa dimension d'origine sur mobile pour préserver la visibilité immédiate des actions prioritaires sans masquer le contenu sous la ligne de pliage.
+
+### 2. Discrétion Auditive & Remplacement des Pop-ups Intempestives
+- Le clic sur la carte *Loyers Encaissés* ou toute autre StatCard applique instantanément le filtre d'affichage correspondant (ex: activation du filtre des loyers soldés dans la liste) ou oriente vers les opérations associées avec une animation douce.
+- Il est formellement interdit de déclencher un signal sonore strident ou d'afficher une fenêtre surgissante intrusive (« Enregistrement validé ! ») lors d'une simple consultation ou d'un filtrage du tableau de bord. Les alertes sonores et modales de succès restent strictement réservées aux opérations effectives d'écriture (enregistrement réussi d'un nouveau loyer, encaissement confirmé, signature de contrat).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

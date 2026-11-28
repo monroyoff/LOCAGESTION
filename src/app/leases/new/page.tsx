@@ -3685,6 +3685,7 @@ export default function NewLeasePage() {
               <button
                 type="button"
                 onClick={() => {
+                  const currentU = AuthService.getCurrentUser();
                   generateLeasePDF({
                     id: preparedLease?.id || 'BAIL-2026-N09',
                     tenantName,
@@ -3696,6 +3697,11 @@ export default function NewLeasePage() {
                     tenantIfu,
                     emergencyContactName,
                     emergencyContactPhone,
+                    landlordName: currentU?.companyName || currentU?.name || 'VOGLOSSOU JOHANE',
+                    landlordPhone: currentU?.phone || '+229 01 95 44 44 30',
+                    landlordEmail: currentU?.email || 'jobovog@gmail.com',
+                    landlordIfu: currentU?.ifu || currentU?.ifuNumber || '0202463564916',
+                    landlordAddress: currentU?.propertyAddress || currentU?.residenceCity || 'Haie Vive, Cotonou, Bénin',
                     propertyName: resolvedPropertyName,
                     unit: resolvedUnitName,
                     country: activeLaw.countryName,
@@ -3747,6 +3753,7 @@ export default function NewLeasePage() {
                 <button
                   type="button"
                   onClick={() => {
+                    const currentU = AuthService.getCurrentUser();
                     generateLeasePDF({
                       id: `PROJET-${Math.floor(100 + Math.random() * 900)}`,
                       tenantName,
@@ -3758,6 +3765,11 @@ export default function NewLeasePage() {
                       tenantIfu,
                       emergencyContactName,
                       emergencyContactPhone,
+                      landlordName: currentU?.companyName || currentU?.name || 'VOGLOSSOU JOHANE',
+                      landlordPhone: currentU?.phone || '+229 01 95 44 44 30',
+                      landlordEmail: currentU?.email || 'jobovog@gmail.com',
+                      landlordIfu: currentU?.ifu || currentU?.ifuNumber || '0202463564916',
+                      landlordAddress: currentU?.propertyAddress || currentU?.residenceCity || 'Haie Vive, Cotonou, Bénin',
                       propertyName: resolvedPropertyName,
                       unit: resolvedUnitName,
                       country: activeLaw.countryName,
