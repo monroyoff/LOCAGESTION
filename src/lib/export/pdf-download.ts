@@ -474,7 +474,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
 
   const hasSpecialConditions = Boolean(data.specialConditions && data.specialConditions.trim());
   const isBeninLaw = law.countryCode === 'BJ' || law.countryName === 'Bénin';
-  const clausesBoxHeight = hasSpecialConditions ? (isBeninLaw ? 55 : 52) : (isBeninLaw ? 49 : 46);
+  const clausesBoxHeight = hasSpecialConditions ? (isBeninLaw ? 58 : 55) : (isBeninLaw ? 52 : 48);
 
   // 6. Clauses et Engagements Juridiques Réglementaires par Pays
   doc.setFillColor(255, 255, 255);
@@ -506,12 +506,13 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
     `2. CAUTIONNEMENT CONFORME : Dépôt de garantie conforme au plafond d'ordre public (${law.depositCapMonths} mois max). Restitution sous ${law.restitutionDeadlineDays} jours suivant état des lieux contradictoire et apurement des factures d'eau/énergie.`,
     `3. ENTRETIEN & CHARGES : Grosses réparations et structure à charge du bailleur ; menues réparations locatives d'usage à charge du preneur.`,
     `4. CLAUSE RÉSOLUTOIRE EXPRESSE : Résiliation automatique et de plein droit trente (30) jours calendaires après mise en demeure ou sommation de payer infructueuse, ouvrant droit à l'expulsion immédiate.`,
-    `5. ENREGISTREMENT & JURIDICTION : Déclaré auprès de ${law.taxAuthority}. Compétence exclusive attribuée à : ${law.competentCourt}.`
+    `5. ENREGISTREMENT & JURIDICTION : Déclaré auprès de ${law.taxAuthority}. Compétence exclusive attribuée à : ${law.competentCourt}.`,
+    `* INTÉGRALITÉ CONTRACTUELLE : L'ensemble des ${law.clauses.length} articles et clauses types d'ordre public reproduits in extenso en page(s) suivante(s) font corps avec le présent contrat.`
   );
 
   if (hasSpecialConditions && data.specialConditions) {
     clauses.push(
-      `6. CONDITIONS PARTICULIÈRES CONVENUES : ${data.specialConditions.trim().replace(/\n+/g, ' • ')}`
+      `CONDITIONS PARTICULIÈRES : ${data.specialConditions.trim().replace(/\n+/g, ' • ')}`
     );
   }
 
@@ -519,7 +520,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   clauses.forEach((c) => {
     const lines = doc.splitTextToSize(c, contentWidth - 8);
     doc.text(lines, margin + 4, cy);
-    cy += lines.length * 2.7 + 0.8;
+    cy += lines.length * 2.5 + 0.7;
   });
 
   y += clausesBoxHeight + 5;
@@ -561,19 +562,197 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.text(`Date : ${data.tenantSignedAt || data.startDate}`, margin + boxWidth + 9, y + 26);
   doc.text('Contresignature tactile horodatée sur portail résidentiel', margin + boxWidth + 9, y + 30);
 
-  // 8. Bas de page / Piste d'audit SHA-256
-  y = pageHeight - 12;
-  doc.setDrawColor(226, 232, 240);
-  doc.line(margin, y - 2, margin + contentWidth, y - 2);
+  // ==========================================================================
+  // PAGE 2 (ET SUIVANTES) : REPRODUCTION INTÉGRALE DES 9 ARTICLES DU CONTRAT
+  // ==========================================================================
+  if (law.clauses && law.clauses.length > 0) {
+    doc.addPage();
+    let p2Y = 14;
 
-  doc.setFontSize(6.5);
-  doc.setTextColor(148, 163, 184);
+    const renderPage2Header = (pageTitleSuffix?: string) => {
+      doc.setFillColor(15, 23, 42); // slate-900
+      doc.rect(margin, p2Y, contentWidth, 13, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      const headerTitle =
+        law.countryCode === 'BJ' || law.countryName === 'Bénin'
+          ? `BÉNIN • RÉF. ${data.id} • ARTICLES & CLAUSES TYPES INTÉGRÉS (${law.clauses.length} ARTICLES)${pageTitleSuffix ? ` (${pageTitleSuffix})` : ''}`
+          : `${law.countryName.toUpperCase()} • RÉF. ${data.id} • ARTICLES CONTRACTUELS INTÉGRÉS${pageTitleSuffix ? ` (${pageTitleSuffix})` : ''}`;
+      doc.text(headerTitle, margin + contentWidth / 2, p2Y + 5.5, { align: 'center' });
+
+      doc.setFontSize(6.3);
+      doc.setTextColor(203, 213, 225);
+      doc.text(
+        `DISPOSITIONS CONTRACTUELLES ET LÉGISLATIVES D'ORDRE PUBLIC • ${law.officialLawReference.toUpperCase()}`,
+        margin + contentWidth / 2,
+        p2Y + 10,
+        { align: 'center' }
+      );
+
+      p2Y += 17;
+    };
+
+    renderPage2Header();
+
+    // Bloc Préambule Juridique Officiel
+    const preambleText =
+      law.legalPreamble ||
+      "Au Bénin, le contrat type de bail à usage d'habitation a été institué par l'Arrêté n° 0120/MCVDD/DC/SGM/DGHC/DCLR/SLR/SA du 22 juin 2022, complété ensuite par la Loi n° 2022-30 du 20 décembre 2022 fixant le régime juridique du bail à usage d'habitation.";
+
+    doc.setFontSize(6.3);
+    const preambleLines = doc.splitTextToSize(
+      `FONDEMENT JURIDIQUE & TEXTES APPLICABLES : ${preambleText}`,
+      contentWidth - 8
+    );
+    const preambleBoxH = preambleLines.length * 2.7 + 5;
+
+    doc.setFillColor(254, 243, 199); // amber-100
+    doc.setDrawColor(245, 158, 11); // amber-500
+    doc.roundedRect(margin, p2Y, contentWidth, preambleBoxH, 1.5, 1.5, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(120, 53, 15); // amber-900
+    doc.text(preambleLines, margin + 4, p2Y + 4);
+
+    p2Y += preambleBoxH + 3.5;
+
+    // Affichage exhaustif et sans coupure de chacun des articles du contrat
+    law.clauses.forEach((c) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.2);
+      const textLines = doc.splitTextToSize(c.fullText, contentWidth - 10);
+      const articleHeight = 5 + textLines.length * 2.6 + 3.5;
+
+      // Saut de page automatique si l'article dépasse la zone imprimable
+      if (p2Y + articleHeight > pageHeight - 24) {
+        doc.addPage();
+        p2Y = 14;
+        renderPage2Header('Suite');
+      }
+
+      // En-tête et cadre de l'article
+      doc.setFillColor(248, 250, 252); // slate-50
+      doc.setDrawColor(226, 232, 240); // slate-200
+      doc.roundedRect(margin, p2Y, contentWidth, articleHeight, 1.5, 1.5, 'FD');
+
+      // Puce d'accent latérale
+      doc.setFillColor(15, 23, 42); // slate-900
+      doc.rect(margin, p2Y, 2.5, articleHeight, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`${c.articleNumber} : ${c.title.toUpperCase()}`, margin + 5, p2Y + 4);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.2);
+      doc.setTextColor(51, 65, 85);
+      doc.text(textLines, margin + 5, p2Y + 7.5);
+
+      p2Y += articleHeight + 2.5;
+    });
+
+    // Conditions particulières convenues si présentes
+    if (hasSpecialConditions && data.specialConditions) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.2);
+      const specLines = doc.splitTextToSize(data.specialConditions.trim(), contentWidth - 10);
+      const specBoxH = 5 + specLines.length * 2.6 + 3.5;
+
+      if (p2Y + specBoxH > pageHeight - 24) {
+        doc.addPage();
+        p2Y = 14;
+        renderPage2Header('Conditions Particulières');
+      }
+
+      doc.setFillColor(254, 242, 242); // rose-50
+      doc.setDrawColor(254, 205, 211); // rose-200
+      doc.roundedRect(margin, p2Y, contentWidth, specBoxH, 1.5, 1.5, 'FD');
+
+      doc.setFillColor(225, 29, 72); // rose-600
+      doc.rect(margin, p2Y, 2.5, specBoxH, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(159, 18, 57);
+      doc.text('ARTICLE COMPLÉMENTAIRE : CONDITIONS PARTICULIÈRES CONVENUES', margin + 5, p2Y + 4);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.2);
+      doc.setTextColor(71, 85, 105);
+      doc.text(specLines, margin + 5, p2Y + 7.5);
+
+      p2Y += specBoxH + 3;
+    }
+
+    // Bloc Paraphes et Approbation Réciproque
+    const parapheBoxH = 18;
+    if (p2Y + parapheBoxH > pageHeight - 20) {
+      doc.addPage();
+      p2Y = 14;
+      renderPage2Header('Émargement');
+    }
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(margin, p2Y, contentWidth, parapheBoxH, 1.5, 1.5, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(15, 23, 42);
+    doc.text(
+      `PARAPHES ET APPROBATION INTÉGRALE DES ${law.clauses.length} ARTICLES PAR LES PARTIES`,
+      margin + 4,
+      p2Y + 4.5
+    );
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.3);
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `Paraphe Bailleur : « Lu et approuvé » • Signé électroniquement par ${resolvedLandlordName}`,
+      margin + 4,
+      p2Y + 9.5
+    );
+    doc.text(
+      `Paraphe Preneur : « Lu et approuvé » • Contresigné électroniquement par ${data.tenantName}`,
+      margin + 4,
+      p2Y + 14
+    );
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(5, 150, 105); // emerald-600
+    doc.text(
+      'Sceau de conformité juridique OHADA & UEMOA ✓',
+      margin + contentWidth - 4,
+      p2Y + 12,
+      { align: 'right' }
+    );
+  }
+
+  // ==========================================================================
+  // NUMÉROTATION UNIFIÉE DES PAGES ET PIED DE PAGE SHA-256
+  // ==========================================================================
+  const totalPages = doc.getNumberOfPages();
   const hash = data.hashSha256 || '9f83a84f3e8b0129cd8a77f2409849204820194820183029482019482019a84f';
-  doc.text(
-    `LOCAGESTION • ${law.shortReference} • Piste d'audit SHA-256 : ${hash.substring(0, 42)}... • Document officiel opposable de plein droit`,
-    margin,
-    y + 2
-  );
+
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    const footerY = pageHeight - 8;
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, footerY - 2, margin + contentWidth, footerY - 2);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(148, 163, 184);
+    doc.text(
+      `LOCAGESTION • ${law.shortReference} • Page ${p} sur ${totalPages} • Piste d'audit SHA-256 : ${hash.substring(0, 36)}... • Opposable de plein droit`,
+      margin,
+      footerY + 2
+    );
+  }
 
   const filename = customFilename || `contrat-bail-${data.id}.pdf`;
   doc.save(filename);

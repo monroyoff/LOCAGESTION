@@ -19,10 +19,14 @@ import {
   Lock,
   ArrowRight,
   Building2,
+  FileText,
+  ChevronDown,
 } from 'lucide-react';
 import { Lease, LeaseService } from '@/lib/services/lease-service';
 import { ListingsService } from '@/lib/services/listings-service';
 import { formatFCFA } from '@/lib/money/format';
+import { generateLeasePDF } from '@/lib/export/pdf-download';
+import { resolveCountryTenancyLaw } from '@/lib/legal/country-tenancy-law';
 import {
   ParaphStyle,
   PARAPH_STYLES,
@@ -57,7 +61,9 @@ export function TenantSignLeaseModal({
   const [paraphInitials, setParaphInitials] = useState<string>('');
   const [paraphStyle, setParaphStyle] = useState<ParaphStyle>('manuscript');
   const [paraphPreviewUrl, setParaphPreviewUrl] = useState<string>('');
+  const [showFullClauses, setShowFullClauses] = useState(false);
 
+  const law = resolveCountryTenancyLaw(lease.country || lease.property);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Extraction automatique des initiales du locataire
@@ -337,6 +343,86 @@ export function TenantSignLeaseModal({
                     CERTIFIÉ
                   </span>
                 </div>
+              </div>
+
+              {/* Accordéon : Articles & Clauses Types Intégrés au Contrat */}
+              <div className="bg-slate-50 rounded-2xl border border-slate-200/80 overflow-hidden">
+                <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-4 h-4 text-brand-600 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-xs font-black text-slate-800 block truncate">
+                        Articles et Clauses Types Intégrés au Contrat ({law.clauses.length} articles)
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-medium">
+                        Reproduction intégrale • {law.officialLawTitle}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        generateLeasePDF({
+                          id: lease.id,
+                          tenantName,
+                          tenantPhone: lease.tenantPhone,
+                          tenantEmail: lease.tenantEmail,
+                          tenantAddress: lease.tenantAddress,
+                          emergencyContactName: lease.emergencyContactName,
+                          emergencyContactPhone: lease.emergencyContactPhone,
+                          emergencyContactRelation: lease.emergencyContactRelation,
+                          landlordName: lease.landlordName,
+                          landlordPhone: lease.landlordPhone,
+                          landlordEmail: lease.landlordEmail,
+                          landlordIfu: lease.landlordIfu,
+                          landlordAddress: lease.landlordAddress,
+                          propertyName: lease.property,
+                          unit: lease.unit,
+                          propertyLocation: lease.propertyLocation,
+                          propertyAddress: lease.propertyAddress,
+                          propertyCity: lease.propertyCity,
+                          country: lease.country,
+                          rent: lease.rent,
+                          deposit: lease.deposit,
+                          utilitiesDeposit: lease.utilitiesDeposit,
+                          startDate: lease.startDate,
+                        });
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Télécharger PDF Complet</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowFullClauses(!showFullClauses)}
+                      className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100/60 transition-colors cursor-pointer"
+                    >
+                      <span>{showFullClauses ? 'Masquer' : `Voir les ${law.clauses.length} articles`}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFullClauses ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {showFullClauses && (
+                  <div className="p-4 space-y-3 border-t border-slate-200 bg-slate-50/50 max-h-80 overflow-y-auto">
+                    {law.legalPreamble && (
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-semibold leading-relaxed">
+                        {law.legalPreamble}.
+                      </div>
+                    )}
+                    {law.clauses.map((c, i) => (
+                      <div key={i} className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                        <div className="font-bold text-xs text-slate-900 flex items-center gap-2">
+                          <span className="text-brand-600 font-black">{c.articleNumber} :</span>
+                          <span>{c.title}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-relaxed">{c.fullText}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Pad de signature électronique pour le locataire ou Paraphe */}

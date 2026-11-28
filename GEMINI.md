@@ -1157,10 +1157,10 @@ Le cadre juridique du contrat officiel de bail d'habitation au Bénin doit oblig
 ### 2. Retranscription dans le Contrat PDF Officiel (`generateLeasePDF`)
 - **Bandeau Supérieur du Contrat :**  
   `BÉNIN • LOI N° 2022-30 DU 20 DÉCEMBRE 2022 • ARRÊTÉ DU 22 JUIN 2022 • CONFORME OHADA`
-- **Titre du Cadre Juridique (Bloc 6) :**  
-  `CADRE JURIDIQUE : LOI N° 2022-30 DU 20 DÉCEMBRE 2022 & ARRÊTÉ DU 22 JUIN 2022 (BÉNIN)`
-- **Contenu du Bloc Juridique :**  
-  L'Arrêté du 22 juin 2022 et la Loi n° 2022-30 sont formellement invoqués en tête de bloc comme fondement légal du contrat type, suivi des 5 clauses d'ordre public (Destination exclusive, Cautionnement conforme plafonné à 3 mois max avec restitution sous 30 jours, Entretien et charges, Clause résolutoire expresse après 30 jours, Enregistrement fiscal DGI / ANDF et attribution de juridiction).
+- **Page 1 (Conditions Particulières & Fiche d'Engagement) :**  
+  Présentation synthétique des parties (IFU, pièces, contact d'urgence ODJE Joseph), du logement (Allada), des conditions financières (loyer, caution loyer, caution électricité), du rappel solennel du fondement légal républicain, et des signatures électroniques scellées avec horodatage.
+- **Page 2 et suivantes (Reproduction Intégrale des 9 Articles du Contrat Type) :**  
+  Impression in extenso et sans abréviation de chacun des **9 articles réglementaires** (titre d'article officiel et corps juridique complet de l'article), visa du préambule de la Loi 2022-30 & Arrêté du 22 juin 2022, conditions particulières convenues éventuelles, cadre d'émargement et paraphes réciproques contradictoires des parties, pagination dynamique (`Page X sur Y`) et empreinte cryptographique SHA-256 sur toutes les pages.
 
 ### 3. Affichage dans le Parcours de Rédaction (`/leases/new` Étape 4)
 - **Juridiction & Réglementation Nationale Applicable :**  
