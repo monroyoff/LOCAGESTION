@@ -408,6 +408,59 @@ export const INITIAL_LEASES: Lease[] = [
     tenantSignedAt: '15/11/2026',
     invitationCode: 'LOCA-INV-7843',
   },
+  {
+    id: 'BAIL-2026-762',
+    tenant: 'Olouwatoyin Richard ODJE',
+    tenantId: 'usr-tenant-odje',
+    tenantEmail: 'odjetoyin@gmail.com',
+    tenantPhone: '+229 01 62 81 44 17',
+    tenantMatricule: 'LOCA-MAT-BJ-89102',
+    tenantAddress: 'Haie Vive, Cotonou',
+    tenantIdType: 'CIP / CNI',
+    tenantIdNumber: 'Certifiée',
+    emergencyContactName: 'Proche déclaré',
+    property: 'Chambre salon sanitaire avec couloir',
+    unit: 'Chambre salon sanitaire',
+    propertyAddress: 'Haie Vive, Cotonou, Bénin',
+    propertyDistrict: 'Haie Vive',
+    propertyCity: 'Cotonou',
+    propertyLocation: 'Haie Vive, Cotonou, Bénin',
+    propertyUsage: 'habitation',
+    country: 'Bénin',
+    governingLaw: 'Loi n° 2018-12 du 02 juillet 2018 (Bénin)',
+    rent: 25000,
+    deposit: 75000,
+    utilitiesDeposit: 25000,
+    advanceMonths: 3,
+    charges: 0,
+    totalDueAtEntry: 175000,
+    startDate: '2026-11-28',
+    endDate: '2027-11-27',
+    durationMonths: 12,
+    status: 'en_attente_signature',
+    signedByLandlord: true,
+    signedByTenant: false,
+    landlordId: 'usr-bailleur-voglossou',
+    landlordName: 'VOGLOSSOU JOHANE',
+    landlordPhone: '+229 01 95 44 44 30',
+    landlordWhatsapp: '+229 01 95 44 44 30',
+    landlordEmail: 'jobovog@gmail.com',
+    landlordIfu: '0202463564916',
+    landlordAddress: 'Haie Vive, Cotonou, Bénin',
+    landlordPaymentMethods: {
+      wave: '+229 01 95 44 44 30',
+      mtn: '+229 01 95 44 44 30',
+      moov: '+229 01 95 44 44 30',
+      bank: 'BJ061 01001 001234567890 45 (BOA Bénin)',
+    },
+    landlordSignature: {
+      signedBy: 'VOGLOSSOU JOHANE',
+      date: '28/11/2026',
+      signatureDataUrl: '',
+    },
+    transmittedAt: '28/11/2026',
+    invitationCode: 'LOCA-INV-7862',
+  },
 ];
 
 const LEASES_STORAGE_KEY = 'locagestion:leases:v1';
@@ -578,7 +631,7 @@ export const LeaseService = {
             }
           }
 
-          // Mise à jour universelle de l'IFU certifié de VOGLOSSOU JOHANE sur tous ses baux
+          // Mise à jour universelle de l'IFU certifié de VOGLOSSOU JOHANE et caution électricité sur tous ses baux
           parsed.forEach((l: Lease) => {
             if (
               l.landlordId === 'usr-bailleur-voglossou' ||
@@ -586,6 +639,12 @@ export const LeaseService = {
               (l.landlordEmail && l.landlordEmail.toLowerCase().includes('jobovog'))
             ) {
               l.landlordIfu = '0202463564916';
+            }
+            if (l.id === 'BAIL-2026-762' || (l.tenant && l.tenant.toUpperCase().includes('ODJE'))) {
+              l.utilitiesDeposit = l.utilitiesDeposit || 25000;
+              l.landlordIfu = '0202463564916';
+              l.deposit = l.deposit || 75000;
+              l.rent = l.rent || 25000;
             }
           });
 

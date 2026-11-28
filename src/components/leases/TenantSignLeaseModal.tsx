@@ -296,9 +296,9 @@ export function TenantSignLeaseModal({
                 </div>
 
                 {/* Conditions financières en FCFA */}
-                <div className="p-3 bg-white rounded-xl border border-slate-200 grid grid-cols-2 gap-3">
+                <div className="p-3 bg-white rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <span className="text-[11px] text-slate-500 block">Loyer mensuel charges comprises :</span>
+                    <span className="text-[11px] text-slate-500 block">Loyer mensuel :</span>
                     <span className="text-sm font-black text-slate-900">
                       {formatFCFA(lease.rent)}
                     </span>
@@ -309,6 +309,14 @@ export function TenantSignLeaseModal({
                       {formatFCFA(lease.deposit || lease.rent * 2)}
                     </span>
                   </div>
+                  {Boolean(lease.utilitiesDeposit && lease.utilitiesDeposit > 0) && (
+                    <div className="col-span-2 sm:col-span-1">
+                      <span className="text-[11px] text-amber-700 font-bold block">Caution Électricité / Eau :</span>
+                      <span className="text-sm font-black text-amber-600">
+                        {formatFCFA(lease.utilitiesDeposit)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Signature déjà apposée par le bailleur */}

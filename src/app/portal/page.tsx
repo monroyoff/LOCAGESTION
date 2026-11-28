@@ -3199,6 +3199,11 @@ function TenantPortalContent() {
                           <span className="text-[11px] text-slate-600 block">
                             Caution : {formatFCFA(pendingLease.deposit || pendingLease.rent * 2)}
                           </span>
+                          {Boolean(pendingLease.utilitiesDeposit && pendingLease.utilitiesDeposit > 0) && (
+                            <span className="text-[10px] text-amber-700 font-bold block">
+                              Caution Élec : {formatFCFA(pendingLease.utilitiesDeposit)}
+                            </span>
+                          )}
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-white/90 border border-amber-200">
@@ -3274,6 +3279,7 @@ function TenantPortalContent() {
                             unit: tenant.unit,
                             rent: tenant.monthlyRent,
                             deposit: tenant.deposit,
+                            utilitiesDeposit: currentLease?.utilitiesDeposit || 25000,
                             startDate: currentLease?.startDate || tenant.leaseStartDate,
                           });
                           showToast(`Contrat de bail officiel téléchargé en PDF !`);
@@ -4687,6 +4693,12 @@ function TenantPortalContent() {
                               <span className="text-slate-500">Dépôt de garantie :</span>
                               <strong className="text-slate-900 font-bold">{formatFCFA(l.deposit)}</strong>
                             </div>
+                            {Boolean(l.utilitiesDeposit && l.utilitiesDeposit > 0) && (
+                              <div className="flex items-center justify-between text-amber-800">
+                                <span>Caution Électricité / Eau :</span>
+                                <strong className="font-bold">{formatFCFA(l.utilitiesDeposit)}</strong>
+                              </div>
+                            )}
                           </div>
 
                           <div className="p-4 rounded-2xl bg-rose-50/50 border border-rose-200/70 space-y-2 text-xs">
@@ -4717,6 +4729,7 @@ function TenantPortalContent() {
                                     unit: l.unit,
                                     rent: l.rent,
                                     deposit: l.deposit,
+                                    utilitiesDeposit: l.utilitiesDeposit,
                                     startDate: l.startDate,
                                   });
                                   showToast(`Contrat archivé ${l.id} téléchargé en PDF.`);

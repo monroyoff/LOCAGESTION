@@ -106,6 +106,7 @@ interface TenantDetail {
     monthlyRent: number;
     charges: number;
     deposit: number; // Caution en FCFA
+    utilitiesDeposit?: number;
     advanceMonths: number;
     paymentDay: number;
   };
@@ -114,6 +115,7 @@ interface TenantDetail {
     startDate: string;
     durationMonths: number;
     status: 'actif' | 'en_renouvellement' | 'resilie';
+    utilitiesDeposit?: number;
   };
   scoring: {
     score: number; // 0 à 100
@@ -531,6 +533,7 @@ export default function TenantsPage() {
           monthlyRent: l.rent || 0,
           charges: l.charges || 0,
           deposit: l.deposit || 0,
+          utilitiesDeposit: l.utilitiesDeposit || 0,
           advanceMonths: resolvedAdvanceMonths,
           paymentDay: 5,
         },
@@ -539,6 +542,7 @@ export default function TenantsPage() {
           startDate: l.startDate || '01/01/2026',
           durationMonths: l.durationMonths || 12,
           status: l.status === 'resilie' ? 'resilie' : 'actif',
+          utilitiesDeposit: l.utilitiesDeposit || 0,
         },
         scoring: {
           score: computedScore.currentScore,
@@ -1421,6 +1425,7 @@ export default function TenantsPage() {
                                       propertyCity: selectedTenant.property.city,
                                       rent: selectedTenant.financials.monthlyRent,
                                       deposit: selectedTenant.financials.deposit,
+                                      utilitiesDeposit: selectedTenant.lease.utilitiesDeposit,
                                       startDate: selectedTenant.lease.startDate,
                                     });
                                     showToast(`Contrat de bail ${selectedTenant.lease.id} téléchargé en PDF officiel !`);

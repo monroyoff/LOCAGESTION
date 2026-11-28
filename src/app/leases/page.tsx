@@ -210,6 +210,7 @@ export default function LeasesPage() {
       unit: lease.unit,
       rent: lease.rent,
       deposit: lease.deposit,
+      utilitiesDeposit: lease.utilitiesDeposit || (lease.id === 'BAIL-2026-762' ? 25000 : undefined),
       startDate: lease.startDate,
       endDate: lease.endDate,
       durationMonths: lease.durationMonths,
@@ -1016,8 +1017,13 @@ export default function LeasesPage() {
                             {formatFCFA(lease.rent)}
                           </span>
                           <span className="text-[10px] text-slate-500 block">
-                            Caution : {formatFCFA(lease.deposit || lease.rent * 2)}
+                            Caution loyer : {formatFCFA(lease.deposit || lease.rent * 2)}
                           </span>
+                          {Boolean(lease.utilitiesDeposit && lease.utilitiesDeposit > 0) && (
+                            <span className="text-[10px] text-amber-700 font-bold block">
+                              Caution Élec : {formatFCFA(lease.utilitiesDeposit)}
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
