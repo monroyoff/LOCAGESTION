@@ -467,31 +467,37 @@ export function Header({
 
             {/* Popover des Notifications Universel */}
             {isNotifOpen && (
-              <div className="absolute top-full right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-amber-400" />
-                    <span className="text-xs font-black tracking-tight">
-                      {isTenant ? 'Notifications Locataire' : isDemarcheur ? 'Notifications Démarcheur' : isAdmin ? 'Notifications Administration' : 'Notifications Bailleur'}
-                    </span>
-                    {unreadCount > 0 && (
-                      <span className="text-[10px] font-black px-2 py-0.2 rounded-full bg-amber-500 text-white">
-                        {unreadCount} nouv.
+              <>
+                {/* Backdrop sur mobile pour fermer au clic en dehors */}
+                <div
+                  className="fixed inset-0 z-40 bg-black/25 backdrop-blur-2xs sm:hidden"
+                  onClick={() => setIsNotifOpen(false)}
+                />
+                <div className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 sm:max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-amber-400" />
+                      <span className="text-xs font-black tracking-tight">
+                        {isTenant ? 'Notifications Locataire' : isDemarcheur ? 'Notifications Démarcheur' : isAdmin ? 'Notifications Administration' : 'Notifications Bailleur'}
                       </span>
+                      {unreadCount > 0 && (
+                        <span className="text-[10px] font-black px-2 py-0.2 rounded-full bg-amber-500 text-white">
+                          {unreadCount} nouv.
+                        </span>
+                      )}
+                    </div>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-[11px] text-slate-300 hover:text-white font-bold transition-colors cursor-pointer"
+                      >
+                        Tout marquer lu
+                      </button>
                     )}
                   </div>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleMarkAllRead}
-                      className="text-[11px] text-slate-300 hover:text-white font-bold transition-colors cursor-pointer"
-                    >
-                      Tout marquer lu
-                    </button>
-                  )}
-                </div>
 
-                <div className="max-h-[30rem] overflow-y-auto divide-y divide-slate-100 p-1">
+                  <div className="max-h-[min(30rem,calc(100vh-8rem))] overflow-y-auto divide-y divide-slate-100 p-1">
                   {isLandlordView ? (
                     sortedNotifications.length === 0 ? (
                       <div className="p-6 text-center text-slate-400 text-xs">
@@ -700,7 +706,8 @@ export function Header({
                   )}
                 </div>
               </div>
-            )}
+            </>
+          )}
           </div>
 
           {/* ============================================================== */}
