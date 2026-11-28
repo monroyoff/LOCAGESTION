@@ -725,7 +725,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={() => setIsUpgradeModalOpen(true)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer active:scale-95 shrink-0 shadow-xs ${
+                  className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs ${
                     userSub.isExpired
                       ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 shadow-sm animate-pulse'
                       : userSub.daysRemaining === 0
@@ -738,7 +738,7 @@ export function Header({
                   }`}
                   title="Formule Entreprise & Pro active (5 000 FCFA / 30 jours). Cliquez pour gérer ou renouveler."
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-600 shrink-0" />
                   <span className="hidden sm:inline">
                     {userSub.isExpired
                       ? '🔴 Pro Expiré (Réactiver)'
@@ -750,21 +750,21 @@ export function Header({
                       ? '⏳ Pro : 2j restants (J-2)'
                       : `👑 Formule Pro (${userSub.daysRemaining}j)`}
                   </span>
-                  <span className="sm:hidden font-black">
-                    {userSub.isExpired ? '🔴 Pro Expiré' : `👑 Pro (${userSub.daysRemaining ?? 30}j)`}
+                  <span className="sm:hidden font-extrabold text-[10.5px]">
+                    {userSub.isExpired ? '🔴 Pro' : `👑 Pro (${userSub.daysRemaining ?? 30}j)`}
                   </span>
                 </button>
               ) : userSub?.plan === 'serenite' ? (
                 <button
                   type="button"
                   onClick={() => setIsUpgradeModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl text-xs font-bold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition-all cursor-pointer active:scale-95 shrink-0 shadow-xs"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs"
                   title="Formule Sérénité active : Baux illimités (2% / loyer perçu). Cliquez pour surclasser en Formule Pro."
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600 fill-emerald-500 shrink-0" />
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600 fill-emerald-500 shrink-0" />
                   <span className="hidden sm:inline">⚡ Sérénité (Illimité)</span>
-                  <span className="sm:hidden font-black">⚡ Sérénité</span>
-                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-extrabold underline ml-0.5">
+                  <span className="sm:hidden font-extrabold text-[10.5px]">⚡ Sérénité</span>
+                  <span className="text-[9.5px] sm:text-[10px] text-emerald-700 dark:text-emerald-400 font-extrabold underline ml-0.5">
                     Surclasser
                   </span>
                 </button>
@@ -772,13 +772,13 @@ export function Header({
                 <button
                   type="button"
                   onClick={() => setIsUpgradeModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl text-xs font-bold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 transition-all cursor-pointer active:scale-95 shrink-0 shadow-xs"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs"
                   title="Formule Découverte active : 2 baux inclus. Cliquez pour activer Sérénité ou Pro (illimité)."
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-600 fill-amber-500 shrink-0" />
+                  <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-600 fill-amber-500 shrink-0" />
                   <span className="hidden sm:inline">🌱 Formule Découverte</span>
-                  <span className="sm:hidden font-black">🌱 Découverte</span>
-                  <span className="text-[10px] text-amber-700 dark:text-amber-400 font-extrabold underline ml-0.5">
+                  <span className="sm:hidden font-extrabold text-[10.5px]">🌱 Découverte</span>
+                  <span className="text-[9.5px] sm:text-[10px] text-amber-700 dark:text-amber-400 font-extrabold underline ml-0.5">
                     Surclasser
                   </span>
                 </button>
