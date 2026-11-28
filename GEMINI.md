@@ -400,6 +400,11 @@ Le design de LOCAGESTION s'inspire des standards haut de gamme des meilleures Pr
   - Pas d'éléments qui se chevauchent : utilisation stricte de `whitespace-nowrap shrink-0` sur les badges d'état.
   - Le coin supérieur gauche de la barre de navigation est réservé exclusivement au bouton Hamburger `[ ☰ ]` sur mobile pour éviter toute collision avec d'anciens boutons de retour.
   - Formulaires aérés avec inputs de grande taille facilitant la saisie tactile sur smartphone.
+- **Suppression Définitive du Mode Nuit sur la Landing Page (Pureté & Mode Jour Exclusif) :**
+  - La Landing Page (`/` et `/accueil`) est **strictement et perpétuellement affichée en Mode Clair (Light Theme)**.
+  - Le commutateur de bascule jour/nuit (`toggleTheme`) a été définitivement retiré du Header de la Landing Page.
+  - Les variables de thème CSS de la landing page (`src/styles/landing.css`) définissent le Mode Clair dès `:root, .light` (`--color-background: #f8fafc`, `--color-surface: #ffffff`, verre dépoli translucide sur fond blanc).
+  - Lors du chargement de la Landing Page (`LandingPage.tsx`), le système force immédiatement `root.classList.remove('dark')` et `root.classList.add('light')` pour garantir un rendu lumineux, une haute lisibilité et un contraste optimal pour tous les visiteurs.
 
 ---
 

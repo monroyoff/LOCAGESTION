@@ -1,7 +1,6 @@
 'use client';
 
-import React from 'react';
-import { ThemeProvider, useTheme } from '@/lib/context/theme-context';
+import React, { useEffect } from 'react';
 import { LandingHeader } from './LandingHeader';
 import { LandingHero } from './LandingHero';
 import { LandingSearchSection } from './LandingSearchSection';
@@ -15,16 +14,19 @@ import { LandingCTA } from './LandingCTA';
 import { LandingFooter } from './LandingFooter';
 import { LandingScrollToTop } from './LandingScrollToTop';
 
-function LandingPageContent() {
-  const { isDark } = useTheme();
+export function LandingPage() {
+  // Suppression définitive du mode nuit sur la landing page : force le mode clair
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('dark');
+    root.classList.add('light');
+  }, []);
 
   return (
     <div
-      className={`${
-        isDark ? 'dark' : 'light'
-      } bg-background font-body-md text-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary min-h-screen flex flex-col w-full overflow-x-hidden transition-colors duration-300`}
+      className="light bg-background font-body-md text-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary min-h-screen flex flex-col w-full overflow-x-hidden transition-colors duration-300"
     >
-      {/* 1. Header avec menu déroulant à gauche sur mobile & bascule jour/nuit */}
+      {/* 1. Header avec menu déroulant & navigation */}
       <LandingHeader activePath="accueil" />
 
       {/* 2. Conteneur principal avec ancrage Accueil pour le retour en haut */}
@@ -65,13 +67,5 @@ function LandingPageContent() {
       {/* 4. Bouton flottant flèche pour remonter rapidement en haut de page */}
       <LandingScrollToTop />
     </div>
-  );
-}
-
-export function LandingPage() {
-  return (
-    <ThemeProvider>
-      <LandingPageContent />
-    </ThemeProvider>
   );
 }

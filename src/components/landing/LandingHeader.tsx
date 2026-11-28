@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSpace } from '@/lib/context/space-context';
-import { useTheme } from '@/lib/context/theme-context';
 import { GooglePlayBadge, GooglePlayIcon, PLAYSTORE_URL } from './GooglePlayBadge';
 
 interface LandingHeaderProps {
@@ -14,7 +13,6 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user, isTenant, isDemarcheur } = useSpace();
-  const { isDark, toggleTheme } = useTheme();
 
   // Détermination dynamique de la destination de l'Espace Compte selon l'état de connexion
   let accountUrl = '/auth/login';
@@ -214,22 +212,10 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
           })}
         </nav>
 
-        {/* Action Controls, Theme Toggle, Google Play Badge & Account Button */}
+        {/* Action Controls, Google Play Badge & Account Button */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Badge Sur Google Play APP */}
           <GooglePlayBadge variant="pill" className="hidden sm:inline-flex" />
-
-          {/* Day / Night Theme Toggle Button */}
-          <button
-            onClick={toggleTheme}
-            className="p-1.5 sm:p-2 rounded-full bg-surface-container-high/90 hover:bg-surface-variant text-on-surface border border-surface-container-highest/50 transition-all active:scale-90 shadow-sm flex items-center justify-center shrink-0"
-            title={isDark ? 'Passer en mode jour (Clair)' : 'Passer en mode nuit (Sombre)'}
-            aria-label="Basculer le mode jour/nuit"
-          >
-            <span className="material-symbols-outlined text-[17px] sm:text-[20px] text-secondary transition-transform duration-300">
-              {isDark ? 'light_mode' : 'dark_mode'}
-            </span>
-          </button>
 
           {/* Quick Verify Quittance Button (Desktop/Tablet) */}
           <a
@@ -274,9 +260,9 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
                   <span className="material-symbols-outlined text-[18px]">widgets</span>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">Navigation Plateforme</div>
-                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider">
-                    {isDark ? '🌙 Mode Nuit Actif' : '☀️ Mode Jour Actif'}
+                  <div className="text-xs font-bold text-slate-900 tracking-tight">Navigation Plateforme</div>
+                  <div className="text-[10px] text-emerald-600 font-semibold uppercase tracking-wider">
+                    Plateforme Certifiée UEMOA &amp; CEMAC
                   </div>
                 </div>
               </div>
