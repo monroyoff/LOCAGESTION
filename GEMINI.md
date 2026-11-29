@@ -45,6 +45,7 @@
 37. [Règle d'Or de Signalétique Universelle des Notifications & Badges Dynamiques sur la Cloche et le Menu Principal (Web, Mobile & App)](#37-règle-dor-de-signalétique-universelle-des-notifications--badges-dynamiques-sur-la-cloche-et-le-menu-principal-web-mobile--app)
 38. [Règle d'Or du Modèle Architectural Universel & Structure Standardisée des Contrats de Bail (Inspiré de BAIL-2026-762)](#38-règle-dor-du-modèle-architectural-universel--structure-standardisée-des-contrats-de-bail-inspiré-de-bail-2026-762)
 39. [Règle d'Or d'Unicité Absolue des Fiches Locataires, Déduplication Stricte & Gestion Multi-Baux dans le Répertoire Bailleurs](#39-règle-dor-dunicité-absolue-des-fiches-locataires-déduplication-stricte--gestion-multi-baux-dans-le-répertoire-bailleurs)
+40. [Règle d'Or du Capital Confiance Initial (100/100), Échéance Loyer J+1 le 5 & Barème des Paliers de Solvabilité](#40-règle-dor-du-capital-confiance-initial-100100-échéance-loyer-j1-le-5--barème-des-paliers-de-solvabilité)
 
 ---
 
@@ -1460,6 +1461,67 @@ Lorsqu'un locataire a souscrit plusieurs baux avec le bailleur (`leasesCount > 1
    - **En-tête de la page principale :** À côté du titre `Répertoire des Locataires & Dossiers`, le badge numérique arbore la valeur exacte `({filteredTenants.length})` (ex. `(2)`).
    - **En-tête de la colonne de gauche :** Immédiatement au-dessus du champ de recherche et des filtres, une barre dédiée arbore la mention `Locataires sous contrat ({filteredTenants.length})`.
 3. **Zéro Fausse Volumétrie :** Le compteur reflète rigoureusement le nombre de personnes physiques/morales uniques filtrées, éliminant tout comptage artificiel basé sur le nombre brut de contrats.
+
+---
+
+## 40. Règle d'Or du Capital Confiance Initial (100/100), Échéance Loyer J+1 le 5 & Barème des Paliers de Solvabilité
+
+> **Principe de Présomption d'Excellence & Intégrité Calendrière :**  
+> Tout preneur / locataire créant un compte sur la plateforme LOCAGESTION hérite **obligatoirement et sans exception d'un score initial de 100/100** au titre de son **Capital Confiance Initial Certifié (Palier Vert • Solvabilité Maximale)**.  
+> Par la suite, son score évolue de façon déterministe et transparente en stricte conformité avec le **Barème Officiel des Paliers de Solvabilité**, sous le respect de la règle d'échéance légale et contractuelle : **« Le LOYER du mois J est payable au plus tard la date 5 du mois J+1 »**.
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        BARÈME OFFICIEL DES PALIERS DE SOLVABILITÉ                     │
+├───────────────────┬───────────────────┬────────────────────────┬───────────────────────┤
+│  🟢 VERT (85-100) │  🔵 BLEU (70-84)  │   🟠 ORANGE (50-69)    │    🔴 ROUGE (0-49)    │
+│Solvabilité Maximal│  Locataire Fiable │   Vigilance Requise    │ Risque Élevé d'Impayé │
+├───────────────────┼───────────────────┼────────────────────────┼───────────────────────┤
+│Nouveau compte ou  │Retards très légers│Retards répétés         │Retard > 15 jours      │
+│règlements à l'heure(< 5 j.) résolus   │(6 à 15 j.) ou relance  │après le 5 de J+1,     │
+│Dossier prioritaire│rapidement. Profil │active. Garant ou       │mise en demeure active │
+│sans caution suppl.│validé à 95%.      │justificatifs demandés. │ou impayé persistant.  │
+│Pénalité : 0 pt    │Pénalité : -16 pts │Pénalité : -35 pts      │Pénalité : -55 pts     │
+└───────────────────┴───────────────────┴────────────────────────┴───────────────────────┘
+```
+
+### 1. Capital Confiance Initial de 100/100 à la Création de Compte
+1. **Attribution Systématique & Inconditionnelle :** Tout nouveau compte locataire (qu'il soit invité par un bailleur ou inscrit spontanément) reçoit dès son initialisation :
+   - Un score de départ de **100/100**.
+   - Le statut officiel **Palier Vert (85 à 100) — Solvabilité Maximale**.
+   - Le facteur d'entrée certifié :  
+     `Score d’entrée officiel : Capital confiance initial de 100 points certifié par LOCAGESTION (Initial)`.
+2. **Prohibition Stricte des Pénalités Prématurées :** Aucun algorithme ne peut minorer le score d'un locataire avant qu'un manquement formel et effectif sur une échéance échue n'ait été constaté.
+
+### 2. Règle Fondamentale d'Échéance du Loyer : « Loyer du mois J payable au plus tard le 5 de J+1 »
+1. **Terme de Jouissance & Période Couverte :** Le loyer d'un mois $J$ (ex. Novembre 2026) couvre la jouissance des lieux durant le mois $J$.
+2. **Échéance Maximale de Règlement :** Par la loi et les dispositions contractuelles UEMOA/CEMAC, ce loyer du mois $J$ est payable **au plus tard le 5 du mois suivant $J+1$ à 23h59:59** (ex. le 5 Décembre 2026 pour le loyer de Novembre 2026).
+3. **Absence de Retard en Cours de Mois $J$ :** Pendant tout le mois calendaire $J$ (du 1er au dernier jour du mois), le loyer du mois $J$ n'est **JAMAIS en retard**. Il ne peut faire l'objet d'aucune pénalité ni dégradation de score.
+4. **Calcul Exclusif sur les Mois Révolus Antérieurs :**
+   - Seuls les mois passés $M$ ($M \le J-1$) dont la date limite d'exigibilité (le 5 du mois $M+1$) est formellement dépassée peuvent faire l'objet d'un décompte de jours de retard.
+   - **Condition d'Occupation Contractuelle :** Un mois $M$ ne peut être vérifié que si le locataire avait un bail actif au cours de ce mois $M$ (date de début de bail $\le$ mois $M$).
+   - **Exemple concret :** Pour un bail signé le 28 Novembre 2026 (ex. `BAIL-2026-762` d'Olouwatoyin Richard ODJE), le locataire n'avait aucun bail en Octobre 2026. Son premier mois de location est Novembre 2026, payable au plus tard le 5 Décembre 2026. Au 29 Novembre 2026, son retard est rigoureusement de 0 jour et son score est de **100/100**.
+
+### 3. Application Déterministe du Barème Officiel des Paliers
+En cas de retard constaté après le 5 du mois $J+1$ :
+1. **Vert (85 à 100) — Solvabilité Maximale :**
+   - Retards : 0 jour après le 5 de $J+1$.
+   - Bonus de Régularité : **+2 points** par quittance réglée et validée (plafonné à 100 points au total) avec mention :  
+     `X quittance(s) réglée(s) et validée(s) : Paiements validés consolidant votre antériorité locative positive (+X pts)`.
+2. **Bleu (70 à 84) — Locataire Fiable :**
+   - Retards très légers : **1 à 5 jours** après le 5 du mois $J+1$ (du 6 au 10 du mois $J+1$).
+   - Pénalité : **-16 points** (score ramené à 84/100 en l'absence de bonus).
+3. **Orange (50 à 69) — Vigilance Requise :**
+   - Retards répétés : **6 à 15 jours** après le 5 du mois $J+1$ (du 11 au 20 du mois $J+1$).
+   - Pénalité : **-35 points** (score ramené à 65/100).
+4. **Rouge (0 à 49) — Risque Élevé d'Impayé :**
+   - Retard critique : **plus de 15 jours** après le 5 du mois $J+1$ (après le 20 du mois $J+1$).
+   - Ou existence d'une **Mise en demeure formelle** enregistrée pour impayés (`Notice` active).
+   - Pénalité : **-55 points** (score abaissé en zone critique $\le 45/100$).
+
+### 4. Restitution & Mise à Jour Universelle des Comptes Locataires
+1. **Recalcul Automatique Instantané :** L'ensemble des fiches locataires de la plateforme (`/tenants`, `/portal`, `/admin`) calculent leur score en temps réel via `TenantScoringService.calculateScore`.
+2. **Restauration des Comptes Indûment Pénalisés :** Tous les comptes de locataires ayant été erronément affichés à 65/100 (tels qu'Olouwatoyin Richard ODJE ou Théodora DJIGLA) retrouvent instantanément leur note légitime de **100/100 avec badge Vert Vif**, sans résidu de fausse pénalité.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*
