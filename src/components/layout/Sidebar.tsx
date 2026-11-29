@@ -687,9 +687,6 @@ export function Sidebar({
   // ============================================================================
   // NAVIGATION BAILLEUR (Gestion du patrimoine, encaissements, locataires, baux)
   // ============================================================================
-  const isLeasesHistoryActive =
-    pathname.startsWith('/leases') && (currentLeaseTab === 'historique' || currentLeaseTab === 'history');
-
   const landlordItems: NavItem[] = [
     {
       name: 'Tableau de bord',
@@ -707,18 +704,10 @@ export function Sidebar({
       name: 'Baux & Contrats',
       href: '/leases',
       icon: FileText,
-      active: pathname.startsWith('/leases') && !isLeasesHistoryActive,
+      active: pathname.startsWith('/leases'),
       badgeCount: pendingLeasesCount > 0 ? pendingLeasesCount : undefined,
       badgeColor: 'bg-blue-600',
       sectionKey: 'leases',
-    },
-    {
-      name: 'Historique de bail',
-      href: '/leases?tab=historique',
-      icon: History,
-      active: isLeasesHistoryActive,
-      badge: resiliatedLeasesCount > 0 ? `${resiliatedLeasesCount}` : undefined,
-      badgeColor: 'bg-slate-700',
     },
     {
       name: 'Locataires',

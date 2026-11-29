@@ -840,7 +840,7 @@ Avant de conclure toute tâche impliquant la synchronisation, le réseau, les ap
 ### 2. Points d'Entrée Ergonomiques & Clairs
 - **Bouton Direct Header :** Un bouton distinctif **« 📜 Historique de bail »** (avec badge numérique dynamique indiquant le nombre de baux archivés) est présent en haut de page dans `/leases`.
 - **Onglet dédié dans la barre de filtre :** L'onglet *📜 Historique de bail* est accessible aux côtés des filtres *Baux en cours*, *En attente de signature* et *Baux contresignés & actifs*.
-- **Menu Principal (Sidebar) :** Un lien de navigation dédié **« Historique de bail »** (`/leases?tab=historique`) est intégré directement dans la section Bailleur avec icône d'historique et badge numérique synchronisé en temps réel.
+- **Épuration du Menu Principal (Sidebar) :** Afin de préserver un menu principal épuré et centré sur les modules majeurs (*Tableau de bord, Biens & Lots, Baux & Contrats, Locataires, Paiements & Reçus, Annonces & Visites, Messages*), l'accès à l'Historique de bail est exclusivement intégré dans la page `/leases` et **strictement exclu du menu principal latéral**.
 
 ### 3. Cycle de Vie, Déplacement Instantané & Réactivation en 1 Clic
 - **Déplacement automatique à la résiliation :**
