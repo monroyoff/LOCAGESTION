@@ -43,6 +43,7 @@
 35. [Règle d'Or d'Exclusivité des Règlements Mobile Money & Suppression Stricte du Virement Bancaire dans les Contrats de Bail](#35-règle-dor-dexclusivité-des-règlements-mobile-money--suppression-stricte-du-virement-bancaire-dans-les-contrats-de-bail)
 36. [Règle d'Or de Scellement Immuable des États des Lieux lors de la Signature Bilatérale du Bail](#36-règle-dor-de-scellement-immuable-des-états-des-lieux-lors-de-la-signature-bilatérale-du-bail)
 37. [Règle d'Or de Signalétique Universelle des Notifications & Badges Dynamiques sur la Cloche et le Menu Principal (Web, Mobile & App)](#37-règle-dor-de-signalétique-universelle-des-notifications--badges-dynamiques-sur-la-cloche-et-le-menu-principal-web-mobile--app)
+38. [Règle d'Or du Modèle Architectural Universel & Structure Standardisée des Contrats de Bail (Inspiré de BAIL-2026-762)](#38-règle-dor-du-modèle-architectural-universel--structure-standardisée-des-contrats-de-bail-inspiré-de-bail-2026-762)
 
 ---
 
@@ -1284,6 +1285,142 @@ Chaque type d'événement, notification ou message reçu alimente de façon dét
 ### 4. Effacement Dynamique & Clôture Définitive
 - Dès que l'utilisateur clique sur la notification, consulte la page concernée ou marque l'élément comme vu, le compteur de la cloche et le badge de la rubrique correspondante sont immédiatement décrémentés.
 - Dès que le compteur atteint zéro, le badge disparaît fluidement pour laisser place à une interface claire et épurée.
+
+---
+
+## 38. Règle d'Or du Modèle Architectural Universel & Structure Standardisée des Contrats de Bail (Inspiré de BAIL-2026-762)
+
+> **RÈGLE FONDAMENTALE D'ARCHITECTURE, DE STRUCTURE ET D'AFFICHAGE STANDARDISÉ DES CONTRATS DE BAIL**  
+> **Le contrat de bail officiel `BAIL-2026-762` (conclu entre le Bailleur VOGLOSSOU Johane et le Preneur Olouwatoyin Richard ODJE) constitue la matrice architecturale et la référence graphique suprême de LOCAGESTION. Aucun futur contrat de bail ne peut être généré, affiché, prévisualisé ou téléchargé sans respecter rigoureusement l'intégralité de cette structure ordonnée en deux volets indissociables : la Page 1 (Recto synthétique officiel et stipulations particulières scellées) et les Pages 2+ (Reproduction intégrale in extenso des 9 articles types d'ordre public avec émargement, paraphes et sceau juridique).**  
+> **Si les données contractuelles (noms, identifiants, montants, adresses, contacts d'urgence) et les lois applicables varient dynamiquement selon le pays de situation du bien (Bénin, Côte d'Ivoire, Sénégal, Togo, Cameroun, etc.), l'ossature, l'ordonnancement des blocs, les mentions de certification et le niveau de détail restent 100 % intangibles et obligatoires.**
+
+---
+
+### 1. Architecture Complète de la Page 1 (Recto Contractuel Officiel & Stipulations Scellées)
+La première page du contrat de bail A4 vectoriel doit obligatoirement comporter les **7 blocs ordonnés** suivants, sans aucune omission ni inversion :
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. EN-TÊTE INSTITUTIONNEL : PAYS • RÉFÉRENCE LÉGALE D'ORDRE PUBLIC • OHADA   │
+│    TITRE CENTRAL : CONTRAT OFFICIEL DE BAIL D'HABITATION CONFORME            │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ 2. BANDEAU RÉFÉRENCE DU BAIL, DATE DE PRISE D'EFFET, STATUT ET DURÉE         │
+├──────────────────────────────────────┬───────────────────────────────────────┤
+│ 3. LE BAILLEUR (PROPRIÉTAIRE)        │ 3. LE PRENEUR (LOCATAIRE)             │
+│    • Nom & Prénom officiel           │    • Nom & Prénom officiel            │
+│    • Téléphone & Email               │    • Téléphone & Email                │
+│    • IFU certifié DGI/ANDF           │    • Pièce d'identité CNI/CIP         │
+│    • Adresse physique réelle         │    • IFU preneur ou Adresse           │
+│    • Qualité Bailleur SHA-256        │    • Contact d'urgence complet        │
+│    • Juridiction territoriale        │    • Destination des lieux loués      │
+├──────────────────────────────────────┴───────────────────────────────────────┤
+│ 4. OBJET DU BAIL & LOGEMENT LOUÉ                                             │
+│    • Bien / Résidence • Lot d'habitation • Localisation réelle et fidèle     │
+│    • Référence annonce liée (le cas échéant) • Équipements inclus            │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ 5. CONDITIONS FINANCIÈRES STRICTES (FCFA / DEVISE LOCALE)                    │
+│    • Loyer mensuel principal • Dépôt de garantie (Caution loyer plafonné)    │
+│    • Caution Électricité / Compteurs (séparée) • Exigibilité stricte le 05   │
+│    • Canaux exclusifs Mobile Money (Wave, MTN, Moov) — Zéro virement         │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ 6. CADRE JURIDIQUE & CLAUSES RÉGLEMENTAIRES D'ORDRE PUBLIC PAR PAYS          │
+│    • Préambule légal national • 5 clauses clés ordonnées numérotées          │
+│    • Mention d'intégration contractuelle des articles des pages suivantes    │
+├──────────────────────────────────────┬───────────────────────────────────────┤
+│ 7. ATTESTATION CONTRESIGNATURE       │ 7. ATTESTATION CONTRESIGNATURE        │
+│    ÉLECTRONIQUE DU BAILLEUR          │    ÉLECTRONIQUE DU PRENEUR            │
+│    • Nom, Horodatage & SHA-256       │    • Nom, Horodatage & SHA-256        │
+└──────────────────────────────────────┴───────────────────────────────────────┘
+```
+
+#### Détail des Exigences par Bloc de la Page 1 :
+1. **En-tête Institutionnel :**
+   - Fond sombre (`slate-900`) sur toute la largeur utile (178 mm sur A4).
+   - Ligne 1 : Nom du pays en majuscules • Référence légale d'ordre public en vigueur • `CONFORME OHADA` (ex. : `BÉNIN • LOI N° 2022-30 DU 20 DÉCEMBRE 2022 • ARRÊTÉ DU 22 JUIN 2022 • CONFORME OHADA`).
+   - Ligne 2 : Titre solennel en gras blanc : `CONTRAT OFFICIEL DE BAIL D'HABITATION CONFORME`.
+2. **Bandeau Références, Statut & Horodatage :**
+   - Cadre épuré fond `slate-50`, bordure `slate-200`.
+   - Colonne gauche : `RÉFÉRENCE DU BAIL : BAIL-2026-XXX` et `PRISE D'EFFET : JJ/MM/AAAA`.
+   - Colonne droite : `STATUT : CONTRAT SCELLÉ & ACTIF` (ou `EN ATTENTE DE SIGNATURE`) et `DURÉE : XX MOIS RENOUVELABLE`.
+3. **Cadre Bilatéral des Parties Contractantes (Double Boîte Égale) :**
+   - **Boîte Bailleur :** Titre gris `1. LE BAILLEUR (PROPRIÉTAIRE)`. Intègre impérativement le Nom complet, le téléphone direct, l'email, le Numéro IFU certifié (`Numéro IFU : XXXXXXXXXXXXX (DGI / ANDF certifié)`), l'adresse physique vérifiée, la qualité juridique (`Bailleur Propriétaire certifié SHA-256`) et la juridiction.
+   - **Boîte Preneur :** Titre gris `2. LE PRENEUR (LOCATAIRE)`. Intègre impérativement le Nom complet, le téléphone direct, l'email, la nature et le numéro de pièce (`Pièce : CIP / CNI N° XXXXXXXXX`), l'adresse ou IFU preneur, la **personne à contacter en cas d'urgence avec son nom, son numéro de téléphone et son lien de parenté** (`Urgence : Nom Prénom (Tél: +229 XX XX XX XX • Relation)`), et la destination d'habitation exclusive.
+4. **Objet du Bail & Logement Loué :**
+   - Désignation claire du bien et du lot loué.
+   - **Localisation géographique réelle et fidèle :** Mention obligatoire du quartier, de la ville et du pays réel (ex. `Allada, Quartier Donou/Wakpleta, Bénin`). Prohibition absolue d'injecter une ville fictive.
+   - **Référence d'annonce :** Si le bail est issu d'une publication, mention de la référence unique (ex. `A-BJ-17635`) et du retrait automatique de la diffusion en ligne.
+   - Équipements inclus (compteurs individuels, sanitaires, eau).
+5. **Conditions Financières Strictes (Cadre Rose Mis en Avant) :**
+   - Fond teinté rose pâle (`rose-50`), bordure rose (`rose-200`), titre rouge bordeaux `CONDITIONS FINANCIÈRES STRICTES (FCFA)`.
+   - Loyer mensuel principal en gras.
+   - Dépôt de garantie (Caution) plafonné selon la loi du pays (ex. max 3 mois au Bénin, 2 mois en Côte d'Ivoire).
+   - **Caution Électricité / Compteurs individualisée :** Distincte de la caution de loyer (ex. `25 000 FCFA`).
+   - Exigibilité obligatoire : `Payable au plus tard le 05 de chaque mois civil`.
+   - Canaux de paiement exclusifs : `Mobile Money (Wave, MTN, Moov)` — Suppression stricte de tout virement bancaire.
+6. **Cadre Juridique & Clauses Réglementaires d'Ordre Public du Pays :**
+   - Intitulé mentionnant la loi nationale applicable.
+   - Préambule légal du pays (ex. pour le Bénin : Arrêté du 22 juin 2022 et Loi n° 2022-30 du 20 décembre 2022).
+   - Les 5 clauses majeures résumées : Destination exclusive, cautionnement conforme & restitution sous 30 jours, réparations et charges, clause résolutoire automatique après 30 jours d'impayé, enregistrement fiscal et tribunal territorialement compétent.
+   - Clause d'intégration solennelle : `* INTÉGRALITÉ CONTRACTUELLE : L'ensemble des articles et clauses types d'ordre public reproduits in extenso en page(s) suivante(s) font corps avec le présent contrat.`
+7. **Attestation de Contresignature Électronique Horodatée :**
+   - Signature du Bailleur avec date et mention `Signé numériquement [CONFORME]`.
+   - Signature du Preneur avec date et mention `Contresigné numériquement [CONFORME]`.
+
+---
+
+### 2. Architecture Complète des Pages Suivantes (Reproduction In Extenso des Articles du Contrat)
+Les pages 2 et suivantes reproduisent sans troncature l'intégralité du corps contractuel d'ordre public :
+
+1. **En-tête de Continuité Institutionnelle sur Chaque Page :**
+   - Bandeau sombre rappelant le pays, la référence du bail, le nombre d'articles intégrés et le visa de la loi nationale.
+2. **Bandeau Préambule Juridique Officiel :**
+   - Cadre ambré (`amber-100` / `amber-500`) rappelant le fondement juridique républicain et les textes législatifs régissant le contrat.
+3. **Reproduction In Extenso des 9 Articles Types Réglementaires :**
+   Chaque article est encadré individuellement avec puce latérale sombre, titre en majuscules et texte intégral :
+   - **Article 1 :** Objet et Consistance des Locaux.
+   - **Article 2 :** Prise d'Effet, Durée et Tacite Reconduction.
+   - **Article 3 :** Loyer Mensuel, Charges et Modalités de Paiement (rappel de l'échéance du 5 et des canaux Mobile Money).
+   - **Article 4 :** Dépôt de Garantie (Caution de loyer et caution compteurs/énergie) et Restitution sous 30 jours max.
+   - **Article 5 :** Obligations Spécifiques et Entretien Courant du Preneur.
+   - **Article 6 :** Obligations, Garanties et Jouissance Paisible du Bailleur.
+   - **Article 7 :** Travaux, Grosses Réparations (Bailleur) et Menues Réparations Locatives (Preneur).
+   - **Article 8 :** Clause Résolutoire Expresse et Résiliation de Plein Droit (expulsion 30 jours après mise en demeure infructueuse).
+   - **Article 9 :** Régime Fiscal, Enregistrement (DGI/ANDF) et Attribution de Compétence Juridictionnelle.
+4. **Article Complémentaire (Conditions Particulières) :**
+   - Si des conditions spécifiques ont été convenues entre les parties, elles sont insérées dans un cadre dédié teinté rose.
+5. **Bloc Paraphes et Approbation Réciproque :**
+   - Cadre gris regroupant l'émargement formel :
+     - `Paraphe Bailleur : « Lu et approuvé » • Signé électroniquement par <Nom Bailleur>`
+     - `Paraphe Preneur : « Lu et approuvé » • Contresigné électroniquement par <Nom Preneur>`
+   - **Badge Sceau officiel centré à l'intérieur du cadre sans aucun débordement :**
+     `SCEAU DE CONFORMITÉ JURIDIQUE OHADA & UEMOA — DOCUMENT OPPOSABLE DE PLEIN DROIT`
+6. **Pied de Page Universel Horodaté sur Toutes les Pages :**
+   - `LOCAGESTION • <Référence courte de la loi> • Page X sur Y • Piste d'audit SHA-256 : <Hash>... • Opposable de plein droit`.
+
+---
+
+### 3. Matrice de Variabilité Déterministe Multi-Pays (UEMOA / CEMAC) & Multi-Acteurs
+La rigueur structurelle est universelle, tandis que le contenu s'adapte de manière déterministe grâce au moteur `country-tenancy-law.ts` :
+
+| Élément Variable | Bénin (BJ) — Exemple BAIL-2026-762 | Côte d’Ivoire (CI) | Sénégal (SN) | Togo (TG) | Cameroun (CM) / CEMAC |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Loi d'Ordre Public** | Loi n° 2022-30 & Arrêté du 22 juin 2022 | Loi n° 2019-576 du 26 juin 2019 | Loi n° 81-52 & Décrets loyers | Décret n° 2022-034/PR | Législation CEMAC & Loi 2004/003 |
+| **Plafond Caution Loyer** | 3 mois de loyer max | 2 mois de caution max | 2 mois de caution max | 3 mois de caution max | 2 à 3 mois usuel |
+| **Plafond Avance Loyer** | 3 mois d'avance max | 2 mois d'avance max | 2 mois d'avance max | 3 mois d'avance max | 3 mois usuel |
+| **Caution Compteurs** | Séparée (ex. 25 000 FCFA) | Séparée (Compteurs CIE/SODECI) | Séparée (Woyofal / Senelec) | Séparée (Compteurs Cash Power) | Séparée (Compteurs Eneo / CDE) |
+| **Délai Restitution** | 30 jours calendaires max | 30 jours calendaires max | 30 jours calendaires max | 30 jours calendaires max | 30 jours max |
+| **Canaux Acceptés** | Mobile Money (Wave, MTN, Moov) | Mobile Money (Wave, Orange, MTN, Moov) | Mobile Money (Wave, Orange Money) | Mobile Money (T-Money, Flooz) | Mobile Money (MTN MoMo, Orange) |
+| **Autorité Fiscale** | DGI Bénin & ANDF (IFU obligatoire) | DGI Côte d'Ivoire (Numéro CC) | DGID Sénégal (NINEA) | OTR Togo (Numéro NIF) | DGI Cameroun (Numéro NIU) |
+| **Juridiction Compétente** | Tribunal de Première Instance de Cotonou | Tribunal de Commerce / TPI Abidjan | Tribunal d'Instance de Dakar | Tribunal de Première Instance de Lomé | TPI de Douala / Yaoundé |
+
+---
+
+### 4. Règles d'Or d'Intégrité Graphique & Technique (Zéro Régression)
+1. **Élimination Absolue des Caractères Parasites :** Interdiction d'utiliser le caractère `✓` dans les chaînes de texte jsPDF en police helvetica (qui se traduisait par l'apostrophe parasite `'`). Utiliser exclusivement des mentions textuelles certifiées comme `(DGI / ANDF certifié)` ou `[CONFORME]`.
+2. **Cadrage et Centrage du Sceau Juridique :** Le sceau officiel de conformité OHADA & UEMOA doit être rigoureusement centré avec `{ align: 'center' }` à l'intérieur d'un rectangle aux dimensions calculées, éliminant tout risque de texte tronqué sur la marge droite.
+3. **Contact d'Urgence Obligatoire :** Tout contrat de bail doit obligatoirement résoudre et faire figurer le contact d'urgence du locataire sous la forme `Urgence : Nom Prénom (Tél: Téléphone • Relation)`.
+4. **Localisation Géographique Fidèle :** La désignation du bien et sa localisation doivent refléter l'adresse réelle du bien loué (ex. `Allada, Quartier Donou/Wakpleta, Bénin`). Aucune adresse fictive ou arbitraire ne doit être insérée.
+5. **Inviolabilité Post-Signature :** Dès contresignature par le locataire, le contrat et ses états des lieux associés sont scellés et infalsifiables.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

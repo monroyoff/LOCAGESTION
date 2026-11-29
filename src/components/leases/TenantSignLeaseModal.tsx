@@ -173,19 +173,19 @@ export function TenantSignLeaseModal({
       const dataUrl =
         signatureMode === 'paraph'
           ? generateParaphDataUrl(
-              paraphInitials.trim() || extractInitials(tenantName),
-              tenantName || 'Locataire',
-              paraphStyle,
-              '#0284c7'
-            )
+            paraphInitials.trim() || extractInitials(tenantName),
+            tenantName || 'Locataire',
+            paraphStyle,
+            '#0284c7'
+          )
           : signatureDataUrl ||
-            canvasRef.current?.toDataURL('image/png') ||
-            generateParaphDataUrl(
-              extractInitials(tenantName),
-              tenantName || 'Locataire',
-              'manuscript',
-              '#0284c7'
-            );
+          canvasRef.current?.toDataURL('image/png') ||
+          generateParaphDataUrl(
+            extractInitials(tenantName),
+            tenantName || 'Locataire',
+            'manuscript',
+            '#0284c7'
+          );
 
       // Enregistrement de la contresignature dans le service
       const result = LeaseService.signLeaseByTenant(lease.id, tenantName, dataUrl);
@@ -438,11 +438,10 @@ export function TenantSignLeaseModal({
                     <button
                       type="button"
                       onClick={() => setSignatureMode('draw')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                        signatureMode === 'draw'
-                          ? 'bg-white text-slate-900 shadow-sm font-black'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${signatureMode === 'draw'
+                        ? 'bg-white text-slate-900 shadow-sm font-black'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       <PenTool className="w-3.5 h-3.5 text-sky-600" />
                       <span>Dessiner</span>
@@ -450,11 +449,10 @@ export function TenantSignLeaseModal({
                     <button
                       type="button"
                       onClick={() => setSignatureMode('paraph')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                        signatureMode === 'paraph'
-                          ? 'bg-white text-slate-900 shadow-sm font-black'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${signatureMode === 'paraph'
+                        ? 'bg-white text-slate-900 shadow-sm font-black'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Paraphe initiales</span>
@@ -543,11 +541,10 @@ export function TenantSignLeaseModal({
                               key={st.id}
                               type="button"
                               onClick={() => setParaphStyle(st.id)}
-                              className={`p-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer text-center ${
-                                paraphStyle === st.id
-                                  ? 'bg-sky-50 border-sky-500 text-sky-950 ring-1 ring-sky-500 font-black'
-                                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                              }`}
+                              className={`p-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer text-center ${paraphStyle === st.id
+                                ? 'bg-sky-50 border-sky-500 text-sky-950 ring-1 ring-sky-500 font-black'
+                                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                                }`}
                             >
                               {st.label}
                             </button>
@@ -603,11 +600,10 @@ export function TenantSignLeaseModal({
                   type="button"
                   disabled={!isSignatureValid || !hasAgreedTerms || isSubmitting}
                   onClick={handleSignContract}
-                  className={`w-full py-3.5 px-6 rounded-2xl text-sm font-black flex items-center justify-center gap-2 shadow-lg transition-all ${
-                    isSignatureValid && hasAgreedTerms && !isSubmitting
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-emerald-600/25 active:scale-[0.99] cursor-pointer'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
-                  }`}
+                  className={`w-full py-3.5 px-6 rounded-2xl text-sm font-black flex items-center justify-center gap-2 shadow-lg transition-all ${isSignatureValid && hasAgreedTerms && !isSubmitting
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-emerald-600/25 active:scale-[0.99] cursor-pointer'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                    }`}
                 >
                   {isSubmitting ? (
                     <>
