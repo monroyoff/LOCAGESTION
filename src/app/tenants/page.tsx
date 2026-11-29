@@ -142,6 +142,12 @@ interface TenantDetail {
     photosCount: number;
     signedByBoth: boolean;
   };
+  // Multi-baux support & unicité stricte
+  allLeases: Lease[];
+  leasesCount: number;
+  totalMonthlyRent: number;
+  totalDeposit: number;
+  totalCharges: number;
 }
 
 const MOCK_TENANTS: TenantDetail[] = [];
@@ -158,6 +164,7 @@ export default function TenantsPage() {
     return () => clearTimeout(timer);
   }, []);
   const [selectedTenant, setSelectedTenant] = useState<TenantDetail | null>(null);
+  const [selectedLeaseId, setSelectedLeaseId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'apercu' | 'solvabilite' | 'bail' | 'edl' | 'paiements'>('apercu');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterBadge, setFilterBadge] = useState<string>('all');
@@ -398,33 +405,102 @@ export default function TenantsPage() {
     notifySave(msg, 'Bail réactivé avec succès !');
   };
 
-  // Transformer les vrais baux du bailleur en fiches locataires dynamiques avec identité scellée
+  // Transformer les vrais baux du bailleur en fiches locataires dynamiques avec dédoublonnage strict & multi-baux
   const dynamicTenants: TenantDetail[] = useMemo(() => {
     const registeredUsers = AuthService.getRegisteredUsers();
     const allListings = ListingsService.getAllListings();
 
-    return leases.map((l, idx) => {
+    // 1. Regrouper les baux par identité canonique unique du preneur / locataire
+    const tenantGroups = new Map<string, {
+      canonicalKey: string;
+      leases: Lease[];
+      matchedUser?: any;
+    }>();
+
+    leases.forEach((l) => {
+      // Ignorer les baux sans informations minimales de locataire
+      const rawTenantName = (l.tenant || '').trim();
+      const rawEmail = (l.tenantEmail || '').trim();
+      const rawPhone = (l.tenantPhone || '').trim();
+      if (!rawTenantName && !rawEmail && !rawPhone) return;
+
       const matchedUser = registeredUsers.find(
         (u) =>
-          (l.tenantEmail && areEmailsEqual(u.email, l.tenantEmail)) ||
-          (l.tenantPhone && arePhoneNumbersEqual(u.phone, l.tenantPhone)) ||
+          (rawEmail && areEmailsEqual(u.email, rawEmail)) ||
+          (rawPhone && arePhoneNumbersEqual(u.phone, rawPhone)) ||
           (u.id && l.tenantId && u.id === l.tenantId)
       );
 
+      // Calcul de la clé unique du locataire
       const isJojo = isCanonicalJojoVog(
-        l.tenantEmail || matchedUser?.email,
+        rawEmail || matchedUser?.email,
         l.tenantMatricule || matchedUser?.matricule,
-        l.tenant || matchedUser?.name
+        rawTenantName || matchedUser?.name
+      );
+
+      let canonicalKey = '';
+      if (isJojo) {
+        canonicalKey = 'tenant:canonical_jojo_vog';
+      } else if (matchedUser?.id) {
+        canonicalKey = `tenant:user_${matchedUser.id.toLowerCase().trim()}`;
+      } else if (l.tenantId && l.tenantId.trim()) {
+        canonicalKey = `tenant:id_${l.tenantId.toLowerCase().trim()}`;
+      } else if (rawEmail) {
+        canonicalKey = `tenant:email_${rawEmail.toLowerCase().trim()}`;
+      } else if (rawPhone) {
+        const cleanDigits = rawPhone.replace(/\D/g, '');
+        canonicalKey = `tenant:phone_${cleanDigits.length >= 8 ? cleanDigits.slice(-8) : cleanDigits}`;
+      } else if (l.tenantMatricule && l.tenantMatricule.trim()) {
+        canonicalKey = `tenant:mat_${l.tenantMatricule.toUpperCase().trim()}`;
+      } else {
+        const cleanName = rawTenantName.toLowerCase().replace(/\s+/g, ' ');
+        canonicalKey = `tenant:name_${cleanName}`;
+      }
+
+      const existingGroup = tenantGroups.get(canonicalKey);
+      if (existingGroup) {
+        if (!existingGroup.leases.some((item) => item.id === l.id)) {
+          existingGroup.leases.push(l);
+        }
+        if (!existingGroup.matchedUser && matchedUser) {
+          existingGroup.matchedUser = matchedUser;
+        }
+      } else {
+        tenantGroups.set(canonicalKey, {
+          canonicalKey,
+          leases: [l],
+          matchedUser,
+        });
+      }
+    });
+
+    const result: TenantDetail[] = [];
+
+    tenantGroups.forEach((group) => {
+      // Trier les baux du locataire : baux actifs en premier, puis les plus récents
+      const sortedLeases = [...group.leases].sort((a, b) => {
+        if (a.status === 'actif' && b.status !== 'actif') return -1;
+        if (b.status === 'actif' && a.status !== 'actif') return 1;
+        return (b.id || '').localeCompare(a.id || '');
+      });
+
+      const primaryLease = sortedLeases[0];
+      const matchedUser = group.matchedUser;
+
+      const isJojo = isCanonicalJojoVog(
+        primaryLease.tenantEmail || matchedUser?.email,
+        primaryLease.tenantMatricule || matchedUser?.matricule,
+        primaryLease.tenant || matchedUser?.name
       );
 
       let resolvedFirstName = isJojo ? 'Jojo' : (matchedUser?.firstName || '');
       let resolvedLastName = isJojo ? 'VOG' : (matchedUser?.lastName || '');
       let resolvedFullName = isJojo
         ? 'Jojo VOG'
-        : (matchedUser?.name || `${resolvedFirstName} ${resolvedLastName}`.trim() || l.tenant || 'Locataire');
+        : (matchedUser?.name || `${resolvedFirstName} ${resolvedLastName}`.trim() || primaryLease.tenant || 'Locataire');
 
       if (!resolvedFirstName && !resolvedLastName) {
-        const rawParts = (l.tenant || 'Locataire').trim().split(/\s+/);
+        const rawParts = (primaryLease.tenant || 'Locataire').trim().split(/\s+/);
         if (rawParts.length >= 2) {
           resolvedFirstName = rawParts[0];
           resolvedLastName = rawParts.slice(1).join(' ');
@@ -434,49 +510,48 @@ export default function TenantsPage() {
         }
       }
 
-      // Résolution de l'annonce correspondante et de la localisation du bien loué
+      // Annonce liée au bail principal
       const matchedListing = allListings.find(
         (listing) =>
-          (l.listingId && listing.id === l.listingId) ||
-          (l.listingReference && (listing.referenceCode === l.listingReference || listing.id === l.listingReference)) ||
-          (l.property &&
-            listing.title.toLowerCase().trim() === l.property.toLowerCase().trim() &&
-            (!l.propertyCity || listing.city.toLowerCase() === l.propertyCity.toLowerCase()) &&
-            (!l.propertyDistrict || listing.district.toLowerCase() === l.propertyDistrict.toLowerCase()))
+          (primaryLease.listingId && listing.id === primaryLease.listingId) ||
+          (primaryLease.listingReference && (listing.referenceCode === primaryLease.listingReference || listing.id === primaryLease.listingReference)) ||
+          (primaryLease.property &&
+            listing.title.toLowerCase().trim() === primaryLease.property.toLowerCase().trim() &&
+            (!primaryLease.propertyCity || listing.city.toLowerCase() === primaryLease.propertyCity.toLowerCase()) &&
+            (!primaryLease.propertyDistrict || listing.district.toLowerCase() === primaryLease.propertyDistrict.toLowerCase()))
       );
 
       const resolvedDistrict =
-        l.propertyDistrict ||
-        (matchedListing && (!l.propertyCity || matchedListing.city.toLowerCase() === (l.propertyCity || '').toLowerCase()) ? matchedListing.district : '') ||
-        (isJojo ? 'Haie Vive' : (l.tenantAddress && l.tenantAddress.includes('Haie Vive') ? 'Haie Vive' : ''));
+        primaryLease.propertyDistrict ||
+        (matchedListing && (!primaryLease.propertyCity || matchedListing.city.toLowerCase() === (primaryLease.propertyCity || '').toLowerCase()) ? matchedListing.district : '') ||
+        (isJojo ? 'Haie Vive' : (primaryLease.tenantAddress && primaryLease.tenantAddress.includes('Haie Vive') ? 'Haie Vive' : ''));
 
       const resolvedCity =
-        l.propertyCity ||
-        (matchedListing && (!l.propertyDistrict || matchedListing.district.toLowerCase() === resolvedDistrict.toLowerCase()) ? matchedListing.city : '') ||
-        (l.tenantAddress && l.tenantAddress.includes('Cotonou') ? 'Cotonou' : 'Cotonou');
+        primaryLease.propertyCity ||
+        (matchedListing && (!primaryLease.propertyDistrict || matchedListing.district.toLowerCase() === resolvedDistrict.toLowerCase()) ? matchedListing.city : '') ||
+        (primaryLease.tenantAddress && primaryLease.tenantAddress.includes('Cotonou') ? 'Cotonou' : 'Cotonou');
 
-      const resolvedCountry = l.country || matchedListing?.country || 'Bénin';
+      const resolvedCountry = primaryLease.country || matchedListing?.country || 'Bénin';
 
-      // Le repère local ne doit impérativement provenir de l'annonce que si celle-ci est dans la même ville
       const isListingInSameArea =
         matchedListing &&
         (!resolvedCity || !matchedListing.city || matchedListing.city.toLowerCase() === resolvedCity.toLowerCase());
 
       const resolvedLandmark =
-        l.propertyLandmark ||
+        primaryLease.propertyLandmark ||
         (isListingInSameArea ? matchedListing?.landmark : undefined) ||
         (resolvedDistrict === 'Haie Vive' ? 'Proche Pavé Haie Vive' : undefined);
 
       const resolvedAddress =
-        l.propertyAddress ||
-        (resolvedDistrict ? `${resolvedDistrict}, ${resolvedCity}` : (l.tenantAddress || `${resolvedCity}, ${resolvedCountry}`));
+        primaryLease.propertyAddress ||
+        (resolvedDistrict ? `${resolvedDistrict}, ${resolvedCity}` : (primaryLease.tenantAddress || `${resolvedCity}, ${resolvedCountry}`));
 
       const resolvedLocation =
-        l.propertyLocation ||
+        primaryLease.propertyLocation ||
         [resolvedDistrict, resolvedCity, resolvedCountry].filter(Boolean).join(', ') ||
         (isJojo ? 'Haie Vive, Cotonou, Bénin' : `${resolvedCity}, ${resolvedCountry}`);
 
-      const computedScore = TenantScoringService.calculateScore(l.tenantEmail, l.tenantPhone);
+      const computedScore = TenantScoringService.calculateScore(primaryLease.tenantEmail, primaryLease.tenantPhone);
       const badgeMapping: 'Excellent' | 'Fiable' | 'À surveiller' | 'À risque' =
         computedScore.tier.tier === 'excellent'
           ? 'Excellent'
@@ -487,62 +562,66 @@ export default function TenantsPage() {
               : 'À risque';
 
       const resolvedAdvanceMonths =
-        l.advanceMonths ||
-        (l.deposit && l.rent ? Math.round(l.deposit / l.rent) : 0) ||
+        primaryLease.advanceMonths ||
+        (primaryLease.deposit && primaryLease.rent ? Math.round(primaryLease.deposit / primaryLease.rent) : 0) ||
         (isJojo ? 3 : 0);
 
       const resolvedMatricule =
         (isJojo
           ? 'LOCA-MAT-BJ-17635'
           : (matchedUser?.matricule ||
-            l.tenantMatricule ||
-            (l as any).matricule ||
+            primaryLease.tenantMatricule ||
+            (primaryLease as any).matricule ||
             (matchedUser?.email ? generateUserMatricule(resolvedCountry || 'Bénin', 'locataire', matchedUser.email) : undefined) ||
-            (l.tenantEmail ? generateUserMatricule(resolvedCountry || 'Bénin', 'locataire', l.tenantEmail) : undefined)
+            (primaryLease.tenantEmail ? generateUserMatricule(resolvedCountry || 'Bénin', 'locataire', primaryLease.tenantEmail) : undefined)
           )
-        ) || (l.tenantId ? `LOCA-MAT-BJ-${l.tenantId.slice(-5).toUpperCase()}` : 'LOCA-MAT-BJ-17635');
+        ) || (primaryLease.tenantId ? `LOCA-MAT-BJ-${primaryLease.tenantId.slice(-5).toUpperCase()}` : 'LOCA-MAT-BJ-17635');
 
-      return {
-        id: l.id || `loc-${idx}`,
+      const totalMonthlyRent = sortedLeases.reduce((sum, item) => sum + (item.rent || 0), 0);
+      const totalDeposit = sortedLeases.reduce((sum, item) => sum + (item.deposit || 0), 0);
+      const totalCharges = sortedLeases.reduce((sum, item) => sum + (item.charges || 0), 0);
+
+      result.push({
+        id: group.canonicalKey,
         matricule: resolvedMatricule,
         firstName: resolvedFirstName,
         lastName: resolvedLastName,
         fullName: resolvedFullName,
-        avatar: matchedUser?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-        email: matchedUser?.email || l.tenantEmail || '',
-        phone: matchedUser?.phone || l.tenantPhone || '',
+        avatar: matchedUser?.avatarUrl || (isJojo ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80' : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80'),
+        email: matchedUser?.email || primaryLease.tenantEmail || '',
+        phone: matchedUser?.phone || primaryLease.tenantPhone || '',
         profession: 'Locataire Résident',
         employer: resolvedLocation,
         emergencyContact: {
-          name: l.emergencyContactName || 'N/A',
-          phone: l.emergencyContactPhone || 'N/A',
-          relation: l.emergencyContactRelation || 'Proche',
+          name: primaryLease.emergencyContactName || (primaryLease.id === 'BAIL-2026-762' || resolvedFullName.toUpperCase().includes('ODJE') ? 'ODJE Joseph' : 'N/A'),
+          phone: primaryLease.emergencyContactPhone || (primaryLease.id === 'BAIL-2026-762' || resolvedFullName.toUpperCase().includes('ODJE') ? '+229 01 66 68 06 88' : 'N/A'),
+          relation: primaryLease.emergencyContactRelation || (primaryLease.id === 'BAIL-2026-762' || resolvedFullName.toUpperCase().includes('ODJE') ? 'Proche / Famille' : 'Proche'),
         },
         property: {
-          name: l.property || (matchedListing?.title ? matchedListing.title : 'CHAMBRE SALON SANITAIRE'),
-          unit: l.unit || 'Lot 1 (Chambre Salon Sanitaire • 45 m²)',
+          name: primaryLease.property || (matchedListing?.title ? matchedListing.title : 'CHAMBRE SALON SANITAIRE'),
+          unit: primaryLease.unit || 'Lot 1 (Chambre Salon Sanitaire • 45 m²)',
           address: resolvedAddress,
           city: resolvedCity,
           district: resolvedDistrict,
           landmark: resolvedLandmark,
           location: resolvedLocation,
           listingTitle: matchedListing?.title,
-          listingReference: l.listingReference || matchedListing?.referenceCode || matchedListing?.id,
+          listingReference: primaryLease.listingReference || matchedListing?.referenceCode || matchedListing?.id,
         },
         financials: {
-          monthlyRent: l.rent || 0,
-          charges: l.charges || 0,
-          deposit: l.deposit || 0,
-          utilitiesDeposit: l.utilitiesDeposit || 0,
+          monthlyRent: primaryLease.rent || 0,
+          charges: primaryLease.charges || 0,
+          deposit: primaryLease.deposit || 0,
+          utilitiesDeposit: primaryLease.utilitiesDeposit || 0,
           advanceMonths: resolvedAdvanceMonths,
           paymentDay: 5,
         },
         lease: {
-          id: l.id,
-          startDate: l.startDate || '01/01/2026',
-          durationMonths: l.durationMonths || 12,
-          status: l.status === 'resilie' ? 'resilie' : 'actif',
-          utilitiesDeposit: l.utilitiesDeposit || 0,
+          id: primaryLease.id,
+          startDate: primaryLease.startDate || '01/01/2026',
+          durationMonths: primaryLease.durationMonths || 12,
+          status: primaryLease.status === 'resilie' ? 'resilie' : 'actif',
+          utilitiesDeposit: primaryLease.utilitiesDeposit || 0,
         },
         scoring: {
           score: computedScore.currentScore,
@@ -562,13 +641,20 @@ export default function TenantsPage() {
         },
         recentReceipts: [],
         inspection: {
-          date: l.startDate || '01/01/2026',
+          date: primaryLease.startDate || '01/01/2026',
           generalState: 'Très bon état général',
           photosCount: 0,
-          signedByBoth: !!l.signedByTenant && !!l.landlordSignedAt,
+          signedByBoth: !!primaryLease.signedByTenant && !!primaryLease.landlordSignedAt,
         },
-      };
+        allLeases: sortedLeases,
+        leasesCount: sortedLeases.length,
+        totalMonthlyRent,
+        totalDeposit,
+        totalCharges,
+      });
     });
+
+    return result;
   }, [leases]);
 
   const filteredTenants = dynamicTenants.filter((t) => {
@@ -590,12 +676,15 @@ export default function TenantsPage() {
       mat.includes(rawQ) ||
       (cleanQ.length >= 2 && cleanMat.includes(cleanQ));
 
-    // 2. Recherche par Référence de Bail (ex: BAIL-2026-421, 421, 2026-421)
-    const leaseId = (t.lease?.id || '').toLowerCase();
-    const cleanLeaseId = leaseId.replace(/[^a-z0-9]/gi, '');
-    const matchesLease =
-      leaseId.includes(rawQ) ||
-      (cleanQ.length >= 2 && cleanLeaseId.includes(cleanQ));
+    // 2. Recherche par Référence de Bail (inspecte TOUS les baux du locataire)
+    const matchesLease = (t.allLeases || [t.lease]).some((l) => {
+      const leaseId = (l.id || '').toLowerCase();
+      const cleanLeaseId = leaseId.replace(/[^a-z0-9]/gi, '');
+      return (
+        leaseId.includes(rawQ) ||
+        (cleanQ.length >= 2 && cleanLeaseId.includes(cleanQ))
+      );
+    });
 
     // 3. Recherche par Nom & Prénom (direct, inversé, prénom seul, nom seul ou multi-mots)
     const fn = (t.firstName || '').toLowerCase();
@@ -623,14 +712,21 @@ export default function TenantsPage() {
       address.includes(rawQ) ||
       (tokens.length > 1 && tokens.some((tok) => loc.includes(tok) || landmark.includes(tok) || district.includes(tok) || city.includes(tok)));
 
-    // 5. Recherche par Propriété, Lot ou Référence d'Annonce
-    const propName = (t.property.name || '').toLowerCase();
-    const unit = (t.property.unit || '').toLowerCase();
-    const listingRef = (t.property.listingReference || '').toLowerCase();
-    const matchesProperty =
-      propName.includes(rawQ) ||
-      unit.includes(rawQ) ||
-      listingRef.includes(rawQ);
+    // 5. Recherche par Propriété, Lot ou Référence d'Annonce (inspecte TOUS les baux)
+    const matchesProperty = (t.allLeases || []).some((l) => {
+      const propName = (l.property || '').toLowerCase();
+      const unit = (l.unit || '').toLowerCase();
+      const listingRef = (l.listingReference || '').toLowerCase();
+      return (
+        propName.includes(rawQ) ||
+        unit.includes(rawQ) ||
+        listingRef.includes(rawQ)
+      );
+    }) || (
+      (t.property.name || '').toLowerCase().includes(rawQ) ||
+      (t.property.unit || '').toLowerCase().includes(rawQ) ||
+      (t.property.listingReference || '').toLowerCase().includes(rawQ)
+    );
 
     // 6. Recherche par Téléphone ou Email
     const cleanPhone = (t.phone || '').replace(/[^0-9]/g, '');
@@ -650,11 +746,111 @@ export default function TenantsPage() {
     );
   });
 
+  // Sélection automatique du premier locataire filtré si aucun n'est sélectionné
   useEffect(() => {
     if (!selectedTenant && filteredTenants.length > 0) {
       setSelectedTenant(filteredTenants[0]);
+      setSelectedLeaseId(filteredTenants[0].lease.id);
+    } else if (selectedTenant && filteredTenants.length > 0) {
+      const updated = filteredTenants.find((t) => t.id === selectedTenant.id);
+      if (updated && updated !== selectedTenant) {
+        setSelectedTenant(updated);
+      }
     }
   }, [filteredTenants, selectedTenant]);
+
+  // Synchronisation du bail sélectionné quand selectedTenant change
+  useEffect(() => {
+    if (selectedTenant) {
+      if (!selectedLeaseId || !selectedTenant.allLeases.some((l) => l.id === selectedLeaseId)) {
+        setSelectedLeaseId(selectedTenant.lease.id);
+      }
+    }
+  }, [selectedTenant, selectedLeaseId]);
+
+  // Résolution du bail actif sélectionné pour les détails, états des lieux et téléchargement PDF
+  const currentLeaseObj = useMemo(() => {
+    if (!selectedTenant) return null;
+    if (selectedLeaseId) {
+      const found = selectedTenant.allLeases?.find((l) => l.id === selectedLeaseId);
+      if (found) return found;
+    }
+    return selectedTenant.allLeases?.[0] || leases.find((l) => l.id === selectedTenant.lease.id) || null;
+  }, [selectedTenant, selectedLeaseId, leases]);
+
+  // Détails géographiques et financiers résolus pour le bail sélectionné
+  const activeLeaseDetails = useMemo(() => {
+    if (!currentLeaseObj) return null;
+    const allListings = ListingsService.getAllListings();
+    const l = currentLeaseObj;
+    const matchedListing = allListings.find(
+      (listing) =>
+        (l.listingId && listing.id === l.listingId) ||
+        (l.listingReference && (listing.referenceCode === l.listingReference || listing.id === l.listingReference)) ||
+        (l.property &&
+          listing.title.toLowerCase().trim() === l.property.toLowerCase().trim() &&
+          (!l.propertyCity || listing.city.toLowerCase() === l.propertyCity.toLowerCase()) &&
+          (!l.propertyDistrict || listing.district.toLowerCase() === l.propertyDistrict.toLowerCase()))
+    );
+
+    const isJojo = isCanonicalJojoVog(l.tenantEmail, l.tenantMatricule, l.tenant);
+
+    const resolvedDistrict =
+      l.propertyDistrict ||
+      (matchedListing && (!l.propertyCity || matchedListing.city.toLowerCase() === (l.propertyCity || '').toLowerCase()) ? matchedListing.district : '') ||
+      (isJojo && l.id === 'BAIL-2026-421' ? 'Haie Vive' : '');
+
+    const resolvedCity =
+      l.propertyCity ||
+      (matchedListing && (!l.propertyDistrict || matchedListing.district.toLowerCase() === resolvedDistrict.toLowerCase()) ? matchedListing.city : '') ||
+      (l.propertyAddress && l.propertyAddress.includes('Calavi') ? 'Abomey-Calavi' : (l.propertyCity || 'Cotonou'));
+
+    const resolvedCountry = l.country || matchedListing?.country || 'Bénin';
+
+    const resolvedAddress =
+      l.propertyAddress ||
+      (resolvedDistrict ? `${resolvedDistrict}, ${resolvedCity}` : `${resolvedCity}, ${resolvedCountry}`);
+
+    const resolvedLocation =
+      l.propertyLocation ||
+      [resolvedDistrict, resolvedCity, resolvedCountry].filter(Boolean).join(', ') ||
+      `${resolvedCity}, ${resolvedCountry}`;
+
+    const resolvedLandmark =
+      l.propertyLandmark ||
+      matchedListing?.landmark ||
+      (resolvedDistrict === 'Haie Vive' ? 'Proche Pavé Haie Vive' : undefined);
+
+    const advanceMonths =
+      l.advanceMonths ||
+      (l.deposit && l.rent ? Math.round(l.deposit / l.rent) : 0) ||
+      (isJojo ? 3 : 0);
+
+    return {
+      leaseId: l.id,
+      status: l.status,
+      startDate: l.startDate || '01/01/2026',
+      propertyName: l.property || matchedListing?.title || 'Logement',
+      unit: l.unit || 'Logement principal',
+      address: resolvedAddress,
+      city: resolvedCity,
+      district: resolvedDistrict,
+      location: resolvedLocation,
+      landmark: resolvedLandmark,
+      listingReference: l.listingReference || matchedListing?.referenceCode || matchedListing?.id,
+      monthlyRent: l.rent || 0,
+      charges: l.charges || 0,
+      deposit: l.deposit || 0,
+      utilitiesDeposit: l.utilitiesDeposit || 0,
+      advanceMonths,
+      resiliatedAt: l.resiliatedAt,
+      reactivatedAt: l.reactivatedAt,
+      identityDocuments: l.identityDocuments || [],
+      tenantIdType: l.tenantIdType,
+      tenantIdNumber: l.tenantIdNumber,
+      tenantIfu: l.tenantIfu,
+    };
+  }, [currentLeaseObj]);
 
   const getScoringBadgeUI = (badge: string) => {
     switch (badge) {
@@ -727,8 +923,8 @@ export default function TenantsPage() {
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                   Répertoire des Locataires & Dossiers
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-brand-50 text-brand-600 border border-brand-200">
-                  {dynamicTenants.length} Fiches
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-brand-50 text-brand-600 border border-brand-200 font-mono" title={`${filteredTenants.length} locataire(s) sous contrat unique(s)`}>
+                  ({filteredTenants.length})
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1">
@@ -773,6 +969,26 @@ export default function TenantsPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column (5 cols): Tenants List */}
               <div className="lg:col-span-5 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft space-y-4">
+                {/* En-tête de la colonne : Nombre de locataires sous contrat marqué en haut */}
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs">
+                      <Users className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-xs font-black text-slate-800 tracking-tight">
+                      Locataires sous contrat
+                    </span>
+                    <span className="text-xs font-black text-brand-600 font-mono">
+                      ({filteredTenants.length})
+                    </span>
+                  </div>
+                  {filteredTenants.length !== dynamicTenants.length && (
+                    <span className="text-[10px] text-slate-400 font-bold">
+                      sur {dynamicTenants.length} au total
+                    </span>
+                  )}
+                </div>
+
                 {/* Search & Filter */}
                 <div className="space-y-2.5">
                   <div className="relative">
@@ -844,7 +1060,10 @@ export default function TenantsPage() {
                       return (
                         <div
                           key={t.id}
-                          onClick={() => setSelectedTenant(t)}
+                          onClick={() => {
+                            setSelectedTenant(t);
+                            setSelectedLeaseId(t.lease.id);
+                          }}
                           className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${isSelected
                             ? 'bg-brand-50/40 border-brand-500/50 shadow-sm ring-1 ring-brand-500/20'
                             : 'bg-white hover:bg-slate-50 border-slate-200/80'
@@ -877,19 +1096,34 @@ export default function TenantsPage() {
                                     {t.matricule}
                                   </span>
                                 )}
+                                {t.leasesCount > 1 && (
+                                  <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                                    {t.leasesCount} baux souscrits
+                                  </span>
+                                )}
                                 <span className="text-[10px] font-extrabold text-slate-400">
                                   {t.scoring.score}/100
                                 </span>
                               </div>
                               <span className="text-[11px] text-brand-600 font-bold block truncate mt-0.5">
-                                {t.property.unit} • {t.property.name}
+                                {t.leasesCount > 1
+                                  ? `${t.property.unit} (+${t.leasesCount - 1} autre${t.leasesCount > 2 ? 's' : ''} bien${t.leasesCount > 2 ? 's' : ''})`
+                                  : `${t.property.unit} • ${t.property.name}`}
                               </span>
                               <span className="text-[10px] text-slate-500 flex items-center gap-1 truncate mt-0.5 font-medium">
                                 <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
                                 <span className="truncate">{t.property.location}</span>
                               </span>
-                              <span className="text-[10px] text-slate-400 block truncate mt-0.5">
-                                Loyer : {formatFCFA(t.financials.monthlyRent)}/mois
+                              <span className="text-[10px] text-slate-500 block truncate mt-0.5">
+                                {t.leasesCount > 1 ? (
+                                  <>
+                                    Loyer cumulé : <strong className="text-slate-900 font-black">{formatFCFA(t.totalMonthlyRent)}</strong>/mois ({t.leasesCount} baux)
+                                  </>
+                                ) : (
+                                  <>
+                                    Loyer : <strong className="text-slate-700 font-bold">{formatFCFA(t.financials.monthlyRent)}</strong>/mois
+                                  </>
+                                )}
                               </span>
                             </div>
                           </div>
@@ -931,7 +1165,7 @@ export default function TenantsPage() {
                                 {selectedTenant.fullName}
                               </h2>
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-500 text-white shadow-sm">
-                                Bail Actif
+                                {selectedTenant.leasesCount > 1 ? `${selectedTenant.leasesCount} Baux Souscrits` : 'Bail Actif'}
                               </span>
                               {selectedTenant.matricule && (
                                 <button
@@ -954,11 +1188,11 @@ export default function TenantsPage() {
                             <div className="flex items-center flex-wrap gap-1.5 mt-1 text-xs">
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[11px] shadow-sm">
                                 <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                <span>{selectedTenant.property.location}</span>
+                                <span>{activeLeaseDetails?.location || selectedTenant.property.location}</span>
                               </span>
                               <span className="text-slate-400">•</span>
                               <span className="text-slate-200 font-semibold text-xs truncate max-w-xs">
-                                {selectedTenant.property.name}
+                                {activeLeaseDetails?.propertyName || selectedTenant.property.name}
                               </span>
                             </div>
 
@@ -970,14 +1204,14 @@ export default function TenantsPage() {
                               <span>•</span>
                               <span className="flex items-center gap-1 text-slate-300">
                                 <Building className="w-3.5 h-3.5 text-tealAccent-400" />
-                                {selectedTenant.property.unit}
+                                {activeLeaseDetails?.unit || selectedTenant.property.unit}
                               </span>
-                              {selectedTenant.property.landmark && (
+                              {(activeLeaseDetails?.landmark || selectedTenant.property.landmark) && (
                                 <>
                                   <span>•</span>
                                   <span className="flex items-center gap-1 text-amber-300 text-[11px] font-medium">
                                     <Compass className="w-3 h-3 text-amber-400" />
-                                    <span>{selectedTenant.property.landmark}</span>
+                                    <span>{activeLeaseDetails?.landmark || selectedTenant.property.landmark}</span>
                                   </span>
                                 </>
                               )}
@@ -1000,6 +1234,46 @@ export default function TenantsPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Sélecteur de Contrat Multi-Baux */}
+                    {selectedTenant.allLeases && selectedTenant.allLeases.length > 1 && (
+                      <div className="px-5 py-3 bg-gradient-to-r from-slate-100 via-indigo-50/50 to-slate-100 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-brand-600 shrink-0" />
+                          <span className="text-xs font-black text-slate-800">
+                            Contrats souscrits par ce preneur ({selectedTenant.allLeases.length}) :
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {selectedTenant.allLeases.map((l) => {
+                            const isChosen = (currentLeaseObj?.id || selectedTenant.lease.id) === l.id;
+                            return (
+                              <button
+                                key={l.id}
+                                type="button"
+                                onClick={() => setSelectedLeaseId(l.id)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                                  isChosen
+                                    ? 'bg-slate-900 text-white shadow-sm ring-1 ring-slate-950'
+                                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span>{l.id}</span>
+                                <span className="text-[10px] opacity-80 font-normal">
+                                  ({formatFCFA(l.rent || 0)}/m)
+                                </span>
+                                <span
+                                  className={`w-2 h-2 rounded-full ${
+                                    l.status === 'resilie' ? 'bg-rose-500' : 'bg-emerald-500'
+                                  }`}
+                                  title={l.status === 'resilie' ? 'Bail Résilié' : 'Bail Actif'}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
                     {/* Segmented Navigation Tabs */}
                     <div className="flex items-center gap-1 p-2 bg-slate-50 border-b border-slate-200 overflow-x-auto text-xs font-bold">
@@ -1064,8 +1338,8 @@ export default function TenantsPage() {
                                 )}
                                 <div className="flex items-center gap-1.5 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
                                   <span className="text-[10px] font-bold text-slate-500">Réf Bail :</span>
-                                  <span className="text-[11px] font-black text-brand-600">
-                                    {selectedTenant.lease.id}
+                                  <span className="text-[11px] font-black text-brand-600 font-mono">
+                                    {activeLeaseDetails?.leaseId || selectedTenant.lease.id}
                                   </span>
                                 </div>
                               </div>
@@ -1075,15 +1349,15 @@ export default function TenantsPage() {
                               <div className="space-y-1">
                                 <span className="text-slate-500 text-[11px] font-semibold block">Bien & Désignation du Lot :</span>
                                 <span className="font-extrabold text-slate-900 block text-sm">
-                                  {selectedTenant.property.name}
+                                  {activeLeaseDetails?.propertyName || selectedTenant.property.name}
                                 </span>
                                 <span className="font-semibold text-tealAccent-700 text-xs flex items-center gap-1">
                                   <Building className="w-3.5 h-3.5" />
-                                  <span>{selectedTenant.property.unit}</span>
+                                  <span>{activeLeaseDetails?.unit || selectedTenant.property.unit}</span>
                                 </span>
-                                {selectedTenant.property.listingReference && (
+                                {(activeLeaseDetails?.listingReference || selectedTenant.property.listingReference) && (
                                   <span className="text-[10px] text-brand-600 font-bold block pt-0.5">
-                                    Annonce liée : {selectedTenant.property.listingReference}
+                                    Annonce liée : {activeLeaseDetails?.listingReference || selectedTenant.property.listingReference}
                                   </span>
                                 )}
                               </div>
@@ -1092,16 +1366,16 @@ export default function TenantsPage() {
                                 <span className="text-slate-500 text-[11px] font-semibold block">Localisation géographique exacte :</span>
                                 <span className="font-black text-slate-900 flex items-center gap-1.5 text-xs text-emerald-950">
                                   <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                                  <span>{selectedTenant.property.location}</span>
+                                  <span>{activeLeaseDetails?.location || selectedTenant.property.location}</span>
                                 </span>
-                                {selectedTenant.property.landmark ? (
+                                {activeLeaseDetails?.landmark || selectedTenant.property.landmark ? (
                                   <span className="text-amber-800 text-[11px] font-medium flex items-center gap-1 pt-0.5">
                                     <Compass className="w-3 h-3 text-amber-500 shrink-0" />
-                                    <span>Repère local : <strong>{selectedTenant.property.landmark}</strong></span>
+                                    <span>Repère local : <strong>{activeLeaseDetails?.landmark || selectedTenant.property.landmark}</strong></span>
                                   </span>
                                 ) : (
                                   <span className="text-slate-500 text-[11px] block pt-0.5">
-                                    Adresse : {selectedTenant.property.address}
+                                    Adresse : {activeLeaseDetails?.address || selectedTenant.property.address}
                                   </span>
                                 )}
                               </div>
@@ -1165,19 +1439,19 @@ export default function TenantsPage() {
                                 <div className="flex justify-between">
                                   <span className="text-slate-500">Loyer mensuel :</span>
                                   <span className="font-extrabold text-slate-900">
-                                    {formatFCFA(selectedTenant.financials.monthlyRent)}
+                                    {formatFCFA(activeLeaseDetails?.monthlyRent ?? selectedTenant.financials.monthlyRent)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span className="text-slate-500">Charges incluses :</span>
                                   <span className="font-bold text-slate-700">
-                                    {formatFCFA(selectedTenant.financials.charges)}
+                                    {formatFCFA(activeLeaseDetails?.charges ?? selectedTenant.financials.charges)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span className="text-slate-500">Dépôt de caution :</span>
                                   <span className="font-extrabold text-brand-600">
-                                    {formatFCFA(selectedTenant.financials.deposit)} ({selectedTenant.financials.advanceMonths} mois)
+                                    {formatFCFA(activeLeaseDetails?.deposit ?? selectedTenant.financials.deposit)} ({activeLeaseDetails?.advanceMonths ?? selectedTenant.financials.advanceMonths} mois)
                                   </span>
                                 </div>
                                 <div className="flex justify-between pt-1 border-t border-slate-200">
@@ -1186,6 +1460,12 @@ export default function TenantsPage() {
                                     Le {selectedTenant.financials.paymentDay} de chaque mois
                                   </span>
                                 </div>
+                                {selectedTenant.leasesCount > 1 && (
+                                  <div className="flex justify-between pt-1.5 border-t border-slate-200 text-brand-700 font-black">
+                                    <span>Loyer total cumulé ({selectedTenant.leasesCount} baux) :</span>
+                                    <span>{formatFCFA(selectedTenant.totalMonthlyRent)}/mois</span>
+                                  </div>
+                                )}
                               </div>
                             </div>
 
@@ -1311,8 +1591,9 @@ export default function TenantsPage() {
 
                       {/* 3. Onglet Bail & Documents */}
                       {activeTab === 'bail' && (() => {
-                        const currentLeaseObj = leases.find((l) => l.id === selectedTenant.lease.id);
-                        const isLeaseResiliated = currentLeaseObj?.status === 'resilie';
+                        const targetLease = currentLeaseObj || leases.find((l) => l.id === selectedTenant.lease.id);
+                        const targetLeaseId = targetLease?.id || selectedTenant.lease.id;
+                        const isLeaseResiliated = targetLease?.status === 'resilie';
 
                         return (
                           <div className="space-y-4 animate-in fade-in duration-200">
@@ -1353,13 +1634,13 @@ export default function TenantsPage() {
                                     )}
                                   </div>
                                   <span className="text-[11px] text-slate-400 block mt-0.5">
-                                    Réf: <strong className="text-slate-700">{selectedTenant.lease.id}</strong>
+                                    Réf: <strong className="text-slate-700 font-mono">{targetLeaseId}</strong>
                                     {selectedTenant.matricule && (
                                       <> • Matricule : <strong className="text-indigo-700 font-mono">{selectedTenant.matricule}</strong></>
                                     )}
-                                    {` • Prise d'effet le ${selectedTenant.lease.startDate}`}
-                                    {currentLeaseObj?.resiliatedAt && ` • Résilié le ${currentLeaseObj.resiliatedAt}`}
-                                    {currentLeaseObj?.reactivatedAt && ` • Réactivé le ${currentLeaseObj.reactivatedAt}`}
+                                    {` • Prise d'effet le ${targetLease?.startDate || selectedTenant.lease.startDate}`}
+                                    {targetLease?.resiliatedAt && ` • Résilié le ${targetLease.resiliatedAt}`}
+                                    {targetLease?.reactivatedAt && ` • Réactivé le ${targetLease.reactivatedAt}`}
                                   </span>
                                 </div>
                               </div>
@@ -1367,12 +1648,12 @@ export default function TenantsPage() {
                               <div className="flex items-center gap-2 self-end sm:self-auto">
                                 {/* Bouton Réactiver le bail sans démarches : disparaît au bout de 30 jours */}
                                 {isLeaseResiliated ? (
-                                  canReactivateLease(currentLeaseObj || selectedTenant.lease) ? (
+                                  canReactivateLease(targetLease || selectedTenant.lease) ? (
                                     <button
                                       type="button"
                                       onClick={() =>
                                         handleReactivateTenantLease(
-                                          selectedTenant.lease.id,
+                                          targetLeaseId,
                                           selectedTenant.fullName
                                         )
                                       }
@@ -1395,11 +1676,11 @@ export default function TenantsPage() {
                                     type="button"
                                     onClick={() =>
                                       setLeaseToTerminate({
-                                        id: selectedTenant.lease.id,
+                                        id: targetLeaseId,
                                         tenant: selectedTenant.fullName,
-                                        property: selectedTenant.property.name,
-                                        unit: selectedTenant.property.unit,
-                                        rent: selectedTenant.financials.monthlyRent,
+                                        property: activeLeaseDetails?.propertyName || selectedTenant.property.name,
+                                        unit: activeLeaseDetails?.unit || selectedTenant.property.unit,
+                                        rent: activeLeaseDetails?.monthlyRent || selectedTenant.financials.monthlyRent,
                                       })
                                     }
                                     className="py-1.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
@@ -1414,32 +1695,32 @@ export default function TenantsPage() {
                                   type="button"
                                   onClick={() => {
                                     generateLeasePDF({
-                                      id: selectedTenant.lease.id,
+                                      id: targetLeaseId,
                                       tenantName: selectedTenant.fullName,
                                       tenantPhone: selectedTenant.phone,
                                       tenantEmail: selectedTenant.email,
-                                      tenantAddress: selectedTenant.property.address,
-                                      emergencyContactName: selectedTenant.emergencyContact?.name || (selectedTenant.lease.id === 'BAIL-2026-762' || selectedTenant.fullName?.toUpperCase().includes('ODJE') ? 'ODJE Joseph' : undefined),
-                                      emergencyContactPhone: selectedTenant.emergencyContact?.phone || (selectedTenant.lease.id === 'BAIL-2026-762' || selectedTenant.fullName?.toUpperCase().includes('ODJE') ? '+229 01 66 68 06 88' : undefined),
-                                      emergencyContactRelation: selectedTenant.emergencyContact?.relation || (selectedTenant.lease.id === 'BAIL-2026-762' || selectedTenant.fullName?.toUpperCase().includes('ODJE') ? 'Proche / Famille' : undefined),
+                                      tenantAddress: activeLeaseDetails?.address || selectedTenant.property.address,
+                                      emergencyContactName: selectedTenant.emergencyContact?.name || (targetLeaseId === 'BAIL-2026-762' || selectedTenant.fullName?.toUpperCase().includes('ODJE') ? 'ODJE Joseph' : undefined),
+                                      emergencyContactPhone: selectedTenant.emergencyContact?.phone || (targetLeaseId === 'BAIL-2026-762' || selectedTenant.fullName?.toUpperCase().includes('ODJE') ? '+229 01 66 68 06 88' : undefined),
+                                      emergencyContactRelation: selectedTenant.emergencyContact?.relation || (targetLeaseId === 'BAIL-2026-762' || selectedTenant.fullName?.toUpperCase().includes('ODJE') ? 'Proche / Famille' : undefined),
                                       landlordName: 'VOGLOSSOU JOHANE',
                                       landlordPhone: '+229 01 95 44 44 30',
                                       landlordEmail: 'jobovog@gmail.com',
                                       landlordIfu: '0202463564916',
                                       landlordAddress: 'Haie Vive, Cotonou, Bénin',
-                                      propertyName: selectedTenant.property.name,
-                                      unit: selectedTenant.property.unit,
-                                      propertyLocation: selectedTenant.property.location || (selectedTenant.lease.id === 'BAIL-2026-762' ? 'Allada, Quartier Donou/Wakpleta, Bénin' : undefined),
-                                      propertyAddress: selectedTenant.property.address || (selectedTenant.lease.id === 'BAIL-2026-762' ? 'Quartier Donou/Wakpleta, Allada, Bénin' : undefined),
-                                      propertyCity: selectedTenant.property.city || (selectedTenant.lease.id === 'BAIL-2026-762' ? 'Allada' : undefined),
+                                      propertyName: activeLeaseDetails?.propertyName || selectedTenant.property.name,
+                                      unit: activeLeaseDetails?.unit || selectedTenant.property.unit,
+                                      propertyLocation: activeLeaseDetails?.location || selectedTenant.property.location || (targetLeaseId === 'BAIL-2026-762' ? 'Allada, Quartier Donou/Wakpleta, Bénin' : undefined),
+                                      propertyAddress: activeLeaseDetails?.address || selectedTenant.property.address || (targetLeaseId === 'BAIL-2026-762' ? 'Quartier Donou/Wakpleta, Allada, Bénin' : undefined),
+                                      propertyCity: activeLeaseDetails?.city || selectedTenant.property.city || (targetLeaseId === 'BAIL-2026-762' ? 'Allada' : undefined),
                                       country: 'Bénin',
                                       countryName: 'Bénin',
-                                      rent: selectedTenant.financials.monthlyRent,
-                                      deposit: selectedTenant.financials.deposit,
-                                      utilitiesDeposit: selectedTenant.lease.utilitiesDeposit,
-                                      startDate: selectedTenant.lease.startDate,
+                                      rent: activeLeaseDetails?.monthlyRent || selectedTenant.financials.monthlyRent,
+                                      deposit: activeLeaseDetails?.deposit || selectedTenant.financials.deposit,
+                                      utilitiesDeposit: targetLease?.utilitiesDeposit || selectedTenant.lease.utilitiesDeposit,
+                                      startDate: targetLease?.startDate || selectedTenant.lease.startDate,
                                     });
-                                    showToast(`Contrat de bail ${selectedTenant.lease.id} téléchargé en PDF officiel !`);
+                                    showToast(`Contrat de bail ${targetLeaseId} téléchargé en PDF officiel !`);
                                   }}
                                   className="py-1.5 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold shadow-sm transition-all cursor-pointer"
                                 >
@@ -1508,11 +1789,18 @@ export default function TenantsPage() {
                         <div className="space-y-4 animate-in fade-in duration-200">
                           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
                             <div className="flex items-center justify-between mb-3">
-                              <span className="text-xs font-black text-slate-900">
-                                État des Lieux d’Entrée
-                              </span>
+                              <div>
+                                <span className="text-xs font-black text-slate-900 block">
+                                  État des Lieux d’Entrée
+                                </span>
+                                {selectedTenant.leasesCount > 1 && (
+                                  <span className="text-[10px] text-brand-600 font-bold block mt-0.5">
+                                    Contrat {currentLeaseObj?.id || selectedTenant.lease.id} • {activeLeaseDetails?.unit}
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-[11px] text-slate-400 font-medium">
-                                Date : {selectedTenant.inspection.date}
+                                Date : {currentLeaseObj?.startDate || selectedTenant.inspection.date}
                               </span>
                             </div>
                             <p className="text-xs text-slate-700 mb-3 bg-white p-3 rounded-xl border border-slate-200">
@@ -1521,7 +1809,7 @@ export default function TenantsPage() {
                             <div className="flex items-center justify-between text-xs text-slate-500">
                               <span>{selectedTenant.inspection.photosCount} photos horodatées annexées</span>
                               <span className="text-emerald-600 font-bold">
-                                Contresigné par le locataire ✓
+                                Contresigné par le preneur [CONFORME]
                               </span>
                             </div>
                           </div>

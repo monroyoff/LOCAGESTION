@@ -44,6 +44,7 @@
 36. [Règle d'Or de Scellement Immuable des États des Lieux lors de la Signature Bilatérale du Bail](#36-règle-dor-de-scellement-immuable-des-états-des-lieux-lors-de-la-signature-bilatérale-du-bail)
 37. [Règle d'Or de Signalétique Universelle des Notifications & Badges Dynamiques sur la Cloche et le Menu Principal (Web, Mobile & App)](#37-règle-dor-de-signalétique-universelle-des-notifications--badges-dynamiques-sur-la-cloche-et-le-menu-principal-web-mobile--app)
 38. [Règle d'Or du Modèle Architectural Universel & Structure Standardisée des Contrats de Bail (Inspiré de BAIL-2026-762)](#38-règle-dor-du-modèle-architectural-universel--structure-standardisée-des-contrats-de-bail-inspiré-de-bail-2026-762)
+39. [Règle d'Or d'Unicité Absolue des Fiches Locataires, Déduplication Stricte & Gestion Multi-Baux dans le Répertoire Bailleurs](#39-règle-dor-dunicité-absolue-des-fiches-locataires-déduplication-stricte--gestion-multi-baux-dans-le-répertoire-bailleurs)
 
 ---
 
@@ -1421,6 +1422,44 @@ La rigueur structurelle est universelle, tandis que le contenu s'adapte de mani�
 3. **Contact d'Urgence Obligatoire :** Tout contrat de bail doit obligatoirement résoudre et faire figurer le contact d'urgence du locataire sous la forme `Urgence : Nom Prénom (Tél: Téléphone • Relation)`.
 4. **Localisation Géographique Fidèle :** La désignation du bien et sa localisation doivent refléter l'adresse réelle du bien loué (ex. `Allada, Quartier Donou/Wakpleta, Bénin`). Aucune adresse fictive ou arbitraire ne doit être insérée.
 5. **Inviolabilité Post-Signature :** Dès contresignature par le locataire, le contrat et ses états des lieux associés sont scellés et infalsifiables.
+
+---
+
+## 39. Règle d'Or d'Unicité Absolue des Fiches Locataires, Déduplication Stricte & Gestion Multi-Baux dans le Répertoire Bailleurs
+
+> **Principe d'inviolabilité & d'intégrité du Répertoire des Locataires (`/tenants`) :**  
+> Une personne physique ou morale preneuse de bail ne peut, sous aucun prétexte ni aucune circonstance technique, apparaître en double dans le répertoire d'un bailleur. Même si un même locataire souscrit plusieurs baux distincts avec le bailleur (ex. : habitation principale + local commercial, ou plusieurs lots résidentiels), sa fiche locataire demeure **strictement unique** dans la liste, et le compteur affiché en tête de page et de liste indique le nombre exact de locataires uniques sous contrat sous la forme standardisée `(X)`.
+
+### 1. Périmètre d'Affichage Strict : Locataires Sous Contrat Réel
+1. **Éligibilité Exclusive :** La liste `/tenants` affiche exclusivement et strictement les preneurs / locataires avec lesquels le bailleur connecté a effectivement conclu ou signé un contrat de bail (`isLeaseMatchingLandlord(lease, user)`).
+2. **Exclusion des Brouillons et Tiers Inconnus :** Aucun locataire fictif, bail démo résiduel ou profil sans relation contractuelle validée avec le bailleur ne peut être injecté dans la liste.
+
+### 2. Règle d'Unicité Absolue & Déduplication Déterministe
+1. **Une Seule Carte par Locataire :** Un preneur ne doit JAMAIS s'afficher 2 fois dans la liste, peu importe la multiplicité des contrats souscrits.
+2. **Résolution Canonique Multi-Facteurs de l'Identité Preneur :**
+   Le regroupement des baux s'opère par clé canonique prioritaire :
+   - Identité canonique certifiée (ex. `isCanonicalJojoVog` -> `canonical_jojo_vog`).
+   - Identifiant unique de compte utilisateur (`matchedUser.id` ou `lease.tenantId`).
+   - Adresse email normalisée (`areEmailsEqual`).
+   - Numéro de téléphone / WhatsApp normalisé (8 derniers chiffres significatifs via `arePhoneNumbersEqual`).
+   - Numéro de Matricule officiel certifié (ex. `LOCA-MAT-BJ-17635`).
+   - Nom complet canonique normalisé.
+
+### 3. Gestion Ergonomique & Financière du Multi-Baux
+Lorsqu'un locataire a souscrit plusieurs baux avec le bailleur (`leasesCount > 1`) :
+1. **Badge Distinctif sur la Carte :** Affichage d'un badge ambre dédié `<span className="bg-amber-50 text-amber-700">X baux souscrits</span>`.
+2. **Cumul Financier Transparent :** La carte de gauche et le panneau détail affichent le loyer mensuel cumulé de l'ensemble de ses contrats : `Loyer cumulé : X FCFA/mois (N baux)`.
+3. **Sélecteur de Baux Instantané (Panneau Détail) :**
+   - Un sélecteur de contrat sous forme de pilules cliquables (`[BAIL-2026-421] [BAIL-2026-422]`) est mis à la disposition du bailleur en tête de fiche.
+   - Le clic sur un bail adapte instantanément toutes les vues contextuelles : désignation du bien loué, adresse et repère local, loyer unitaire et caution, quittances associées, états des lieux d'entrée/sortie, et génération PDF conforme du contrat spécifique sélectionné.
+   - Les boutons d'action (Résilier le bail, Réactiver le bail sous 30 jours, Télécharger le PDF officiel) s'appliquent précisément au bail sélectionné sans impacter les autres contrats du même locataire.
+
+### 4. Signalétique Normalisée du Compteur en Tête de Page et de Liste `(X)`
+1. **Format Obligatoire entre Parenthèses :** Le nombre de locataires sous contrat doit impérativement être affiché entre parenthèses, selon la norme demandée (ex: `(2)` ou `(3)`).
+2. **Double Affichage Systématique :**
+   - **En-tête de la page principale :** À côté du titre `Répertoire des Locataires & Dossiers`, le badge numérique arbore la valeur exacte `({filteredTenants.length})` (ex. `(2)`).
+   - **En-tête de la colonne de gauche :** Immédiatement au-dessus du champ de recherche et des filtres, une barre dédiée arbore la mention `Locataires sous contrat ({filteredTenants.length})`.
+3. **Zéro Fausse Volumétrie :** Le compteur reflète rigoureusement le nombre de personnes physiques/morales uniques filtrées, éliminant tout comptage artificiel basé sur le nombre brut de contrats.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*
