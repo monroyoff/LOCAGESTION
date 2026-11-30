@@ -47,6 +47,7 @@
 39. [Règle d'Or d'Unicité Absolue des Fiches Locataires, Déduplication Stricte & Gestion Multi-Baux dans le Répertoire Bailleurs](#39-règle-dor-dunicité-absolue-des-fiches-locataires-déduplication-stricte--gestion-multi-baux-dans-le-répertoire-bailleurs)
 40. [Règle d'Or du Capital Confiance Initial (100/100), Échéance Loyer J+1 le 5 & Barème des Paliers de Solvabilité](#40-règle-dor-du-capital-confiance-initial-100100-échéance-loyer-j1-le-5--barème-des-paliers-de-solvabilité)
 41. [Règle d'Or des Notifications Push sur Écran de Verrouillage & Service Worker Mobile (Android, iOS & TWA)](#41-règle-dor-des-notifications-push-sur-écran-de-verrouillage--service-worker-mobile-android-ios--twa)
+42. [Règle d'Or de Visibilité Absolue et Accès Immédiat Mobile à la Contresignature des Baux (Web Mobile & Smartphone)](#42-règle-dor-de-visibilité-absolue-et-accès-immédiat-mobile-à-la-contresignature-des-baux-web-mobile--smartphone)
 
 ---
 
@@ -1576,6 +1577,42 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 3. **Compatibilité Totale Écosystème Mobile :**
    - **Android & TWA Play Store :** Allumage immédiat de l'écran, bannière lock screen et canal de notification prioritaire.
    - **Apple iOS (iPhone/iPad) :** Conforme aux standards Apple Web Push (iOS 16.4+) dès ajout de l'application sur l'écran d'accueil.
+
+---
+
+## 42. Règle d'Or de Visibilité Absolue et Accès Immédiat Mobile à la Contresignature des Baux (Web Mobile & Smartphone)
+
+> **RÈGLE CRITIQUE DE RESTITUTION VISUELLE & ACTIONNABLE DES BAUX EN ATTENTE SUR WEB MOBILE**  
+> **Dès lors qu'un bailleur transmet un contrat de bail officiel pour contresignature électronique (`status: 'en_attente_signature'`), ce contrat DOIT ÊTRE IMMÉDIATEMENT, DISTINCTEMENT ET UNIVERSELLEMENT VISIBLE AU TOUT PREMIER PLAN SUR LE SMARTPHONE DU LOCATAIRE EN WEB MOBILE, QUEL QUE SOIT L'ONGLET OUVERT (ACCUEIL, MON BAIL, QUITTANCES, EDL, SOLVABILITÉ), AVEC UN ACCÈS DIRECT EN 1 CLIC À LA SIGNATURE TACTILE OU PARAPHE.**
+
+### 1. Analyse des Causes Racines & Défaillances Éliminées sur Web Mobile
+1. **Absence de Bannière Haute Visibilité Dédiée Mobile :**
+   Sur les écrans de smartphones (viewport étroit $\le 768\text{px}$), les bannières nichées au cœur des listes scrollables ou conditionnées à un sous-onglet spécifique (`bailSubTab === 'tout'`) n'étaient pas visibles immédiatement par le locataire à son ouverture de session.
+2. **Cloisonnement par Onglet Éliminé :**
+   Si le preneur arrivait sur `/portal` ou naviguait vers un autre onglet, il perdait la trace du contrat à signer. L'alerte contractuelle mobile est désormais **omniprésente et persistante sur l'ensemble des vues du portail résident** tant que la signature n'a pas été apposée.
+3. **Robustesse de la Détection & Tolérance Nom / Matricule :**
+   Le rapprochement du bail avec le locataire connecté (`isLeaseMatchingUser`) prend en compte de manière tolérante :
+   - Le **Matricule Officiel** complet (`LOCA-MAT-BJ-94454`) ou sa séquence numérique (`94454`).
+   - L'inversion prénom/nom et la casse par décomposition tokenisée des mots (`Wilfried KINTOMONHO` $\equiv$ `KINTOMONHO Wilfried`).
+   - L'identifiant de bail transmis en paramètre d'URL (`queryLeaseId`).
+
+### 2. Spécifications Ergonomiques & Graphiques de la Bannière Mobile
+1. **Positionnement Périphérique Prioritaire (`lg:hidden`) :**
+   - Positionnée immédiatement sous le header et **au-dessus des onglets segmentés**, en tête absolue de la vue mobile.
+   - Style distinctif : Gradient Ambre vif (`from-amber-500 via-amber-600 to-amber-700`), bordure dorée `border-2 border-amber-300`, halo d'attention `ring-4 ring-amber-500/25` et icône stylet animée (`animate-bounce`).
+2. **Transparence Contractuelle Immédiate :**
+   - Badge officiel : `Signature Requise` et référence scellée (ex: `BAIL-2026-230`).
+   - Désignation précise du bien et du lot loué (ex: `Chambre salon sanitaire avec staff + Hall`).
+   - Synthèse financière : Loyer mensuel certifié et identité du bailleur ayant signé.
+3. **Bouton d'Action Directe Tactile en 1 Clic :**
+   - Bouton géant contrasté : **« ✍️ Examiner & Signer mon Contrat maintenant »**.
+   - Déclenche instantanément la modal de contresignature électronique (`TenantSignLeaseModal`) sans navigation intermédiaire.
+
+### 3. Signalétique Dynamique dans la Barre d'Onglets Mobile
+1. **Badge d'Alerte Pulsant sur l'Onglet Contrat :**
+   - L'onglet `Mon Bail & Contrat` arbore un badge rougeoyant / ambre pulsant **« À signer »** sur smartphone pour guider visuellement l'usager dès son entrée.
+2. **Pérennité dans la Sous-Section Bail :**
+   - À l'intérieur de l'onglet `Mon Bail & Contrat`, la carte du contrat à signer reste immuablement affichée en tête même si le locataire consulte d'autres sous-onglets (`edl`, `identite`, `bailleur`).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

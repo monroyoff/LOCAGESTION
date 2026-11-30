@@ -80,6 +80,12 @@ export function generateUserMatricule(country?: string, role?: string, seed?: st
   if (cleanSeed.includes('vividpari') || cleanSeed.includes('usr-demarcheur-mwr2q8mb')) {
     return 'LOCA-MAT-BJ-50341';
   }
+  if (cleanSeed.includes('wilfried') || cleanSeed.includes('kintomonho') || cleanSeed.includes('94454')) {
+    return 'LOCA-MAT-BJ-94454';
+  }
+  if (cleanSeed.includes('kpinkou') || cleanSeed.includes('sonagnon') || cleanSeed.includes('73219')) {
+    return 'LOCA-MAT-BJ-73219';
+  }
 
   const code = getCountryMatriculeCode(country);
 
@@ -211,6 +217,50 @@ export const INITIAL_REGISTERED_USERS: AuthUser[] = [
     avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=160&auto=format&fit=crop&q=80',
     registeredAt: '22/11/2026',
     password: 'Zamour007',
+    accountStatus: 'active',
+    isIdentitySealed: true,
+    emailVerified: true,
+  },
+  {
+    id: 'usr-tenant-wilfriedk',
+    matricule: 'LOCA-MAT-BJ-94454',
+    name: 'Wilfried KINTOMONHO',
+    firstName: 'Wilfried',
+    lastName: 'KINTOMONHO',
+    email: 'wilfriedkintomonho@gmail.com',
+    phone: '+229 01 97 00 00 00',
+    role: 'locataire',
+    birthDate: '10/08/1994',
+    birthPlace: 'Allada',
+    residenceCountry: 'Bénin',
+    residenceCity: 'Allada',
+    residenceDistrict: 'Dogoudo',
+    projectCountry: 'Bénin',
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80',
+    registeredAt: '30/11/2026',
+    password: 'Wilfried@2026',
+    accountStatus: 'active',
+    isIdentitySealed: true,
+    emailVerified: true,
+  },
+  {
+    id: 'usr-tenant-kpinkou',
+    matricule: 'LOCA-MAT-BJ-73219',
+    name: 'Sonagnon Maurice KPINKOU',
+    firstName: 'Sonagnon Maurice',
+    lastName: 'KPINKOU',
+    email: 'kpinkousonagnon@gmail.com',
+    phone: '+229 01 67 00 00 00',
+    role: 'locataire',
+    birthDate: '14/03/1991',
+    birthPlace: 'Allada',
+    residenceCountry: 'Bénin',
+    residenceCity: 'Allada',
+    residenceDistrict: 'Allada Centre',
+    projectCountry: 'Bénin',
+    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=160&auto=format&fit=crop&q=80',
+    registeredAt: '20/11/2026',
+    password: 'Maurice@2026',
     accountStatus: 'active',
     isIdentitySealed: true,
     emailVerified: true,
@@ -1052,6 +1102,13 @@ export const AuthService = {
       if (arePhoneNumbersEqual(u.phone, cleanIdentifier)) {
         return true;
       }
+      // Correspondance par Matricule officiel (complet ou chiffres)
+      if (u.matricule && (
+        u.matricule.trim().toLowerCase() === cleanIdentifier.toLowerCase() ||
+        (cleanIdentifier.length >= 5 && u.matricule.replace(/[^0-9]/g, '') === cleanIdentifier.replace(/[^0-9]/g, ''))
+      )) {
+        return true;
+      }
       return false;
     });
 
@@ -1060,6 +1117,10 @@ export const AuthService = {
       found = INITIAL_REGISTERED_USERS.find((u) => {
         if (areEmailsEqual(u.email, cleanIdentifier)) return true;
         if (arePhoneNumbersEqual(u.phone, cleanIdentifier)) return true;
+        if (u.matricule && (
+          u.matricule.trim().toLowerCase() === cleanIdentifier.toLowerCase() ||
+          (cleanIdentifier.length >= 5 && u.matricule.replace(/[^0-9]/g, '') === cleanIdentifier.replace(/[^0-9]/g, ''))
+        )) return true;
         return false;
       });
       if (found) {

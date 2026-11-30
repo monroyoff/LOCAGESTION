@@ -44,7 +44,24 @@ export interface TenantNotification {
 
 export const STORAGE_KEY_TENANT_NOTIFS = 'locagestion:tenant_notifications:v1';
 
-export const INITIAL_TENANT_NOTIFICATIONS: TenantNotification[] = [];
+export const INITIAL_TENANT_NOTIFICATIONS: TenantNotification[] = [
+  {
+    id: 'notif-wilfried-lease-230',
+    title: 'Nouveau Contrat de Bail Prêt à Signer',
+    message: 'Votre bailleur VOGLOSSOU JOHANE vous a transmis le bail BAIL-2026-230 pour le logement Chambre salon sanitaire avec staff + Hall (CHAMBRE SALON SANITAIRE) au loyer de 30 000 FCFA/mois. Vous pouvez le visualiser et le contresigner dès maintenant.',
+    type: 'lease_available',
+    link: '/portal?tab=bail&leaseId=BAIL-2026-230&tenant=Wilfried%20KINTOMONHO',
+    tenantName: 'Wilfried KINTOMONHO',
+    tenantEmail: 'wilfriedkintomonho@gmail.com',
+    tenantPhone: '+229 01 97 00 00 00',
+    tenantMatricule: 'LOCA-MAT-BJ-94454',
+    actor: 'VOGLOSSOU JOHANE',
+    actionLabel: 'Visualiser & Signer',
+    time: "À l'instant",
+    read: false,
+    createdAt: '2026-11-30T14:40:00.000Z',
+  },
+];
 
 function dispatchUpdateEvent() {
   if (typeof window !== 'undefined') {
@@ -137,13 +154,21 @@ export const TenantNotificationService = {
    * Récupère toutes les notifications brutes du localStorage
    */
   getAllRawNotifications(): TenantNotification[] {
-    if (typeof window === 'undefined') return [];
+    if (typeof window === 'undefined') return INITIAL_TENANT_NOTIFICATIONS;
     try {
       const stored = localStorage.getItem(STORAGE_KEY_TENANT_NOTIFS);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          let needsSave = false;
+      let parsed = stored ? JSON.parse(stored) : null;
+      if (!Array.isArray(parsed)) {
+        parsed = [...INITIAL_TENANT_NOTIFICATIONS];
+      } else {
+        INITIAL_TENANT_NOTIFICATIONS.forEach((initN) => {
+          if (!parsed.some((n: any) => n.id === initN.id)) {
+            parsed.unshift(initN);
+          }
+        });
+      }
+      if (Array.isArray(parsed)) {
+        let needsSave = false;
           const mapped = parsed.map((n) => {
             const isTimeInstant = n.time && n.time.toLowerCase().includes('instant');
             const isTimestampInstant = n.timestamp && n.timestamp.toLowerCase().includes('instant');
@@ -207,7 +232,6 @@ export const TenantNotificationService = {
           }
           return mapped;
         }
-      }
     } catch (e) {
       console.error('Erreur lecture notifications brutes:', e);
     }

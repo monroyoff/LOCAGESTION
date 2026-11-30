@@ -413,14 +413,14 @@ function TenantPortalContent() {
 
     let pl: Lease | undefined = undefined;
     if (queryLeaseId) {
-      pl = allLeases.find((l) => l.id === queryLeaseId && l.status === 'en_attente_signature' && !l.signedByTenant && !dismissed.includes(l.id));
+      pl = allLeases.find((l) => l.id === queryLeaseId && l.status === 'en_attente_signature' && !l.signedByTenant);
     }
     if (!pl && queryCode) {
-      pl = allLeases.find((l) => l.invitationCode === queryCode && l.status === 'en_attente_signature' && !l.signedByTenant && !dismissed.includes(l.id));
+      pl = allLeases.find((l) => l.invitationCode === queryCode && l.status === 'en_attente_signature' && !l.signedByTenant);
     }
     if (!pl && queryTenant) {
       const tenantMatch = LeaseService.getPendingLeaseForTenant(queryTenant);
-      if (tenantMatch && !tenantMatch.signedByTenant && !dismissed.includes(tenantMatch.id)) {
+      if (tenantMatch && !tenantMatch.signedByTenant) {
         pl = tenantMatch;
       }
     }
@@ -443,18 +443,33 @@ function TenantPortalContent() {
       if (user.id && l.tenantId && user.id === l.tenantId) {
         return true;
       }
-      // 4. Matricule unique
-      if (user.matricule && leaseMat && user.matricule === leaseMat) {
-        return true;
+      // 4. Matricule unique (complet ou numérique)
+      if (user.matricule && leaseMat) {
+        if (user.matricule.trim().toLowerCase() === leaseMat.trim().toLowerCase()) return true;
+        const uNum = user.matricule.replace(/[^0-9]/g, '');
+        const lNum = leaseMat.replace(/[^0-9]/g, '');
+        if (uNum && lNum && uNum === lNum) return true;
       }
       // 5. Téléphone normalisé
       if (user.phone && l.tenantPhone && arePhoneNumbersEqual(user.phone, l.tenantPhone)) {
         return true;
       }
-      // 6. Nom exact
-      if (user.name && l.tenant && user.name.trim().toLowerCase() === l.tenant.trim().toLowerCase()) {
-        return true;
+      // 6. Nom exact ou concordance souple des mots du nom (inversion Nom/Prénom)
+      if (user.name && l.tenant) {
+        const uClean = user.name.trim().toLowerCase();
+        const lClean = l.tenant.trim().toLowerCase();
+        if (uClean === lClean) return true;
+        const uWords = uClean.split(/\s+/).filter(Boolean);
+        const lWords = lClean.split(/\s+/).filter(Boolean);
+        if (uWords.length >= 2 && lWords.length >= 2) {
+          if (uWords.every((w) => lWords.includes(w)) || lWords.every((w) => uWords.includes(w))) {
+            return true;
+          }
+        }
       }
+      // 7. Demande explicite par ID de bail dans l'URL ou code d'invitation
+      if (queryLeaseId && l.id === queryLeaseId) return true;
+      if (queryCode && l.invitationCode === queryCode) return true;
       return false;
     };
 
@@ -464,7 +479,6 @@ function TenantPortalContent() {
         (l) =>
           l.status === 'en_attente_signature' &&
           !l.signedByTenant &&
-          !dismissed.includes(l.id) &&
           isLeaseMatchingUser(l)
       );
     }
@@ -473,6 +487,9 @@ function TenantPortalContent() {
 
     // Sélection intelligente et prioritaire du bail du locataire connecté
     const matchingLeases = allLeases.filter((l) => (user && isLeaseMatchingUser(l)));
+    if (pl && !matchingLeases.some((l) => l.id === pl!.id)) {
+      matchingLeases.unshift(pl);
+    }
 
     matchingLeases.sort((a, b) => {
       // 1. Demande explicite par ID dans l'URL
@@ -1504,6 +1521,58 @@ function TenantPortalContent() {
             <SkeletonPortalDashboard />
           ) : (
             <>
+              {/* BANNIÈRE HERO WEB MOBILE - CONTRAT DE BAIL EN ATTENTE DE SIGNATURE EN PRIORITÉ ABSOLUE */}
+              {pendingLease && pendingLease.status === 'en_attente_signature' && !pendingLease.signedByTenant && (
+                <div className="lg:hidden p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white shadow-xl border-2 border-amber-300 ring-4 ring-amber-500/25 space-y-3.5 animate-in slide-in-from-top-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-white text-amber-600 flex items-center justify-center shrink-0 shadow-md animate-bounce">
+                        <PenTool className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-white text-amber-900 shadow-xs">
+                            Signature Requise
+                          </span>
+                          <span className="text-xs font-black tracking-wide bg-amber-900/40 px-2 py-0.5 rounded-md text-amber-100">
+                            {pendingLease.id}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-black text-white mt-1 line-clamp-1">
+                          {pendingLease.unit}
+                        </h3>
+                        <p className="text-[11px] text-amber-100 line-clamp-1">
+                          {pendingLease.propertyLocation || pendingLease.property}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-[11px] bg-black/20 rounded-2xl p-2.5">
+                    <div>
+                      <span className="text-amber-200 text-[10px] block">Loyer mensuel :</span>
+                      <strong className="text-white text-xs">{formatFCFA(pendingLease.rent)} / mois</strong>
+                    </div>
+                    <div>
+                      <span className="text-amber-200 text-[10px] block">Transmis par :</span>
+                      <strong className="text-white text-xs truncate block">{pendingLease.landlordName || 'Le Bailleur'}</strong>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSigningLease(pendingLease);
+                      setIsSignModalOpen(true);
+                    }}
+                    className="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-amber-50 text-amber-950 font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
+                  >
+                    <PenTool className="w-4 h-4 text-amber-600" />
+                    <span>✍️ Examiner & Signer mon Contrat maintenant</span>
+                  </button>
+                </div>
+              )}
+
               {/* Top Segmented Navigation Tabs (Parfaitement accessible et défilable sur Web & Mobile) */}
               <div className="resident-subbar flex items-center gap-1.5 p-1.5 bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-x-auto scrollbar-none touch-pan-x">
             <button
@@ -1556,14 +1625,18 @@ function TenantPortalContent() {
             >
               <FileText className="w-4 h-4" />
               <span>Mon Bail & Contrat</span>
-              {activeTab !== 'bail' && (() => {
+              {pendingLease && pendingLease.status === 'en_attente_signature' && !pendingLease.signedByTenant ? (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white animate-pulse">
+                  À signer
+                </span>
+              ) : (activeTab !== 'bail' && (() => {
                 const unreadLeaseNotifs = portalNotifs.filter((n) => !n.read && (n.type === 'lease_available' || n.type === 'lease_reactivated' || n.type === 'lease_resiliated')).length;
                 return unreadLeaseNotifs > 0 ? (
                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-blue-500 text-white animate-pulse">
                     {unreadLeaseNotifs}
                   </span>
                 ) : null;
-              })()}
+              })())}
             </button>
 
             <button
@@ -3076,7 +3149,7 @@ function TenantPortalContent() {
               {(bailSubTab === 'tout' || bailSubTab === 'bail_etat') && (
                 <div className="space-y-6">
                   {/* Contrat en Attente de Signature si présent */}
-                  {pendingLease && !dismissedLeaseIds.includes(pendingLease.id) && pendingLease.status === 'en_attente_signature' && !pendingLease.signedByTenant && (
+                  {pendingLease && pendingLease.status === 'en_attente_signature' && !pendingLease.signedByTenant && (
                     <div className="relative bg-gradient-to-br from-amber-50 to-amber-100/60 rounded-3xl p-6 sm:p-7 border-2 border-amber-300 shadow-md space-y-4 ring-2 ring-amber-400/30">
                       <button
                         type="button"
