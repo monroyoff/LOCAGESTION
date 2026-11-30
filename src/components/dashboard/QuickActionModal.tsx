@@ -22,8 +22,9 @@ import { LeaseService, Lease } from '@/lib/services/lease-service';
 import { PropertyService } from '@/lib/services/property-service';
 import { AuthService } from '@/lib/services/auth-service';
 import { PlanService } from '@/lib/services/plan-service';
+import { PaymentService } from '@/lib/services/payment-service';
 import { UpgradePlanModal } from '@/components/plans/UpgradePlanModal';
-import { Property } from '@/lib/types';
+import { Property, PaymentTransaction } from '@/lib/types';
 
 interface QuickActionModalProps {
   actionType: 'new_lease' | 'new_payment' | 'new_property' | null;
@@ -40,6 +41,7 @@ export function QuickActionModal({
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('wave');
   const [periodChoice, setPeriodChoice] = useState('Novembre 2026');
+  const [transactionRef, setTransactionRef] = useState('');
   const [propertyChoice, setPropertyChoice] = useState('');
   const [unitChoice, setUnitChoice] = useState('');
   const [propertiesList, setPropertiesList] = useState<{ id: string; name: string }[]>([]);
@@ -122,12 +124,31 @@ export function QuickActionModal({
     setTenantName(l.tenant);
     setPropertyChoice(l.property);
     setUnitChoice(l.unit);
-    if (!amount || amount === '0') {
-      setAmount(String(l.rent || ''));
+    // Retrouver immédiatement le montant de loyer et pré-remplir le champ Montant Perçu
+    if (l.rent) {
+      setAmount(String(l.rent));
     }
     setIsDropdownOpen(false);
     setIsCustomTenant(false);
     setSearchQuery('');
+  };
+
+  const handleTenantNameChange = (name: string) => {
+    setTenantName(name);
+    const q = name.toLowerCase().trim();
+    const matched = leasesList.find(
+      (l) =>
+        (l.tenant || '').toLowerCase().trim() === q ||
+        `${l.tenant} (${l.property} - ${l.unit})`.toLowerCase().trim() === q
+    );
+    if (matched) {
+      setSelectedLease(matched);
+      setPropertyChoice(matched.property);
+      setUnitChoice(matched.unit);
+      if (matched.rent) {
+        setAmount(String(matched.rent));
+      }
+    }
   };
 
   const handleClearSelection = () => {
@@ -165,7 +186,50 @@ export function QuickActionModal({
         setShowUpgradeModal(true);
         return;
       }
-      const msg = `Encaissement de ${formatFCFA(amount)} (${periodChoice}) enregistré avec succès pour ${tenantName || 'le locataire'}.`;
+
+      const rentVal = parseInt(amount, 10) || 0;
+      const receiptNum = `QUITT-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const newTxId = `pay-enc-${Date.now()}`;
+      const nowStr = new Date().toLocaleDateString('fr-FR');
+
+      const matchedLease = selectedLease || leasesList.find((l) => (l.tenant || '').toLowerCase().trim() === tenantName.toLowerCase().trim());
+
+      const newPayment: PaymentTransaction = {
+        id: newTxId,
+        receiptNumber: receiptNum,
+        leaseId: matchedLease?.id || 'BAIL-DIRECT',
+        tenantId: matchedLease?.tenantId || `usr-${Date.now()}`,
+        tenantName: tenantName.trim(),
+        tenantAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80',
+        tenantPhone: matchedLease?.tenantPhone || '',
+        tenantEmail: matchedLease?.tenantEmail || '',
+        tenantMatricule: matchedLease?.tenantMatricule,
+        propertyName: matchedLease?.property || propertyChoice || 'Bien Locatif',
+        unitNumber: matchedLease?.unit || unitChoice || 'Lot principal',
+        landlordName: currentUser?.name || 'Bailleur Propriétaire',
+        landlordId: currentUser?.id,
+        landlordEmail: currentUser?.email,
+        landlordPhone: currentUser?.phone,
+        amount: rentVal,
+        expectedAmount: matchedLease?.rent || rentVal,
+        period: periodChoice,
+        paymentDate: nowStr,
+        method: method as any,
+        status: 'paye',
+        isVerified: true,
+        transactionRef: transactionRef.trim() || `TRX-${Date.now().toString().slice(-6)}`,
+        notes: `Encaissement enregistré par le bailleur (${periodChoice}). Réf: ${transactionRef.trim() || 'N/A'}`,
+      };
+
+      try {
+        const verified = PaymentService.getVerifiedPayments();
+        PaymentService.saveVerifiedPayments([newPayment, ...verified]);
+      } catch (err) {
+        console.error('Erreur enregistrement transaction paiement:', err);
+      }
+
+      const refText = transactionRef.trim() ? ` (Réf: ${transactionRef.trim()})` : '';
+      const msg = `Encaissement de ${formatFCFA(amount)} (${periodChoice}) enregistré avec succès pour ${tenantName || 'le locataire'}${refText}.`;
       onSuccess(msg);
       notifySave(msg, 'Encaissement enregistré !');
     } else if (actionType === 'new_lease') {
@@ -369,7 +433,7 @@ export function QuickActionModal({
                         type="text"
                         required
                         value={tenantName}
-                        onChange={(e) => setTenantName(e.target.value)}
+                        onChange={(e) => handleTenantNameChange(e.target.value)}
                         placeholder="Nom complet du locataire (ex: Babatundé Johnson)"
                         className="w-full pl-10 pr-28 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-400 transition-all"
                       />
@@ -521,6 +585,23 @@ export function QuickActionModal({
                     <option value="especes">Espèces (Reçu direct)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center justify-between">
+                  <span>Référence de la transaction (ID Transfert / Reçu)</span>
+                  <span className="text-[10px] text-slate-400 font-normal">Recommandé</span>
+                </label>
+                <input
+                  type="text"
+                  value={transactionRef}
+                  onChange={(e) => setTransactionRef(e.target.value)}
+                  placeholder="Ex: TRX-WAVE-89234, MTN-MOMO-74128, MOOV-52190..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold font-mono text-slate-800 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-400 transition-all"
+                />
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Numéro unique délivré par l'opérateur (Wave, MTN, Moov, Orange) ou identifiant du bordereau.
+                </p>
               </div>
 
               {/* Alerte Anti-Contournement Formule Sérénité */}
