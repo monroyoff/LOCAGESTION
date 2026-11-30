@@ -6,6 +6,7 @@ import { areEmailsEqual, arePhoneNumbersEqual } from './auth-service';
 import { resolveNotificationDate, compareNotificationsDesc } from '../money/format';
 import { isUserConversationAuthor } from './conversation-service';
 import { SoundService } from './sound-service';
+import { PushNotificationService } from './push-notification-service';
 
 export type LeaseStatus =
   | 'actif'
@@ -237,6 +238,7 @@ export interface LandlordNotification {
   paymentId?: string;
   noticeId?: string;
   tenantName?: string;
+  link?: string;
   unit?: string;
   property?: string;
   urgency?: string;
@@ -1539,6 +1541,16 @@ export const LeaseService = {
       // Signal sonore universel instantané
       try {
         SoundService.playNotificationSound();
+      } catch {}
+
+      // Notification Push & Réveil de l'Écran de Verrouillage Smartphone (Android / iOS / TWA)
+      try {
+        PushNotificationService.showLockScreenNotification({
+          title: enriched.title || 'LOCAGESTION — Alerte Bailleur',
+          message: enriched.message,
+          link: enriched.link || '/dashboard',
+          tag: enriched.id,
+        });
       } catch {}
 
       window.dispatchEvent(new CustomEvent('locagestion:notifications_updated'));

@@ -46,6 +46,7 @@
 38. [Règle d'Or du Modèle Architectural Universel & Structure Standardisée des Contrats de Bail (Inspiré de BAIL-2026-762)](#38-règle-dor-du-modèle-architectural-universel--structure-standardisée-des-contrats-de-bail-inspiré-de-bail-2026-762)
 39. [Règle d'Or d'Unicité Absolue des Fiches Locataires, Déduplication Stricte & Gestion Multi-Baux dans le Répertoire Bailleurs](#39-règle-dor-dunicité-absolue-des-fiches-locataires-déduplication-stricte--gestion-multi-baux-dans-le-répertoire-bailleurs)
 40. [Règle d'Or du Capital Confiance Initial (100/100), Échéance Loyer J+1 le 5 & Barème des Paliers de Solvabilité](#40-règle-dor-du-capital-confiance-initial-100100-échéance-loyer-j1-le-5--barème-des-paliers-de-solvabilité)
+41. [Règle d'Or des Notifications Push sur Écran de Verrouillage & Service Worker Mobile (Android, iOS & TWA)](#41-règle-dor-des-notifications-push-sur-écran-de-verrouillage--service-worker-mobile-android-ios--twa)
 
 ---
 
@@ -1526,6 +1527,46 @@ En cas de retard constaté après le 5 du mois $J+1$ :
 ### 4. Restitution & Mise à Jour Universelle des Comptes Locataires
 1. **Recalcul Automatique Instantané :** L'ensemble des fiches locataires de la plateforme (`/tenants`, `/portal`, `/admin`) calculent leur score en temps réel via `TenantScoringService.calculateScore`.
 2. **Restauration des Comptes Indûment Pénalisés :** Tous les comptes de locataires ayant été erronément affichés à 65/100 (tels qu'Olouwatoyin Richard ODJE ou Théodora DJIGLA) retrouvent instantanément leur note légitime de **100/100 avec badge Vert Vif**, sans résidu de fausse pénalité.
+
+---
+
+## 41. Règle d'Or des Notifications Push sur Écran de Verrouillage & Service Worker Mobile (Android, iOS & TWA)
+
+> **RÈGLE CRITIQUE D'ALERTES MOBILES EN TEMPS RÉEL SUR ÉCRAN VERROUILLÉ**  
+> **Toutes les notifications de la plateforme LOCAGESTION (Paiements & Quittances, Baux & Contresignatures, Pannes & Interventions urgentes, Messages & Discussions directes) doivent obligatoirement pouvoir réveiller le smartphone de l'utilisateur et s'afficher directement sur son écran de verrouillage (Lock Screen), même lorsque le téléphone est en veille, verrouillé ou que l'application est fermée.**
+
+### 1. Architecture Technique Fondée sur le Service Worker Mobile (`/sw.js`)
+1. **Service Worker d'Arrière-Plan Dédié (`public/sw.js`) :**
+   - Un script d'écoute système actif en permanence sur le terminal de l'utilisateur (Android, iOS 16.4+, PWA, TWA Google Play Store et navigateurs modernes).
+   - Enregistrement automatique et transparent au montage de l'application via `PushNotificationService.init()`.
+2. **Propriétés Obligatoires pour Écran de Verrouillage :**
+   Toute notification générée par le système doit impérativement comporter :
+   - `requireInteraction: true` : maintien persistant sur l'écran verrouillé jusqu'à action ou balayage volontaire de l'utilisateur.
+   - `renotify: true` : réveil immédiat de l'écran et déclenchement sonore/vibratoire même en cas d'alertes successives.
+   - `vibrate: [250, 100, 250, 100, 250]` : motif de vibration mobile distinctif à triple impulsion.
+   - `icon: '/icon-192.png'` et `badge: '/icon-192.png'` : identité visuelle officielle LOCAGESTION.
+   - `data: { url: ... }` : redirection directe en 1 clic vers l'élément concerné (ex: `/portal?tab=bail`, `/leases`, `/incidents`, `/messages`).
+   - `actions: [{ action: 'open', title: 'Ouvrir' }, { action: 'close', title: 'Fermer' }]` : boutons d'interaction rapide natifs sur l'écran verrouillé.
+
+### 2. Événements Majeurs Déclenchant le Push sur Écran Verrouillé
+Le déclenchement d'une alerte sur écran de verrouillage est universel et instantané sur :
+1. **Encaissements & Loyers :** Confirmation de paiement reçu (pour le bailleur) et délivrance de quittance certifiée (pour le locataire).
+2. **Contrats & Signatures :** Notification de bail prêt à signer, contresignature électronique bilatérale validée, ou réactivation de bail.
+3. **Pannes & Maintenance d'Urgence :** Déclaration d'incident domestique grave (fuite, coupure électrique, serrurerie) ou intervention programmée d'un artisan.
+4. **Messagerie Sécurisée :** Réception d'un message direct entre le bailleur et le preneur.
+5. **Mises en Demeure & Relances :** Réception d'un avis d'échéance ou d'une mise en demeure formelle.
+
+### 3. Gestion de l'Autorisation & Contrôles Utilisateurs
+1. **Bandeau d'Activation Tactile (`LockScreenPushPrompt.tsx`) :**
+   - Invitation discrète et élégante proposée à l'utilisateur sur mobile et desktop pour autoriser l'affichage sur écran verrouillé.
+   - Possibilité d'activer en 1 seul tap (`Activer maintenant`) ou de différer (`Plus tard`).
+2. **Contrôle Intégré dans le Menu Notifications (`Header.tsx`) :**
+   - La cloche de notifications affiche en permanence l'état du push sur écran de verrouillage :
+     - Badge vert pulsant : `✓ Actif (Push Mobile)` si accordé.
+     - Bouton d'action directe : `🔔 Activer sur l'écran` si non activé.
+3. **Compatibilité Totale Écosystème Mobile :**
+   - **Android & TWA Play Store :** Allumage immédiat de l'écran, bannière lock screen et canal de notification prioritaire.
+   - **Apple iOS (iPhone/iPad) :** Conforme aux standards Apple Web Push (iOS 16.4+) dès ajout de l'application sur l'écran d'accueil.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

@@ -4,6 +4,7 @@ import { AuthUser } from '../types';
 import { AuthService, areEmailsEqual, arePhoneNumbersEqual } from './auth-service';
 import { resolveNotificationDate, compareNotificationsDesc } from '../money/format';
 import { SoundService } from './sound-service';
+import { PushNotificationService } from './push-notification-service';
 
 export type TenantNotificationType =
   | 'receipt_issued'
@@ -403,6 +404,15 @@ export const TenantNotificationService = {
         // Signal sonore universel instantané
         try {
           SoundService.playNotificationSound();
+        } catch {}
+        // Notification Push & Réveil de l'Écran de Verrouillage Smartphone (Android / iOS / TWA)
+        try {
+          PushNotificationService.showLockScreenNotification({
+            title: newNotif.title || 'LOCAGESTION — Alerte Résident',
+            message: newNotif.message,
+            link: newNotif.link || '/portal',
+            tag: newNotif.id,
+          });
         } catch {}
         // Poussée immédiate vers le serveur central pour synchronisation mobile instantanée
         fetch('/api/sync', {

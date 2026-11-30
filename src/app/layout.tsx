@@ -7,6 +7,7 @@ import { GlobalCenterToast } from '@/components/ui/GlobalCenterToast';
 import { GlobalSyncProvider } from '@/components/layout/GlobalSyncProvider';
 import { FedaPayReturnHandler } from '@/components/layout/FedaPayReturnHandler';
 import { SuperAdminImpersonationBanner } from '@/components/layout/SuperAdminImpersonationBanner';
+import { LockScreenPushPrompt } from '@/components/notifications/LockScreenPushPrompt';
 
 import { SITE_CONFIG } from '@/lib/config/site';
 
@@ -118,6 +119,7 @@ export default function RootLayout({
             <GlobalDownloadToast />
             <GlobalCenterToast />
             <FedaPayReturnHandler />
+            <LockScreenPushPrompt />
           </GlobalSyncProvider>
         </SpaceProvider>
       </body>

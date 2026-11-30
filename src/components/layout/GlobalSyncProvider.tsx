@@ -2,13 +2,17 @@
 
 import { useEffect } from 'react';
 import { SyncService } from '@/lib/services/sync-service';
+import { PushNotificationService } from '@/lib/services/push-notification-service';
 
 export function GlobalSyncProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // 1. Initialisation du moteur de synchronisation temps réel des données Web <-> Mobile <-> Android
     SyncService.init();
 
-    // 2. Détection automatique et transparente des nouvelles versions déployées (TWA Android & Mobile)
+    // 2. Initialisation du Service Worker pour les alertes sur écran de verrouillage
+    PushNotificationService.init();
+
+    // 3. Détection automatique et transparente des nouvelles versions déployées (TWA Android & Mobile)
     const checkVersion = async () => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
         return; // Ne pas solliciter le serveur si l'onglet est masqué ou en arrière-plan
