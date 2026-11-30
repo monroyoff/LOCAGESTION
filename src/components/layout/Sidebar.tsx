@@ -234,115 +234,29 @@ export function Sidebar({
       const sigs = getSectionSignatures(section);
       addSeenSignaturesForSection(section, sigs);
 
-      if (isTenant) {
-        const tNotifs = TenantNotificationService.getNotifications(context.user).filter((n) => !n.read);
-        if (section === 'messages') {
-          tNotifs.forEach((n) => {
-            if (n.type === 'chat_message' || n.link?.includes('/messages')) {
-              TenantNotificationService.markAsRead(n.id);
-            }
-          });
-          const allConvs = ConversationService.getAllConversations();
-          let convChanged = false;
-          const updatedConvs = allConvs.map((c) => {
-            if ((c.unreadCount || c.hasUnread) && c.unreadBy === 'locataire') {
-              convChanged = true;
-              return { ...c, unreadCount: 0, hasUnread: false, isRead: true };
-            }
-            return c;
-          });
-          if (convChanged) ConversationService.saveConversations(updatedConvs);
-          setUnreadMessagesCount(0);
-        } else if (section === 'notices') {
-          tNotifs.forEach((n) => {
-            if (n.type === 'notice_issued' || n.type === 'reminder_received') {
-              TenantNotificationService.markAsRead(n.id);
-            }
-          });
-          TenantNotificationService.getReminders(context.user).forEach((r) => {
-            if (!r.read) TenantNotificationService.markAsRead(r.id);
-          });
-          setPendingNoticesCount(0);
-        } else if (section === 'leases') {
-          tNotifs.forEach((n) => {
-            if (n.type === 'lease_available' || n.type === 'lease_reactivated' || n.type === 'lease_resiliated') {
-              TenantNotificationService.markAsRead(n.id);
-            }
-          });
-          setPendingLeasesCount(0);
-        } else if (section === 'payments') {
-          tNotifs.forEach((n) => {
-            if (n.type === 'receipt_issued' || n.type === 'advance_payment_declared') {
-              TenantNotificationService.markAsRead(n.id);
-            }
-          });
-          setPendingPaymentsCount(0);
-        } else if (section === 'incidents') {
-          tNotifs.forEach((n) => {
-            if (n.type === 'incident_update') {
-              TenantNotificationService.markAsRead(n.id);
-            }
-          });
-          setPendingIncidents(0);
-        }
-      } else {
-        const lNotifs = LeaseService.getLandlordNotifications(context.user).filter((n) => !n.read);
-        if (section === 'messages') {
-          lNotifs.forEach((n) => {
-            if (n.type === 'message_received') LeaseService.markNotificationAsRead(n.id);
-          });
-          const allConvs = ConversationService.getAllConversations();
-          let convChanged = false;
-          const updatedConvs = allConvs.map((c) => {
-            if ((c.unreadCount || c.hasUnread) && c.unreadBy !== 'locataire') {
-              convChanged = true;
-              return { ...c, unreadCount: 0, hasUnread: false, isRead: true };
-            }
-            return c;
-          });
-          if (convChanged) ConversationService.saveConversations(updatedConvs);
-          setUnreadMessagesCount(0);
-        } else if (section === 'notices') {
-          lNotifs.forEach((n) => {
-            if (n.type === 'notice_received' || (n.title && n.title.toLowerCase().includes('préavis'))) {
-              LeaseService.markNotificationAsRead(n.id);
-            }
-          });
-          setPendingNoticesCount(0);
-        } else if (section === 'leases') {
-          lNotifs.forEach((n) => {
-            if (
-              n.type === 'lease_signed' ||
-              n.type === 'lease_transmitted' ||
-              n.type === 'lease_terminated' ||
-              n.type === 'lease_reactivated'
-            ) {
-              LeaseService.markNotificationAsRead(n.id);
-            }
-          });
-          setPendingLeasesCount(0);
-        } else if (section === 'payments') {
-          lNotifs.forEach((n) => {
-            if (n.type === 'payment_declared') LeaseService.markNotificationAsRead(n.id);
-          });
-          setPendingPaymentsCount(0);
-        } else if (section === 'incidents') {
-          lNotifs.forEach((n) => {
-            if (n.type === 'incident_reported') LeaseService.markNotificationAsRead(n.id);
-          });
-          setPendingIncidents(0);
-        } else if (section === 'visits') {
-          lNotifs.forEach((n) => {
-            if (
-              n.type === 'visit_requested' ||
-              n.type === 'listing_approved' ||
-              n.type === 'listing_rejected'
-            ) {
-              LeaseService.markNotificationAsRead(n.id);
-            }
-          });
-          setPendingVisitsCount(0);
-        }
+      if (section === 'messages') {
+        const allConvs = ConversationService.getAllConversations();
+        let convChanged = false;
+        const updatedConvs = allConvs.map((c) => {
+          const isTarget = isTenant ? c.unreadBy === 'locataire' : c.unreadBy !== 'locataire';
+          if ((c.unreadCount || c.hasUnread) && isTarget) {
+            convChanged = true;
+            return { ...c, unreadCount: 0, hasUnread: false, isRead: true };
+          }
+          return c;
+        });
+        if (convChanged) ConversationService.saveConversations(updatedConvs);
+        setUnreadMessagesCount(0);
+      } else if (section === 'notices') {
+        setPendingNoticesCount(0);
+      } else if (section === 'leases') {
+        setPendingLeasesCount(0);
+      } else if (section === 'payments') {
+        setPendingPaymentsCount(0);
+      } else if (section === 'incidents') {
+        setPendingIncidents(0);
+      } else if (section === 'visits') {
+        setPendingVisitsCount(0);
       }
     } catch { }
   };

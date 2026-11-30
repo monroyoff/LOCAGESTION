@@ -1341,6 +1341,26 @@ export const LeaseService = {
         } catch (e) { }
       }
 
+      // Restauration ponctuelle des notifications de contresignature qui ont été marquées lues à tort par l'ancienne routine
+      try {
+        if (typeof window !== 'undefined') {
+          const migrationKey = 'locagestion:fix_unread_lease_signed:v1';
+          if (!localStorage.getItem(migrationKey)) {
+            let restored = false;
+            parsed.forEach((n) => {
+              if (n.type === 'lease_signed' && n.read) {
+                n.read = false;
+                restored = true;
+              }
+            });
+            localStorage.setItem(migrationKey, 'true');
+            if (restored) {
+              localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(parsed));
+            }
+          }
+        }
+      } catch {}
+
       // Synthèse des messages reçus non lus depuis les conversations
       try {
         const convsStored = localStorage.getItem('locagestion:conversations:v1');

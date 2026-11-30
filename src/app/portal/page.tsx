@@ -327,64 +327,8 @@ function TenantPortalContent() {
     }
   }, []);
 
-  useEffect(() => {
-    try {
-      const notifs = TenantNotificationService.getNotifications(user);
-      if (activeTab === 'quittances') {
-        let changed = false;
-        notifs.forEach((n) => {
-          if (!n.read && (n.type === 'receipt_issued' || n.type === 'advance_payment_declared')) {
-            TenantNotificationService.markAsRead(n.id);
-            changed = true;
-          }
-        });
-        if (changed) setPortalNotifs(TenantNotificationService.getNotifications(user));
-      } else if (activeTab === 'bail') {
-        let changed = false;
-        notifs.forEach((n) => {
-          if (!n.read && (n.type === 'lease_available' || n.type === 'lease_reactivated' || n.type === 'lease_resiliated')) {
-            TenantNotificationService.markAsRead(n.id);
-            changed = true;
-          }
-        });
-        if (changed) setPortalNotifs(TenantNotificationService.getNotifications(user));
-      } else if (activeTab === 'preavis') {
-        let changed = false;
-        notifs.forEach((n) => {
-          if (!n.read && (n.type === 'notice_issued' || n.type === 'reminder_received')) {
-            TenantNotificationService.markAsRead(n.id);
-            changed = true;
-          }
-        });
-        if (changed) setPortalNotifs(TenantNotificationService.getNotifications(user));
-      }
-    } catch {}
-  }, [activeTab, user]);
-
   const handleTabChange = (tab: 'accueil' | 'quittances' | 'bail' | 'edl' | 'solvabilite' | 'preavis' | 'historique') => {
     setActiveTab(tab);
-    try {
-      const notifs = TenantNotificationService.getNotifications(user);
-      if (tab === 'quittances') {
-        notifs.forEach((n) => {
-          if (!n.read && (n.type === 'receipt_issued' || n.type === 'advance_payment_declared')) {
-            TenantNotificationService.markAsRead(n.id);
-          }
-        });
-      } else if (tab === 'bail') {
-        notifs.forEach((n) => {
-          if (!n.read && (n.type === 'lease_available' || n.type === 'lease_reactivated' || n.type === 'lease_resiliated')) {
-            TenantNotificationService.markAsRead(n.id);
-          }
-        });
-      } else if (tab === 'preavis') {
-        notifs.forEach((n) => {
-          if (!n.read && (n.type === 'notice_issued' || n.type === 'reminder_received')) {
-            TenantNotificationService.markAsRead(n.id);
-          }
-        });
-      }
-    } catch {}
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (tab === 'accueil') {

@@ -102,14 +102,6 @@ function IncidentsPageContent() {
   const loadIncidents = () => {
     if (isTenant) {
       setIncidents(IncidentService.getIncidentsForTenant(user));
-      try {
-        const tNotifs = TenantNotificationService.getNotifications(user);
-        tNotifs.forEach((n) => {
-          if (!n.read && n.type === 'incident_update') {
-            TenantNotificationService.markAsRead(n.id);
-          }
-        });
-      } catch {}
     } else {
       setIncidents(IncidentService.getIncidentsForLandlord(user));
     }

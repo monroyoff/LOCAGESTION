@@ -498,8 +498,15 @@ export const PaymentService = {
       const updatedVerified = [verifiedTx, ...verified.filter((p) => p.id !== paymentId)];
       this.saveVerifiedPayments(updatedVerified);
 
-      // Marquer la notification du bailleur comme lue
-      LeaseService.markNotificationsAsRead();
+      // Marquer la notification spécifique de ce paiement comme lue
+      try {
+        const notifs = LeaseService.getLandlordNotifications();
+        notifs.forEach((n) => {
+          if (n.paymentId === paymentId || (n.type === 'payment_declared' && (n.title?.includes(paymentId) || n.message?.includes(paymentId)))) {
+            LeaseService.markNotificationAsRead(n.id);
+          }
+        });
+      } catch {}
 
       // Alerter instantanément le locataire de la validation et de sa quittance
       TenantNotificationService.notifyPaymentApproved({

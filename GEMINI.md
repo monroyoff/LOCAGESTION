@@ -807,13 +807,17 @@ Avant de conclure toute tâche impliquant la synchronisation, le réseau, les ap
   - L'alerte `'lease_signed'` bénéficie d'un habillage vert émeraude distinctif avec un indicateur animé (`animate-pulse ring-2 ring-emerald-200`).
   - Le clic sur la notification oriente directement le bailleur vers `/leases` pour consulter le contrat scellé.
 
-### 3. Badge Numérique « 1 » Immédiat sur « Baux & Contrats » (`Sidebar.tsx`)
-- Le compteur `pendingLeasesCount` surveille à la fois :
-  - Les baux en attente d'action.
-  - Les baux nouvellement contresignés par le locataire (`l.signedByTenant === true`) n'ayant pas encore été consultés par le bailleur depuis la signature (`!seenLeases.has(`${l.id}:signed:...`)`).
-  - Les notifications non lues de type `'lease_signed'`.
-- Dès qu'un locataire signe, le badge « 1 » s'affiche immédiatement sur *Baux & Contrats*.
-- Dès que le bailleur visite la page `/leases`, la section est marquée comme consultée, les notifications de signature sont validées comme lues et le badge est réinitialisé proprement à 0.
+### 3. Distinction Étanche entre Badge de Rubrique (Sidebar) et Notifications de la Cloche (Header)
+- **Badge de la rubrique Menu Principal (« Baux & Contrats ») :**
+  - Le compteur `pendingLeasesCount` surveille les baux nécessitant une consultation ou nouvellement contresignés.
+  - Lorsque le bailleur consulte la page `/leases`, ce badge de rubrique dans le menu principal est réinitialisé à 0 afin d'indiquer que la section est activement consultée.
+- **Badge Numérique et Alerte dans la Cloche de Notification (Header) :**
+  - **INTERDICTION FORMELLE DE VIDER OU MARQUER AUTOMATIQUEMENT LES NOTIFICATIONS DE LA CLOCHE COMME LUES LORS DE LA SIMPLE NAVIGATION OU DU CHARGEMENT D'UNE PAGE.**
+  - La notification de contresignature de bail (`lease_signed`) dans la Cloche DOIT IMPÉRATIVEMENT RESTER NON LUE (`read: false`) avec son badge numérique d'alerte `(1)` bien visible sur la Cloche tant que le bailleur n'a pas explicitement :
+    1. Cliqué sur la notification dans le menu déroulant de la Cloche (ce qui le redirige vers le contrat et marque cette notification comme lue),
+    2. Cliqué sur le bouton officiel « Tout marquer lu » dans l'en-tête de la Cloche,
+    3. Ou cliqué sur la croix de suppression individuelle de la notification.
+  - Toute routine d'arrière-plan ou `refresh` de page effaçant silencieusement les notifications de la Cloche est strictement prohibée.
 
 ### 4. Diffusion Temps Réel Multi-Onglets & Multi-Appareils
 - L'événement déclenche simultanément :
@@ -1290,8 +1294,13 @@ Chaque type d'événement, notification ou message reçu alimente de façon dét
 - Un signal sonore doux et professionnel (`SoundService.playNotificationSound()`) retentit uniquement lors de l'incrémentation du nombre d'éléments non lus, excluant toute répétition intempestive en boucle.
 
 ### 4. Effacement Dynamique & Clôture Définitive
-- Dès que l'utilisateur clique sur la notification, consulte la page concernée ou marque l'élément comme vu, le compteur de la cloche et le badge de la rubrique correspondante sont immédiatement décrémentés.
-- Dès que le compteur atteint zéro, le badge disparaît fluidement pour laisser place à une interface claire et épurée.
+- **Sur les rubriques du Menu Principal (Sidebar) :** La consultation de la page dédiée (ex: se trouver sur `/leases`, `/payments`, `/incidents`) réinitialise le badge de cette section particulière dans le menu.
+- **Sur la Cloche de Notification (Header) :** Le badge de la Cloche et le compteur global `unreadCount` sont décrémentés **exclusivement** lorsque l'utilisateur effectue une action volontaire :
+  1. Clic sur la notification concernée dans le menu déroulant de la Cloche,
+  2. Clic sur « Tout marquer lu »,
+  3. Clic sur la croix de suppression de la notification.
+- **Interdiction Formelle d'Effacement Silencieux :** Il est strictement interdit d'effacer ou de marquer comme lues les notifications de la Cloche au simple changement d'onglet ou lors du rafraîchissement d'une page métier, afin de garantir que l'utilisateur aperçoive toujours son badge `(1)` dès l'arrivée d'un événement.
+- Dès que le compteur d'éléments non lus atteint zéro, le badge disparaît fluidement pour laisser place à une interface claire et épurée.
 
 ---
 
