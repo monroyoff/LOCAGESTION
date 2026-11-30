@@ -427,9 +427,7 @@ export default function NewLeasePage() {
         const defaultUnit = allProps[0].unitsList?.find((u: any) => u.status === 'vacant') || allProps[0].unitsList?.[0];
         if (defaultUnit) {
           setUnitNumber(`${defaultUnit.unit} (${defaultUnit.type})`);
-          if (defaultUnit.rent) {
-            setMonthlyRent(String(defaultUnit.rent));
-          }
+          // Ne jamais pré-remplir le loyer par défaut : laisser le champ vide pour libre saisie par le bailleur
         }
       } else {
         setUserProperties([]);
@@ -533,9 +531,7 @@ export default function NewLeasePage() {
       if (defaultUnit) {
         setSelectedUnitMode('catalog');
         setUnitNumber(`${defaultUnit.unit} (${defaultUnit.type})`);
-        if (defaultUnit.rent) {
-          setMonthlyRent(String(defaultUnit.rent));
-        }
+        // Ne jamais pré-remplir le loyer : laisser libre champ au bailleur
       }
     }
   };
@@ -554,9 +550,7 @@ export default function NewLeasePage() {
     } else {
       setSurface('');
     }
-    if (unitObj.rent) {
-      setMonthlyRent(String(unitObj.rent));
-    }
+    // Ne jamais forcer le loyer : laisser libre champ au bailleur pour renseigner le montant convenu
   };
 
   const [tenantMode, setTenantMode] = useState<'existing' | 'new'>('new');
@@ -2434,10 +2428,11 @@ export default function NewLeasePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Loyer mensuel principal (FCFA)
+                      Loyer mensuel principal (FCFA) <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="number"
+                      placeholder="Ex: 50 000"
                       value={monthlyRent}
                       onChange={(e) => setMonthlyRent(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
@@ -2450,6 +2445,7 @@ export default function NewLeasePage() {
                     </label>
                     <input
                       type="number"
+                      placeholder="Ex: 5 000 (Optionnel)"
                       value={charges}
                       onChange={(e) => setCharges(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
@@ -2472,12 +2468,14 @@ export default function NewLeasePage() {
                     </span>
                     <span className="text-[11px] text-slate-500 block">
                       {includeFirstRent
-                        ? `Le premier mois de loyer (${formatFCFA(parsedRent)}${parsedCharges > 0 ? ` + charges de ${formatFCFA(parsedCharges)}` : ''}) est comptabilisé dans le montant exigible à la remise des clés.`
+                        ? parsedRent > 0
+                          ? `Le premier mois de loyer (${formatFCFA(parsedRent)}${parsedCharges > 0 ? ` + charges de ${formatFCFA(parsedCharges)}` : ''}) est comptabilisé dans le montant exigible à la remise des clés.`
+                          : 'Le premier mois de loyer sera comptabilisé dans le montant exigible dès saisie du montant ci-dessus.'
                         : 'Le premier loyer n’est pas exigé le jour de la signature (ex: paiement à terme échu ou différé).'}
                     </span>
                   </label>
                   <span className={`text-xs font-bold shrink-0 ${includeFirstRent ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
-                    {includeFirstRent ? formatFCFA(parsedRent + parsedCharges) : '0 FCFA'}
+                    {includeFirstRent ? (parsedRent + parsedCharges > 0 ? formatFCFA(parsedRent + parsedCharges) : '0 FCFA') : '0 FCFA'}
                   </span>
                 </div>
 
@@ -2523,16 +2521,16 @@ export default function NewLeasePage() {
                     className="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-900 shadow-xs focus:ring-2 focus:ring-brand-500 focus:outline-none cursor-pointer"
                   >
                     <option value="0">0 mois — Aucune caution loyer (0 FCFA)</option>
-                    <option value="1">1 mois de caution ({formatFCFA(parsedRent * 1)})</option>
+                    <option value="1">1 mois de caution{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 1)})` : ''}</option>
                     <option value="2">
-                      2 mois de caution ({formatFCFA(parsedRent * 2)}) {activeLaw.depositCapMonths === 2 ? '— ★ Plafond légal d’ordre public' : ''}
+                      2 mois de caution{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 2)})` : ''} {activeLaw.depositCapMonths === 2 ? '— ★ Plafond légal d’ordre public' : ''}
                     </option>
                     <option value="3">
-                      3 mois de caution ({formatFCFA(parsedRent * 3)}) {activeLaw.depositCapMonths === 3 ? `— ★ Standard ${activeLaw.countryName} / UEMOA` : ''}
+                      3 mois de caution{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 3)})` : ''} {activeLaw.depositCapMonths === 3 ? `— ★ Standard ${activeLaw.countryName} / UEMOA` : ''}
                     </option>
-                    <option value="4">4 mois de caution ({formatFCFA(parsedRent * 4)})</option>
-                    <option value="5">5 mois de caution ({formatFCFA(parsedRent * 5)})</option>
-                    <option value="6">6 mois de caution ({formatFCFA(parsedRent * 6)})</option>
+                    <option value="4">4 mois de caution{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 4)})` : ''}</option>
+                    <option value="5">5 mois de caution{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 5)})` : ''}</option>
+                    <option value="6">6 mois de caution{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 6)})` : ''}</option>
                     <option value="custom">Montant libre personnalisé en FCFA...</option>
                   </select>
 
@@ -2613,9 +2611,9 @@ export default function NewLeasePage() {
                       className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"
                     >
                       <option value="0">0 mois d'avance</option>
-                      <option value="1">1 mois d'avance ({formatFCFA(parsedRent * 1)})</option>
-                      <option value="2">2 mois d'avance ({formatFCFA(parsedRent * 2)})</option>
-                      <option value="3">3 mois d'avance ({formatFCFA(parsedRent * 3)})</option>
+                      <option value="1">1 mois d'avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 1)})` : ''}</option>
+                      <option value="2">2 mois d'avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 2)})` : ''}</option>
+                      <option value="3">3 mois d'avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 3)})` : ''}</option>
                     </select>
                   </div>
 
@@ -3513,8 +3511,14 @@ export default function NewLeasePage() {
               {currentStep < 5 ? (
                 <button
                   type="button"
-                  onClick={() => setCurrentStep(currentStep + 1)}
-                  className="py-2.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition-all"
+                  onClick={() => {
+                    if (currentStep === 3 && (!monthlyRent.trim() || parsedRent <= 0)) {
+                      alert('Veuillez saisir le montant du loyer mensuel principal (FCFA) avant de continuer.');
+                      return;
+                    }
+                    setCurrentStep(currentStep + 1);
+                  }}
+                  className="py-2.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <span>Continuer</span>
                   <ArrowRight className="w-4 h-4" />

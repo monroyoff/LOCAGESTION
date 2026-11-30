@@ -1075,6 +1075,10 @@ Le bloc `1. LE BAILLEUR (PROPRIÉTAIRE)` comporte obligatoirement et symétrique
 4. **Modal de Signature & Contresignature (`TenantSignLeaseModal`) :** Présentation claire du montant de la caution électricité parmi les obligations financières scellées lors de la signature tactile.
 5. **Gestion du Patrimoine & Locataires (`/tenants`) :** Intégration de la caution électricité dans la fiche locataire détaillée et l'historique financier de l'occupant.
 
+### 3. Saisie Libre & Champ Vierge du Loyer Mensuel Principal (`/leases/new`)
+- Lors de la rédaction d'un nouveau contrat de bail dans l'assistant de création (`/leases/new`), le champ du **Loyer mensuel principal (FCFA)** doit obligatoirement demeurer **strictement vierge et vide par défaut (`monthlyRent = ''`)**.
+- Il est formellement interdit d'injecter un montant pré-rempli par défaut (tel que 25 000 FCFA issu du premier lot vacant du patrimoine) à l'initialisation ou lors de la sélection d'un bien/lot, afin de laisser le champ entièrement libre au bailleur pour renseigner lui-même le loyer exact convenu.
+
 ---
 
 ## 31. Règle d'Or d'Ergonomie Mobile & Élimination des Bruits Sonores Intempestifs sur le Dashboard
