@@ -335,10 +335,10 @@ export const INITIAL_LEASES: Lease[] = [
     ],
     property: 'CHAMBRE SALON SANITAIRE',
     unit: 'Lot 1 (Chambre Salon Sanitaire • 45 m²)',
-    propertyAddress: 'Haie Vive, Cotonou',
-    propertyDistrict: 'Haie Vive',
-    propertyCity: 'Cotonou',
-    propertyLocation: 'Haie Vive, Cotonou, Bénin',
+    propertyAddress: 'Quartier Dogoudo, Allada, Bénin',
+    propertyDistrict: 'Dogoudo',
+    propertyCity: 'Allada',
+    propertyLocation: 'Quartier Dogoudo, Allada, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
     governingLaw: 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)',
@@ -360,7 +360,7 @@ export const INITIAL_LEASES: Lease[] = [
     landlordWhatsapp: '+229 01 95 44 44 30',
     landlordEmail: 'jobovog@gmail.com',
     landlordIfu: '0202463564916',
-    landlordAddress: 'Haie Vive, Cotonou, Bénin',
+    landlordAddress: 'Quartier Allada Centre, Allada, Bénin',
     landlordPaymentMethods: {
       wave: '+229 01 95 44 44 30',
       mtn: '+229 01 95 44 44 30',
@@ -842,11 +842,13 @@ export const LeaseService = {
             }
 
             if (l.id === 'BAIL-2026-421') {
-              l.propertyAddress = 'Quartier Haie Vive, Cotonou, Bénin';
-              l.propertyDistrict = 'Haie Vive';
-              l.propertyCity = 'Cotonou';
-              l.propertyLocation = 'Quartier Haie Vive, Cotonou, Bénin';
-              l.tenantAddress = 'Quartier Haie Vive, Cotonou, Bénin';
+              l.property = 'CHAMBRE SALON SANITAIRE';
+              l.unit = 'Lot 1 (Chambre Salon Sanitaire • 45 m²)';
+              l.propertyAddress = 'Quartier Dogoudo, Allada, Bénin';
+              l.propertyDistrict = 'Dogoudo';
+              l.propertyCity = 'Allada';
+              l.propertyLocation = 'Quartier Dogoudo, Allada, Bénin';
+              l.tenantAddress = 'Quartier Dogoudo, Allada, Bénin';
             }
 
             if (l.id === 'BAIL-2026-422') {

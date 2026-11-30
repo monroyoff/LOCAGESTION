@@ -20,6 +20,7 @@ import { Sparkles, CheckCircle2, AlertCircle, AlertTriangle, ArrowUpRight, Wrenc
 import { IncidentService } from '@/lib/services/incident-service';
 import { PaymentService } from '@/lib/services/payment-service';
 import { PlanService } from '@/lib/services/plan-service';
+import { SyncService } from '@/lib/services/sync-service';
 import { UpgradePlanModal } from '@/components/plans/UpgradePlanModal';
 import { notifyAction } from '@/lib/notifications/action-notifier';
 import { Footer } from '@/components/layout/Footer';
@@ -162,12 +163,25 @@ export default function DashboardPage() {
     };
 
     refreshDashboardData();
+
+    // Synchronisation instantanée dès l'arrivée sur le dashboard bailleur
+    SyncService.sync(true).then(() => refreshDashboardData()).catch(() => {});
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        SyncService.sync(true).then(() => refreshDashboardData()).catch(() => {});
+      }
+    };
+
     window.addEventListener('locagestion:properties_updated', refreshDashboardData);
     window.addEventListener('locagestion:leases_updated', refreshDashboardData);
     window.addEventListener('locagestion:payments_updated', refreshDashboardData);
     window.addEventListener('locagestion:incidents_updated', refreshDashboardData);
     window.addEventListener('locagestion:auth_changed', refreshDashboardData);
     window.addEventListener('storage', refreshDashboardData);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
     return () => {
       window.removeEventListener('locagestion:properties_updated', refreshDashboardData);
       window.removeEventListener('locagestion:leases_updated', refreshDashboardData);
@@ -175,6 +189,9 @@ export default function DashboardPage() {
       window.removeEventListener('locagestion:incidents_updated', refreshDashboardData);
       window.removeEventListener('locagestion:auth_changed', refreshDashboardData);
       window.removeEventListener('storage', refreshDashboardData);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
     };
   }, [user]);
 

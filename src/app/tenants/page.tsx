@@ -62,6 +62,7 @@ import { TenantIdentityModal } from '@/components/leases/TenantIdentityModal';
 import { generateLeasePDF } from '@/lib/export/pdf-download';
 import { LeaseService, Lease, canReactivateLease } from '@/lib/services/lease-service';
 import { PlanService } from '@/lib/services/plan-service';
+import { SyncService } from '@/lib/services/sync-service';
 import { UpgradePlanModal } from '@/components/plans/UpgradePlanModal';
 import {
   AuthService,
@@ -357,12 +358,25 @@ export default function TenantsPage() {
       setLeases(LeaseService.getLeasesForLandlord(user));
     };
     refreshLeases();
+
+    // Synchronisation instantanée dès l'ouverture du répertoire locataires
+    SyncService.sync(true).then(() => refreshLeases()).catch(() => {});
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        SyncService.sync(true).then(() => refreshLeases()).catch(() => {});
+      }
+    };
+
     window.addEventListener('locagestion:leases_updated', refreshLeases);
     window.addEventListener('locagestion:auth_changed', refreshLeases);
     window.addEventListener('locagestion:payments_updated', refreshLeases);
     window.addEventListener('locagestion:inspections_updated', refreshLeases);
     window.addEventListener('locagestion:listings_updated', refreshLeases);
     window.addEventListener('storage', refreshLeases);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
     return () => {
       window.removeEventListener('locagestion:leases_updated', refreshLeases);
       window.removeEventListener('locagestion:auth_changed', refreshLeases);
@@ -370,6 +384,9 @@ export default function TenantsPage() {
       window.removeEventListener('locagestion:inspections_updated', refreshLeases);
       window.removeEventListener('locagestion:listings_updated', refreshLeases);
       window.removeEventListener('storage', refreshLeases);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
     };
   }, [user]);
 
@@ -524,12 +541,13 @@ export default function TenantsPage() {
       const resolvedDistrict =
         primaryLease.propertyDistrict ||
         (matchedListing && (!primaryLease.propertyCity || matchedListing.city.toLowerCase() === (primaryLease.propertyCity || '').toLowerCase()) ? matchedListing.district : '') ||
-        (isJojo ? 'Haie Vive' : (primaryLease.tenantAddress && primaryLease.tenantAddress.includes('Haie Vive') ? 'Haie Vive' : ''));
+        (primaryLease.propertyAddress && primaryLease.propertyAddress.includes('Dogoudo') ? 'Dogoudo' : (primaryLease.propertyAddress && primaryLease.propertyAddress.includes('Donou') ? 'Donou/Wakpleta' : '')) ||
+        (primaryLease.tenantAddress && primaryLease.tenantAddress.includes('Dogoudo') ? 'Dogoudo' : (primaryLease.tenantAddress && primaryLease.tenantAddress.includes('Donou') ? 'Donou/Wakpleta' : ''));
 
       const resolvedCity =
         primaryLease.propertyCity ||
         (matchedListing && (!primaryLease.propertyDistrict || matchedListing.district.toLowerCase() === resolvedDistrict.toLowerCase()) ? matchedListing.city : '') ||
-        (primaryLease.tenantAddress && primaryLease.tenantAddress.includes('Cotonou') ? 'Cotonou' : 'Cotonou');
+        (primaryLease.propertyAddress && primaryLease.propertyAddress.includes('Allada') ? 'Allada' : (primaryLease.propertyAddress && primaryLease.propertyAddress.includes('Calavi') ? 'Abomey-Calavi' : 'Allada'));
 
       const resolvedCountry = primaryLease.country || matchedListing?.country || 'Bénin';
 
@@ -539,17 +557,16 @@ export default function TenantsPage() {
 
       const resolvedLandmark =
         primaryLease.propertyLandmark ||
-        (isListingInSameArea ? matchedListing?.landmark : undefined) ||
-        (resolvedDistrict === 'Haie Vive' ? 'Proche Pavé Haie Vive' : undefined);
+        (isListingInSameArea ? matchedListing?.landmark : undefined);
 
       const resolvedAddress =
         primaryLease.propertyAddress ||
-        (resolvedDistrict ? `${resolvedDistrict}, ${resolvedCity}` : (primaryLease.tenantAddress || `${resolvedCity}, ${resolvedCountry}`));
+        (resolvedDistrict ? `Quartier ${resolvedDistrict}, ${resolvedCity}, ${resolvedCountry}` : (primaryLease.tenantAddress || `${resolvedCity}, ${resolvedCountry}`));
 
       const resolvedLocation =
         primaryLease.propertyLocation ||
-        [resolvedDistrict, resolvedCity, resolvedCountry].filter(Boolean).join(', ') ||
-        (isJojo ? 'Haie Vive, Cotonou, Bénin' : `${resolvedCity}, ${resolvedCountry}`);
+        primaryLease.propertyAddress ||
+        [resolvedDistrict ? `Quartier ${resolvedDistrict}` : '', resolvedCity, resolvedCountry].filter(Boolean).join(', ');
 
       const computedScore = TenantScoringService.calculateScore(primaryLease.tenantEmail, primaryLease.tenantPhone);
       const badgeMapping: 'Excellent' | 'Fiable' | 'À surveiller' | 'À risque' =
@@ -798,28 +815,29 @@ export default function TenantsPage() {
     const resolvedDistrict =
       l.propertyDistrict ||
       (matchedListing && (!l.propertyCity || matchedListing.city.toLowerCase() === (l.propertyCity || '').toLowerCase()) ? matchedListing.district : '') ||
-      (isJojo && l.id === 'BAIL-2026-421' ? 'Haie Vive' : '');
+      (l.propertyAddress && l.propertyAddress.includes('Dogoudo') ? 'Dogoudo' : (l.propertyAddress && l.propertyAddress.includes('Donou') ? 'Donou/Wakpleta' : '')) ||
+      (l.tenantAddress && l.tenantAddress.includes('Dogoudo') ? 'Dogoudo' : (l.tenantAddress && l.tenantAddress.includes('Donou') ? 'Donou/Wakpleta' : ''));
 
     const resolvedCity =
       l.propertyCity ||
       (matchedListing && (!l.propertyDistrict || matchedListing.district.toLowerCase() === resolvedDistrict.toLowerCase()) ? matchedListing.city : '') ||
-      (l.propertyAddress && l.propertyAddress.includes('Calavi') ? 'Abomey-Calavi' : (l.propertyCity || 'Cotonou'));
+      (l.propertyAddress && l.propertyAddress.includes('Allada') ? 'Allada' : (l.propertyAddress && l.propertyAddress.includes('Calavi') ? 'Abomey-Calavi' : 'Allada'));
 
     const resolvedCountry = l.country || matchedListing?.country || 'Bénin';
 
     const resolvedAddress =
       l.propertyAddress ||
-      (resolvedDistrict ? `${resolvedDistrict}, ${resolvedCity}` : `${resolvedCity}, ${resolvedCountry}`);
+      (resolvedDistrict ? `Quartier ${resolvedDistrict}, ${resolvedCity}, ${resolvedCountry}` : `${resolvedCity}, ${resolvedCountry}`);
 
     const resolvedLocation =
       l.propertyLocation ||
-      [resolvedDistrict, resolvedCity, resolvedCountry].filter(Boolean).join(', ') ||
+      l.propertyAddress ||
+      [resolvedDistrict ? `Quartier ${resolvedDistrict}` : '', resolvedCity, resolvedCountry].filter(Boolean).join(', ') ||
       `${resolvedCity}, ${resolvedCountry}`;
 
     const resolvedLandmark =
       l.propertyLandmark ||
-      matchedListing?.landmark ||
-      (resolvedDistrict === 'Haie Vive' ? 'Proche Pavé Haie Vive' : undefined);
+      matchedListing?.landmark;
 
     const advanceMonths =
       l.advanceMonths ||

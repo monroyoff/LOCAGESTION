@@ -185,16 +185,16 @@ export function resolvePaymentPropertyAddress(
     propName.includes('dogoudo') ||
     unitName.includes('staff') ||
     rawAddr.toLowerCase().includes('dogoudo') ||
-    payment.leaseId === 'BAIL-2026-230'
+    payment.leaseId === 'BAIL-2026-230' ||
+    payment.leaseId === 'BAIL-2026-421' ||
+    (tenantName.includes('jojo') && (unitName.includes('lot 1') || !unitName.includes('studio')))
   ) {
     return 'Quartier Dogoudo, Allada, Bénin';
   }
 
   if (
     propName.includes('haie vive') ||
-    rawAddr.toLowerCase().includes('haie vive') ||
-    (tenantName.includes('jojo') && (unitName.includes('lot 1') || !unitName.includes('studio'))) ||
-    payment.leaseId === 'BAIL-2026-421'
+    rawAddr.toLowerCase().includes('haie vive')
   ) {
     return 'Quartier Haie Vive, Cotonou, Bénin';
   }

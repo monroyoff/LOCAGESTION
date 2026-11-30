@@ -51,6 +51,7 @@ import { Footer } from '@/components/layout/Footer';
 import { SkeletonLeaseCard } from '@/components/ui/SkeletonLoader';
 import { PlanService } from '@/lib/services/plan-service';
 import { UpgradePlanModal } from '@/components/plans/UpgradePlanModal';
+import { SyncService } from '@/lib/services/sync-service';
 
 export default function LeasesPage() {
   const router = useRouter();
@@ -113,19 +114,45 @@ export default function LeasesPage() {
   useEffect(() => {
     refreshLeases();
 
+    // Synchronisation instantanée et forcée avec le serveur dès le chargement de la page baux
+    SyncService.sync(true)
+      .then(() => refreshLeases())
+      .catch(() => {});
+
     const handleStorageUpdate = () => {
       refreshLeases();
+    };
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        SyncService.sync(true)
+          .then(() => refreshLeases())
+          .catch(() => {});
+      }
     };
 
     window.addEventListener('locagestion:leases_updated', handleStorageUpdate);
     window.addEventListener('locagestion:notifications_updated', handleStorageUpdate);
     window.addEventListener('storage', handleStorageUpdate);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    // Intervalle régulier de synchronisation en arrière-plan (toutes les 10 secondes)
+    const syncInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        SyncService.sync().then(() => refreshLeases()).catch(() => {});
+      }
+    }, 10000);
 
     let bc: BroadcastChannel | null = null;
     try {
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         bc = new BroadcastChannel('locagestion_realtime');
-        bc.onmessage = () => refreshLeases();
+        bc.onmessage = () => {
+          refreshLeases();
+          SyncService.sync().then(() => refreshLeases()).catch(() => {});
+        };
       }
     } catch { }
 
@@ -133,6 +160,10 @@ export default function LeasesPage() {
       window.removeEventListener('locagestion:leases_updated', handleStorageUpdate);
       window.removeEventListener('locagestion:notifications_updated', handleStorageUpdate);
       window.removeEventListener('storage', handleStorageUpdate);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+      clearInterval(syncInterval);
       try {
         bc?.close();
       } catch { }
@@ -364,7 +395,7 @@ export default function LeasesPage() {
     });
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex">
+    <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex overflow-x-hidden w-full max-w-full">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -372,13 +403,13 @@ export default function LeasesPage() {
         onSpaceChange={setActiveSpace}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-72 w-full max-w-full overflow-x-hidden">
         <Header
           onToggleSidebar={() => setSidebarOpen(true)}
           onOpenQuickAction={(action) => setQuickAction(action)}
         />
 
-        <main className="flex-1 p-4 sm:p-8 space-y-6 max-w-7xl mx-auto w-full">
+        <main className="flex-1 p-3.5 sm:p-8 space-y-5 sm:space-y-6 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
           {/* Bouton Retour Accueil sur Mobile & Desktop */}
           <div className="flex items-center gap-2 pb-1">
             <button
@@ -707,16 +738,16 @@ export default function LeasesPage() {
                 )}
               </div>
 
-              {/* Filtre Année + Tri */}
-              <div className="flex items-center gap-2">
-                <div className="relative">
+              {/* Filtre Année + Tri (Mobile First) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <div className="relative w-full sm:w-auto">
                   <select
                     value={leaseSelectedYear}
                     onChange={(e) => {
                       setLeaseSelectedYear(e.target.value as any);
                       setLeaseDateFilter('all');
                     }}
-                    className="py-2 pl-3 pr-7 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 cursor-pointer"
+                    className="w-full sm:w-auto py-2 pl-3 pr-7 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 cursor-pointer"
                   >
                     <option value="all">Toutes années de signature</option>
                     <option value="2026">Signés en 2026 uniquement</option>
@@ -725,11 +756,11 @@ export default function LeasesPage() {
                   </select>
                 </div>
 
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <select
                     value={leaseSortOrder}
                     onChange={(e) => setLeaseSortOrder(e.target.value as any)}
-                    className="py-2 pl-3 pr-7 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 cursor-pointer"
+                    className="w-full sm:w-auto py-2 pl-3 pr-7 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 cursor-pointer"
                   >
                     <option value="startDate_desc">📅 Date signature (Plus récent ↓)</option>
                     <option value="startDate_asc">📅 Date signature (Plus ancien ↑)</option>

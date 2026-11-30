@@ -51,6 +51,7 @@
 43. [Règle d'Or d'Intégrité des Modes de Règlement (Exclusion Stricte de la Mention FedaPay pour les Encaissements Manuels) & Mention Obligatoire de l'Adresse du Bien Valant Justificatif de Domicile sur les Quittances](#43-règle-dor-dintégrité-des-modes-de-règlement-exclusion-stricte-de-la-mention-fedapay-pour-les-encaissements-manuels--mention-obligatoire-de-ladresse-du-bien-valant-justificatif-de-domicile-sur-les-quittances)
 44. [Règle d'Or d'Unicité Stricte des Quittances de Loyer, Déduplication Absolue & Élimination des Faux Numéros](#44-règle-dor-dunicité-stricte-des-quittances-de-loyer-déduplication-absolue--élimination-des-faux-numéros)
 45. [Règle d'Or de Mise à Jour d'Identifiant de Connexion, Scellement d'Email & Préservation Absolue du Matricule (Cas LOCA-MAT-BJ-38300 / Olouwatoyin Richard ODJE)](#45-règle-dor-de-mise-à-jour-didentifiant-de-connexion-scellement-demail--préservation-absolue-du-matricule-cas-loca-mat-bj-38300--olouwatoyin-richard-odje)
+46. [Règle d'Or de Synchronisation Instantanée Mobile, Interdiction Absolue des Données Fictives & Ergonomie Mobile First](#46-règle-dor-de-synchronisation-instantanée-mobile-interdiction-absolue-des-données-fictives--ergonomie-mobile-first)
 
 ---
 
@@ -1713,6 +1714,41 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 ### 2. Mécanisme de Migration Automatique & Tolérance Multi-Stores
 - **Détection & Remplacement Automatique :** Si une ancienne session ou un cache local navigateur contient encore `odjetoyin@gmail.com`, `AuthService.getRegisteredUsers()` et `AuthService.getCurrentUser()` procèdent instantanément à la migration vers `odjerichard02@gmail.com` et `LOCA-MAT-BJ-38300`, en préservant le mot de passe utilisateur.
 - **Liaison Immédiate au Bail & Quittances :** Le bail `BAIL-2026-762` et l'ensemble de ses annexes contractuelles sont formellement rattachés à `tenantEmail: 'odjerichard02@gmail.com'` et `tenantMatricule: 'LOCA-MAT-BJ-38300'`, garantissant l'accès immédiat à la contresignature sur l'Espace Résident (`/portal`).
+
+---
+
+## 46. Règle d'Or de Synchronisation Instantanée Mobile, Interdiction Absolue des Données Fictives & Ergonomie Mobile First
+
+> **DIRECTIVE MAJEURE DE PRODUCTION, D'INTÉGRITÉ DES DONNÉES & D'EXPÉRIENCE MOBILE ANDROID / TWA**  
+> 1. **Synchronisation Automatique & Instantanée Multi-Appareils :** L'Espace Bailleur sur application mobile Android doit refléter sans aucun temps de latence les baux contresignés par les locataires. Les routes `/leases`, `/dashboard`, `/tenants` et l'en-tête global `Header` déclenchent obligatoirement un cycle `SyncService.sync(true)` dès leur montage et à chaque retour au premier plan (`visibilitychange`), garantissant l'état "Contresigné & Actif" immédiat (ex: `BAIL-2026-643` signé par Sonagnon Maurice KPINKOU).  
+> 2. **Prohibition Absolue des Données Fictives & Préservation Sacrée des Données Saisies :** La plateforme opérant en production réelle, aucun modèle d'IA, script ou composant ne doit écraser, altérer ou substituer des données réelles par des valeurs fictives ou démo (notamment bannie toute référence fictive à "Haie Vive Cotonou" pour les biens réels de M. VOGLOSSOU JOHANE situés à **Allada** dans les quartiers Dogoudo et Donou/Wakpleta). Les données saisies doivent être conservées à 100 % telles que configurées.  
+> 3. **Pérennité du Statut d'Abonnement Formule Pro :** Le compte bailleur de M. VOGLOSSOU JOHANE (`usr-bailleur-voglossou` / `jobovog@gmail.com` / `LOCA-MAT-BJ-84291`) bénéficie de la Formule Entreprise & Pro (`plan: 'pro'`) de manière inconditionnelle, scellée et garantie sur tout appareil et navigateur dès la première ouverture.  
+> 4. **Ergonomie 100 % Mobile First & Bannissement des Débordements Horizontaux :** Les conteneurs racines, barres d'outils et sélecteurs de filtre doivent respecter rigoureusement la largeur du viewport mobile (`overflow-x-hidden`, `flex-col sm:flex-row`, troncature adaptative des en-têtes) pour éliminer tout espace vide latéral ou défilement horizontal indésirable.
+
+---
+
+### 1. Synchronisation Bidirectionnelle Automatique sur Mobile Android
+- **Problème résolu :** Sur smartphone Android (TWA / Chrome Mobile), le stockage local pouvait rester désynchronisé du serveur lors d'actions réalisées depuis un autre appareil (ex: signature d'un bail par un preneur).
+- **Architecture de remédiation :**
+  - Appel systématique à `SyncService.sync(true)` dès le chargement des pages `/leases`, `/dashboard` et `/tenants`.
+  - Écoute active de l'événement `visibilitychange` : dès que l'utilisateur déverrouille son smartphone ou revient sur l'application, une synchronisation est immédiatement déclenchée.
+  - Actualisation automatique des baux, notifications, fiches locataires et compteurs sans nécessiter de rechargement manuel de la page.
+
+### 2. Bannissement des Données Fictives & Localisation Réelle Allada
+- **Problème résolu :** Des valeurs de test issues des prototypes initiaux ("Quartier Haie Vive, Cotonou, Bénin", "Proche Pavé Haie Vive") réapparaissaient sur la fiche du preneur Jojo VOG.
+- **Règles d'or applicables :**
+  - Interdiction stricte de coder en dur des adresses fictives ou des fallbacks forcés.
+  - Localisation scellée des biens de M. VOGLOSSOU JOHANE à **Allada, Bénin** (`Quartier Dogoudo, Allada, Bénin` pour `prop-voglossou-cotonou-01` et `BAIL-2026-421`, `Quartier Donou/Wakpleta, Allada, Bénin` pour les lots associés).
+  - Respect scrupuleux de l'intégrité de toutes les données saisies par les utilisateurs de la plateforme.
+
+### 3. Statut Formule Pro Garanti pour VOGLOSSOU JOHANE
+- `PlanService.getUserSubscription()` garantit l'attribution prioritaire du plan `'pro'` pour l'identifiant `usr-bailleur-voglossou` (`jobovog@gmail.com` / `LOCA-MAT-BJ-84291`).
+- En cas de première connexion sur un nouvel appareil mobile (où le `localStorage` est vierge), le système initialise et scelle immédiatement la Formule Entreprise & Pro dans le stockage local et met à jour l'en-tête utilisateur sans afficher de forfait "Découverte".
+
+### 4. Directives d'Affichage Responsive Mobile First
+- **Conteneurs racines :** Utilisation systématique de `w-full max-w-full overflow-x-hidden`.
+- **Barres de filtres & recherche :** Disposition `flex-col sm:flex-row items-stretch sm:items-center gap-2` avec `w-full sm:w-auto` sur les éléments `<select>` et `<input>` pour ne jamais déborder hors de la largeur d'écran (360px - 412px).
+- **Titres de navigation :** Troncature intelligente dans l'en-tête (`truncate max-w-[125px] xs:max-w-[180px] sm:max-w-none`) pour garantir que les icônes de recherche, notification et profil restent parfaitement alignées et visibles sans créer de marge blanche à droite.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

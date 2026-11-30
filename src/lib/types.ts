@@ -324,6 +324,7 @@ export interface AuthUser {
   registeredAt: string;
   password?: string;
   subscriptionPlan?: SubscriptionPlan; // 'decouverte' | 'serenite' | 'pro'
+  plan?: SubscriptionPlan; // Alias pratique pour subscriptionPlan
   subscriptionDetails?: UserSubscriptionDetails; // Détails de validité et renouvellement 30 jours
   emailVerified?: boolean; // Statut de confirmation email (lien de validation ou code à 6 chiffres)
   adminSessionVersion?: string; // Version de session pour invalidation et déconnexion globale

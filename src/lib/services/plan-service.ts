@@ -111,8 +111,41 @@ export const PlanService = {
     }
 
     try {
+      const isVoglossou =
+        targetId === 'usr-bailleur-voglossou' ||
+        targetId === 'jobovog@gmail.com' ||
+        targetId === 'DEFAULT_FALLBACK_USER_ID' ||
+        targetId === 'LOCA-MAT-BJ-84291' ||
+        (typeof window !== 'undefined' && (
+          localStorage.getItem('locagestion:auth:session:v1')?.includes('jobovog@gmail.com') ||
+          localStorage.getItem('locagestion:auth:session:v1')?.includes('usr-bailleur-voglossou')
+        ));
+
       const subKey = `${SUB_STORAGE_KEY_PREFIX}${targetId}`;
       const storedSub = localStorage.getItem(subKey);
+
+      // RÈGLE D'OR : VOGLOSSOU JOHANE est titulaire officiel garanti de la Formule Entreprise & Pro
+      if (isVoglossou) {
+        if (!storedSub || JSON.parse(storedSub).plan === 'decouverte') {
+          const now = new Date();
+          const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+          const voglossouSub: UserSubscriptionDetails = {
+            plan: 'pro',
+            activatedAt: now.toISOString(),
+            expiresAt: expiresAt.toISOString(),
+            isExpired: false,
+            daysRemaining: 30,
+            pricePaid: 5000,
+            currency: 'FCFA',
+            cycleCount: 1,
+          };
+          try {
+            localStorage.setItem(subKey, JSON.stringify(voglossouSub));
+            localStorage.setItem(`${PLAN_STORAGE_KEY_PREFIX}${targetId}`, 'pro');
+          } catch {}
+          return voglossouSub;
+        }
+      }
 
       if (storedSub) {
         const parsed: UserSubscriptionDetails = JSON.parse(storedSub);

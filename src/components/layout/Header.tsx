@@ -49,6 +49,7 @@ import {
   ConversationService,
   getUnreadConversationsCount,
 } from '@/lib/services/conversation-service';
+import { SyncService } from '@/lib/services/sync-service';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -151,7 +152,15 @@ export function Header({
 
   useEffect(() => {
     updateNotifications();
+    // Synchronisation automatique en arrière-plan (Pull serveur instantané)
+    SyncService.sync().then(() => updateNotifications()).catch(() => {});
+
     const handleStorage = () => updateNotifications();
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        SyncService.sync().then(() => updateNotifications()).catch(() => {});
+      }
+    };
     window.addEventListener('locagestion:leases_updated', handleStorage);
     window.addEventListener('locagestion:notices_updated', handleStorage);
     window.addEventListener('locagestion:tenant_notifs_updated', handleStorage);
@@ -163,6 +172,9 @@ export function Header({
     window.addEventListener('locagestion:plan_changed', handleStorage);
     window.addEventListener('locagestion:auth_changed', handleStorage);
     window.addEventListener('storage', handleStorage);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
 
     // Écoute temps réel multi-onglets via BroadcastChannel
     let bc: BroadcastChannel | null = null;
@@ -188,6 +200,9 @@ export function Header({
       window.removeEventListener('locagestion:plan_changed', handleStorage);
       window.removeEventListener('locagestion:auth_changed', handleStorage);
       window.removeEventListener('storage', handleStorage);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
       clearInterval(interval);
       try {
         bc?.close();
@@ -373,9 +388,9 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-[#F4F6F9]/90 backdrop-blur-md px-3.5 sm:px-8 py-3 sm:py-4 border-b border-slate-200/80 flex items-center justify-between gap-3 sm:gap-6">
+      <header className="sticky top-0 z-30 bg-[#F4F6F9]/90 backdrop-blur-md px-2.5 sm:px-8 py-2.5 sm:py-4 border-b border-slate-200/80 flex items-center justify-between gap-1.5 sm:gap-6 w-full max-w-full overflow-hidden">
         {/* Left: Mobile Menu & Space Title */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
           <button
             onClick={onToggleSidebar}
             className="relative lg:hidden p-2 sm:p-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 shadow-sm transition-colors cursor-pointer shrink-0"
@@ -390,15 +405,15 @@ export function Header({
             )}
           </button>
 
-          <div className="flex flex-col justify-center">
+          <div className="flex flex-col justify-center min-w-0">
             <button
               type="button"
               onClick={handleGoHome}
-              className="flex items-center gap-1.5 sm:gap-2.5 text-left cursor-pointer group active:scale-95 transition-all py-0.5 focus:outline-hidden touch-manipulation select-none"
+              className="flex items-center gap-1.5 sm:gap-2.5 text-left cursor-pointer group active:scale-95 transition-all py-0.5 focus:outline-hidden touch-manipulation select-none min-w-0"
               title="Retourner à l'accueil"
               aria-label="Retourner à l'accueil"
             >
-              <h1 className="text-sm sm:text-base lg:text-xl font-black text-slate-900 tracking-tight shrink-0 whitespace-nowrap group-hover:text-brand-600 transition-colors">
+              <h1 className="text-xs sm:text-base lg:text-xl font-black text-slate-900 tracking-tight truncate max-w-[125px] xs:max-w-[180px] sm:max-w-none group-hover:text-brand-600 transition-colors">
                 {getPageTitle()}
               </h1>
               <span
