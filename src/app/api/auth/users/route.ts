@@ -78,6 +78,27 @@ export async function POST(req: NextRequest) {
       body.isIdentitySealed = true;
     }
 
+    // RÈGLE D'OR : Le compte locataire Olouwatoyin Richard ODJE est irrévocablement lié à LOCA-MAT-BJ-38300 et son nouvel email odjerichard02@gmail.com
+    if (cleanEmail === 'odjerichard02@gmail.com' || cleanEmail === 'odjetoyin@gmail.com') {
+      body.id = 'usr-tenant-odje';
+      body.matricule = 'LOCA-MAT-BJ-38300';
+      body.firstName = 'Olouwatoyin Richard';
+      body.lastName = 'ODJE';
+      body.name = 'Olouwatoyin Richard ODJE';
+      body.email = 'odjerichard02@gmail.com';
+      body.phone = body.phone || '+229 01 62 81 44 17';
+      body.password = body.password || 'Richard@2026';
+      body.role = 'locataire';
+      body.birthDate = body.birthDate || '15/09/1993';
+      body.birthPlace = body.birthPlace || 'Allada';
+      body.residenceCountry = 'Bénin';
+      body.residenceCity = 'Allada';
+      body.residenceDistrict = 'Quartier Donou/Wakpleta';
+      body.projectCountry = 'Bénin';
+      body.emailVerified = true;
+      body.isIdentitySealed = true;
+    }
+
     // RÈGLE SPÉCIALE SUPER-ADMIN : Sauvegarde persistante du mot de passe admin
     if (cleanEmail === 'admin@locagestion.site') {
       writeJsonObject('admin.json', {
@@ -86,7 +107,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const idx = users.findIndex((u: any) => u.email && u.email.trim().toLowerCase() === cleanEmail);
+    const idx = users.findIndex((u: any) =>
+      (u.email && u.email.trim().toLowerCase() === cleanEmail) ||
+      ((cleanEmail === 'odjerichard02@gmail.com' || cleanEmail === 'odjetoyin@gmail.com') &&
+        (u.email?.trim().toLowerCase() === 'odjetoyin@gmail.com' || (u.matricule && u.matricule.includes('38300'))))
+    );
 
     if (idx !== -1) {
       // Conservation stricte du matricule existant et protection de l'identité scellée

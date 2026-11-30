@@ -22,5 +22,17 @@
     "leaseId": "BAIL-2026-643",
     "matricule": "LOCA-MAT-BJ-73219",
     "status": "actif"
+  },
+  {
+    "id": "usr-tenant-odje",
+    "name": "Olouwatoyin Richard ODJE",
+    "email": "odjerichard02@gmail.com",
+    "phone": "+229 01 62 81 44 17",
+    "property": "Chambre salon sanitaire avec couloir",
+    "unit": "Chambre salon sanitaire",
+    "rent": 25000,
+    "leaseId": "BAIL-2026-762",
+    "matricule": "LOCA-MAT-BJ-38300",
+    "status": "en_attente_signature"
   }
 ]

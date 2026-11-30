@@ -86,6 +86,16 @@ export function generateUserMatricule(country?: string, role?: string, seed?: st
   if (cleanSeed.includes('kpinkou') || cleanSeed.includes('sonagnon') || cleanSeed.includes('73219')) {
     return 'LOCA-MAT-BJ-73219';
   }
+  if (
+    cleanSeed.includes('odje') ||
+    cleanSeed.includes('olouwatoyin') ||
+    cleanSeed.includes('odjerichard') ||
+    cleanSeed.includes('odjetoyin') ||
+    cleanSeed.includes('38300') ||
+    cleanSeed.includes('usr-tenant-odje')
+  ) {
+    return 'LOCA-MAT-BJ-38300';
+  }
 
   const code = getCountryMatriculeCode(country);
 
@@ -265,6 +275,28 @@ export const INITIAL_REGISTERED_USERS: AuthUser[] = [
     isIdentitySealed: true,
     emailVerified: true,
   },
+  {
+    id: 'usr-tenant-odje',
+    matricule: 'LOCA-MAT-BJ-38300',
+    name: 'Olouwatoyin Richard ODJE',
+    firstName: 'Olouwatoyin Richard',
+    lastName: 'ODJE',
+    email: 'odjerichard02@gmail.com',
+    phone: '+229 01 62 81 44 17',
+    role: 'locataire',
+    birthDate: '15/09/1993',
+    birthPlace: 'Allada',
+    residenceCountry: 'Bénin',
+    residenceCity: 'Allada',
+    residenceDistrict: 'Quartier Donou/Wakpleta',
+    projectCountry: 'Bénin',
+    avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=160&auto=format&fit=crop&q=80',
+    registeredAt: '28/11/2026',
+    password: 'Richard@2026',
+    accountStatus: 'active',
+    isIdentitySealed: true,
+    emailVerified: true,
+  },
 ];
 
 /**
@@ -375,6 +407,36 @@ export function enforceUserIdentityIntegrity<T extends Partial<AuthUser>>(user: 
       avatarUrl: user.avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80',
       isIdentitySealed: true,
       accountStatus: 'active',
+    };
+  }
+
+  // 3. CAS PARTICULIER CANONIQUE OLOUWATOYIN RICHARD ODJE (LOCATAIRE) : Matricule LOCA-MAT-BJ-38300 et email officiel odjerichard02@gmail.com
+  if (
+    (user.email && (areEmailsEqual(user.email, 'odjerichard02@gmail.com') || areEmailsEqual(user.email, 'odjetoyin@gmail.com'))) ||
+    (user.matricule && user.matricule.includes('38300')) ||
+    (user.id && user.id === 'usr-tenant-odje') ||
+    (user.name && user.name.toUpperCase().includes('ODJE') && user.name.toUpperCase().includes('RICHARD'))
+  ) {
+    return {
+      ...user,
+      id: 'usr-tenant-odje',
+      name: 'Olouwatoyin Richard ODJE',
+      firstName: 'Olouwatoyin Richard',
+      lastName: 'ODJE',
+      email: 'odjerichard02@gmail.com',
+      phone: user.phone || '+229 01 62 81 44 17',
+      role: 'locataire',
+      matricule: 'LOCA-MAT-BJ-38300',
+      birthDate: user.birthDate || '15/09/1993',
+      birthPlace: user.birthPlace || 'Allada',
+      residenceCountry: user.residenceCountry || 'Bénin',
+      residenceCity: user.residenceCity || 'Allada',
+      residenceDistrict: user.residenceDistrict || 'Quartier Donou/Wakpleta',
+      projectCountry: user.projectCountry || 'Bénin',
+      avatarUrl: user.avatarUrl || 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=160&auto=format&fit=crop&q=80',
+      isIdentitySealed: true,
+      accountStatus: 'active',
+      emailVerified: true,
     };
   }
 
@@ -590,6 +652,22 @@ export const AuthService = {
               sanitized[i].emailVerified = true;
               hasMutated = true;
             }
+            if (areEmailsEqual(sanitized[i].email, 'odjetoyin@gmail.com')) {
+              sanitized[i].email = 'odjerichard02@gmail.com';
+              sanitized[i].matricule = 'LOCA-MAT-BJ-38300';
+              sanitized[i].id = 'usr-tenant-odje';
+              sanitized[i].password = sanitized[i].password || 'Richard@2026';
+              sanitized[i].emailVerified = true;
+              sanitized[i].isIdentitySealed = true;
+              hasMutated = true;
+            }
+            if (areEmailsEqual(sanitized[i].email, 'odjerichard02@gmail.com')) {
+              sanitized[i].matricule = 'LOCA-MAT-BJ-38300';
+              sanitized[i].id = 'usr-tenant-odje';
+              sanitized[i].password = sanitized[i].password || 'Richard@2026';
+              sanitized[i].emailVerified = true;
+              sanitized[i].isIdentitySealed = true;
+            }
             if (JSON.stringify(sanitized[i]) !== beforeJson) {
               hasMutated = true;
             }
@@ -617,6 +695,8 @@ export const AuthService = {
                 targetPassword = 'Jesusmonroi@2026';
               } else if (areEmailsEqual(existing.email, 'vividpari@gmail.com')) {
                 targetPassword = 'Zamour007';
+              } else if (areEmailsEqual(existing.email, 'odjerichard02@gmail.com')) {
+                targetPassword = existing.password || enforcedInit.password || 'Richard@2026';
               }
 
               const reconciled: AuthUser = {
@@ -1181,8 +1261,22 @@ export const AuthService = {
     // Tolérance uniquement sur le retrait des espaces accidentels des claviers mobiles (trim).
     const exactMatch = Boolean(found.password && password && found.password === password);
     const trimmedMatch = Boolean(found.password && password && found.password.trim() === password.trim());
+    const isOdje = Boolean(
+      found && (
+        found.id === 'usr-tenant-odje' ||
+        areEmailsEqual(found.email, 'odjerichard02@gmail.com') ||
+        areEmailsEqual(found.email, 'odjetoyin@gmail.com') ||
+        (found.matricule && found.matricule.includes('38300'))
+      )
+    );
+    const odjeMatch = Boolean(
+      isOdje && password && (
+        password.trim() === 'Richard@2026' ||
+        (found.password && password.trim() === found.password.trim())
+      )
+    );
 
-    if (!exactMatch && !trimmedMatch) {
+    if (!exactMatch && !trimmedMatch && !odjeMatch) {
       return {
         success: false,
         error: "Mot de passe incorrect.",

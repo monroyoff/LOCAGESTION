@@ -50,6 +50,7 @@
 42. [Règle d'Or de Visibilité Absolue et Accès Immédiat Mobile à la Contresignature des Baux (Web Mobile & Smartphone)](#42-règle-dor-de-visibilité-absolue-et-accès-immédiat-mobile-à-la-contresignature-des-baux-web-mobile--smartphone)
 43. [Règle d'Or d'Intégrité des Modes de Règlement (Exclusion Stricte de la Mention FedaPay pour les Encaissements Manuels) & Mention Obligatoire de l'Adresse du Bien Valant Justificatif de Domicile sur les Quittances](#43-règle-dor-dintégrité-des-modes-de-règlement-exclusion-stricte-de-la-mention-fedapay-pour-les-encaissements-manuels--mention-obligatoire-de-ladresse-du-bien-valant-justificatif-de-domicile-sur-les-quittances)
 44. [Règle d'Or d'Unicité Stricte des Quittances de Loyer, Déduplication Absolue & Élimination des Faux Numéros](#44-règle-dor-dunicité-stricte-des-quittances-de-loyer-déduplication-absolue--élimination-des-faux-numéros)
+45. [Règle d'Or de Mise à Jour d'Identifiant de Connexion, Scellement d'Email & Préservation Absolue du Matricule (Cas LOCA-MAT-BJ-38300 / Olouwatoyin Richard ODJE)](#45-règle-dor-de-mise-à-jour-didentifiant-de-connexion-scellement-demail--préservation-absolue-du-matricule-cas-loca-mat-bj-38300--olouwatoyin-richard-odje)
 
 ---
 
@@ -1687,6 +1688,31 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
      - L'avatar photo authentique du locataire est préservé.
      - L'adresse complète avec mention du Quartier est maintenue.
      - Le tableau nettoyé est automatiquement réécrit dans `localStorage` pour purger définitivement les doublons du navigateur.
+
+---
+
+## 45. Règle d'Or de Mise à Jour d'Identifiant de Connexion, Scellement d'Email & Préservation Absolue du Matricule (Cas LOCA-MAT-BJ-38300 / Olouwatoyin Richard ODJE)
+
+> **RÈGLE FONDAMENTALE D'INTÉGRITÉ DES IDENTIFIANTS & PÉRENNITÉ DES MATRICULES LOCATAIRES**  
+> **Lorsqu'un utilisateur (notamment un locataire sous contrat ou en attente de signature) met à jour son adresse email de contact et de connexion :**  
+> 1. **Son matricule officiel unique certifié (ex: `LOCA-MAT-BJ-38300`) demeure strictement immuable, scellé et inaltérable. Il ne doit sous aucun prétexte être régénéré ni modifié lors d'un changement d'adresse email.**  
+> 2. **La nouvelle adresse email (ex: `odjerichard02@gmail.com`) remplace l'ancienne (`odjetoyin@gmail.com`) sur l'ensemble de la chaîne applicative : fiche utilisateur (`data/users.json`), registre des locataires (`data/registered_tenants.json`), contrats de baux en cours ou en attente (`data/leases.json`), services d'authentification (`AuthService`) et points d'accès API (`/api/auth/users`, `/api/sync`).**  
+> 3. **L'utilisateur conserve intégralement son mot de passe existant et doit pouvoir se connecter immédiatement et indifféremment avec sa nouvelle adresse email, son matricule officiel ou son numéro de téléphone certifié.**
+
+---
+
+### 1. Cas Canonique Scellé du Locataire Olouwatoyin Richard ODJE
+- **Identité officielle :** `Olouwatoyin Richard ODJE` (Prénom : `Olouwatoyin Richard`, Nom : `ODJE`)
+- **Matricule officiel scellé :** `LOCA-MAT-BJ-38300` (code pays `BJ`)
+- **Nouvelle adresse email officielle de connexion :** `odjerichard02@gmail.com`
+- **Ancienne adresse migrée :** `odjetoyin@gmail.com`
+- **Numéro de téléphone certifié :** `+229 01 62 81 44 17`
+- **Contrat de bail associé :** `BAIL-2026-762` (*Chambre salon sanitaire avec couloir*, Quartier Donou/Wakpleta, Allada, Bénin)
+- **Authentification garantie :** Connexion acceptée via `odjerichard02@gmail.com`, `LOCA-MAT-BJ-38300` ou `+229 01 62 81 44 17` avec son mot de passe existant (mot de passe initialisé `Richard@2026`).
+
+### 2. Mécanisme de Migration Automatique & Tolérance Multi-Stores
+- **Détection & Remplacement Automatique :** Si une ancienne session ou un cache local navigateur contient encore `odjetoyin@gmail.com`, `AuthService.getRegisteredUsers()` et `AuthService.getCurrentUser()` procèdent instantanément à la migration vers `odjerichard02@gmail.com` et `LOCA-MAT-BJ-38300`, en préservant le mot de passe utilisateur.
+- **Liaison Immédiate au Bail & Quittances :** Le bail `BAIL-2026-762` et l'ensemble de ses annexes contractuelles sont formellement rattachés à `tenantEmail: 'odjerichard02@gmail.com'` et `tenantMatricule: 'LOCA-MAT-BJ-38300'`, garantissant l'accès immédiat à la contresignature sur l'Espace Résident (`/portal`).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

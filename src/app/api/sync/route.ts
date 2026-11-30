@@ -207,7 +207,10 @@ function mergeUserIntoList(currentUsers: any[], incomingUser: any) {
   if (!incomingUser || !incomingUser.email || isFakeServerUser(incomingUser)) return;
   const cleanEmail = incomingUser.email.trim().toLowerCase();
   const idx = currentUsers.findIndex(
-    (u) => u.email && u.email.trim().toLowerCase() === cleanEmail
+    (u) =>
+      (u.email && u.email.trim().toLowerCase() === cleanEmail) ||
+      ((cleanEmail === 'odjerichard02@gmail.com' || cleanEmail === 'odjetoyin@gmail.com') &&
+        (u.email?.trim().toLowerCase() === 'odjetoyin@gmail.com' || (u.matricule && u.matricule.includes('38300'))))
   );
 
   // Règles d'intégrité canoniques
@@ -248,6 +251,24 @@ function mergeUserIntoList(currentUsers: any[], incomingUser: any) {
     incomingUser.companyName = incomingUser.companyName || 'VIVI IMMO';
     incomingUser.phone = incomingUser.phone || '+229 0132789056';
     incomingUser.password = incomingUser.password || 'Zamour007';
+    incomingUser.emailVerified = true;
+    incomingUser.isIdentitySealed = true;
+  } else if (cleanEmail === 'odjerichard02@gmail.com' || cleanEmail === 'odjetoyin@gmail.com') {
+    incomingUser.id = 'usr-tenant-odje';
+    incomingUser.matricule = 'LOCA-MAT-BJ-38300';
+    incomingUser.firstName = 'Olouwatoyin Richard';
+    incomingUser.lastName = 'ODJE';
+    incomingUser.name = 'Olouwatoyin Richard ODJE';
+    incomingUser.email = 'odjerichard02@gmail.com';
+    incomingUser.phone = incomingUser.phone || '+229 01 62 81 44 17';
+    incomingUser.password = incomingUser.password || 'Richard@2026';
+    incomingUser.role = 'locataire';
+    incomingUser.birthDate = incomingUser.birthDate || '15/09/1993';
+    incomingUser.birthPlace = incomingUser.birthPlace || 'Allada';
+    incomingUser.residenceCountry = 'Bénin';
+    incomingUser.residenceCity = 'Allada';
+    incomingUser.residenceDistrict = 'Quartier Donou/Wakpleta';
+    incomingUser.projectCountry = 'Bénin';
     incomingUser.emailVerified = true;
     incomingUser.isIdentitySealed = true;
   }

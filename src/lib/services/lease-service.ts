@@ -441,9 +441,9 @@ export const INITIAL_LEASES: Lease[] = [
     id: 'BAIL-2026-762',
     tenant: 'Olouwatoyin Richard ODJE',
     tenantId: 'usr-tenant-odje',
-    tenantEmail: 'odjetoyin@gmail.com',
+    tenantEmail: 'odjerichard02@gmail.com',
     tenantPhone: '+229 01 62 81 44 17',
-    tenantMatricule: 'LOCA-MAT-BJ-89102',
+    tenantMatricule: 'LOCA-MAT-BJ-38300',
     tenantAddress: 'Allada, Quartier Donou/Wakpleta',
     tenantIdType: 'CIP / CNI',
     tenantIdNumber: 'Certifiée',
@@ -793,6 +793,11 @@ export const LeaseService = {
               l.landlordAddress = l.landlordAddress || 'Haie Vive, Cotonou, Bénin';
             }
             if (l.id === 'BAIL-2026-762' || (l.tenant && l.tenant.toUpperCase().includes('ODJE'))) {
+              l.tenant = 'Olouwatoyin Richard ODJE';
+              l.tenantId = 'usr-tenant-odje';
+              l.tenantEmail = 'odjerichard02@gmail.com';
+              l.tenantMatricule = 'LOCA-MAT-BJ-38300';
+              l.tenantPhone = '+229 01 62 81 44 17';
               l.landlordId = 'usr-bailleur-voglossou';
               l.landlordName = 'VOGLOSSOU JOHANE';
               l.landlordPhone = '+229 01 95 44 44 30';
