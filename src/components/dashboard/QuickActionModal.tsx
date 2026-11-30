@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   FileText,
@@ -11,10 +11,14 @@ import {
   ArrowRight,
   ShieldAlert,
   Flame,
+  Search,
+  User,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { formatFCFA } from '@/lib/money/format';
 import { notifySave } from '@/lib/notifications/action-notifier';
-import { LeaseService } from '@/lib/services/lease-service';
+import { LeaseService, Lease } from '@/lib/services/lease-service';
 import { PropertyService } from '@/lib/services/property-service';
 import { AuthService } from '@/lib/services/auth-service';
 import { PlanService } from '@/lib/services/plan-service';
@@ -41,6 +45,14 @@ export function QuickActionModal({
   const [propertiesList, setPropertiesList] = useState<{ id: string; name: string }[]>([]);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
+  // Moteur de recherche et sélection intelligente de locataires
+  const [selectedLease, setSelectedLease] = useState<Lease | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isCustomTenant, setIsCustomTenant] = useState(false);
+  const [leasesList, setLeasesList] = useState<Lease[]>([]);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
   const currentUser = AuthService.getCurrentUser();
   const currentPlan = PlanService.getUserPlan(currentUser?.id);
   const isMethodRestricted =
@@ -58,14 +70,92 @@ export function QuickActionModal({
         setPropertiesList([]);
         setPropertyChoice('');
       }
-    } catch {}
-  }, []);
 
-  if (!actionType) return null;
+      const landlordLeases = LeaseService.getLeasesForLandlord(currentUser);
+      const active = landlordLeases.length > 0 ? landlordLeases : LeaseService.getLeases();
+      const valid = active.filter((l) => l.status !== 'supprime');
+      setLeasesList(valid);
+    } catch {}
+  }, [actionType]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isDropdownOpen]);
+
+  const filteredLeases = useMemo(() => {
+    if (!searchQuery.trim()) return leasesList;
+    const q = searchQuery.toLowerCase().trim();
+    return leasesList.filter((l) => {
+      const matchTenant = (l.tenant || '').toLowerCase().includes(q);
+      const matchProp = (l.property || '').toLowerCase().includes(q);
+      const matchUnit = (l.unit || '').toLowerCase().includes(q);
+      const matchId = (l.id || '').toLowerCase().includes(q);
+      const matchMatricule = (l.tenantMatricule || '').toLowerCase().includes(q);
+      const matchPhone = (l.tenantPhone || '').toLowerCase().includes(q);
+      const matchEmail = (l.tenantEmail || '').toLowerCase().includes(q);
+      const matchLocation = (l.propertyLocation || '').toLowerCase().includes(q);
+      return (
+        matchTenant ||
+        matchProp ||
+        matchUnit ||
+        matchId ||
+        matchMatricule ||
+        matchPhone ||
+        matchEmail ||
+        matchLocation
+      );
+    });
+  }, [leasesList, searchQuery]);
+
+  const handleSelectLease = (l: Lease) => {
+    setSelectedLease(l);
+    setTenantName(l.tenant);
+    setPropertyChoice(l.property);
+    setUnitChoice(l.unit);
+    if (!amount || amount === '0') {
+      setAmount(String(l.rent || ''));
+    }
+    setIsDropdownOpen(false);
+    setIsCustomTenant(false);
+    setSearchQuery('');
+  };
+
+  const handleClearSelection = () => {
+    setSelectedLease(null);
+    setIsCustomTenant(false);
+    setTenantName('');
+    setSearchQuery('');
+    setIsDropdownOpen(true);
+  };
+
+  const handleEnableCustomTenant = () => {
+    setIsCustomTenant(true);
+    setSelectedLease(null);
+    setTenantName(searchQuery.trim() || '');
+    setIsDropdownOpen(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (actionType === 'new_payment') {
+      if (!tenantName.trim()) {
+        notifySave('Veuillez sélectionner ou renseigner un locataire.', 'Locataire requis');
+        return;
+      }
+      if (!amount || parseInt(amount, 10) <= 0) {
+        notifySave('Veuillez renseigner un montant de loyer perçu.', 'Montant requis');
+        return;
+      }
       const check = PlanService.canRecordPaymentMethod(currentUser?.id, method);
       if (!check.allowed) {
         notifySave(
@@ -215,32 +305,189 @@ export function QuickActionModal({
           {actionType === 'new_payment' && (
             <>
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">
-                  Locataire
-                </label>
-                {LeaseService.getLeases().length > 0 ? (
-                  <select
-                    value={tenantName}
-                    onChange={(e) => setTenantName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  >
-                    <option value="">-- Sélectionner un locataire --</option>
-                    {LeaseService.getLeases().map((l) => (
-                      <option key={l.id} value={l.tenant}>
-                        {l.tenant} ({l.property} - {l.unit})
-                      </option>
-                    ))}
-                    <option value="Autre locataire">Autre locataire</option>
-                  </select>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-slate-700">
+                    Locataire &amp; Contrat de bail <span className="text-rose-500">*</span>
+                  </label>
+                  {selectedLease && (
+                    <button
+                      type="button"
+                      onClick={handleClearSelection}
+                      className="text-[11px] font-bold text-brand-600 hover:text-brand-700 underline cursor-pointer"
+                    >
+                      Changer de locataire ✕
+                    </button>
+                  )}
+                </div>
+
+                {selectedLease && !isCustomTenant ? (
+                  /* Fiche locataire sélectionné */
+                  <div className="p-3.5 rounded-2xl bg-gradient-to-r from-brand-50/80 via-white to-brand-50/40 border border-brand-200/90 shadow-xs flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-rose-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-sm">
+                        {selectedLease.tenant.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-black text-slate-900 truncate">
+                            {selectedLease.tenant}
+                          </span>
+                          {selectedLease.tenantMatricule && (
+                            <span className="font-mono text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-brand-100 text-brand-700 border border-brand-200">
+                              {selectedLease.tenantMatricule}
+                            </span>
+                          )}
+                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                            {selectedLease.id}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 truncate mt-0.5">
+                          <span className="font-semibold text-brand-700">{selectedLease.property}</span> — {selectedLease.unit}
+                        </p>
+                        {selectedLease.rent ? (
+                          <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+                            Loyer prévu : <span className="font-bold text-emerald-700">{formatFCFA(selectedLease.rent)}/mois</span>
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleClearSelection}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                      title="Changer de locataire"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : isCustomTenant ? (
+                  /* Saisie libre */
+                  <div className="space-y-1.5">
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        required
+                        value={tenantName}
+                        onChange={(e) => setTenantName(e.target.value)}
+                        placeholder="Nom complet du locataire (ex: Babatundé Johnson)"
+                        className="w-full pl-10 pr-28 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-400 transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomTenant(false);
+                          setIsDropdownOpen(true);
+                        }}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10px] font-bold cursor-pointer transition-colors"
+                      >
+                        Parcourir la liste
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-slate-400 italic">
+                      Mode saisie libre actif. Cliquez sur « Parcourir la liste » pour sélectionner un bail existant.
+                    </p>
+                  </div>
                 ) : (
-                  <input
-                    type="text"
-                    required
-                    value={tenantName}
-                    onChange={(e) => setTenantName(e.target.value)}
-                    placeholder="Nom complet du locataire"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
+                  /* Moteur de recherche avec autocomplétion */
+                  <div className="relative" ref={dropdownRef}>
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setIsDropdownOpen(true);
+                        }}
+                        onFocus={() => setIsDropdownOpen(true)}
+                        placeholder="Rechercher par nom, prénom, bien, lot, matricule..."
+                        className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-400 shadow-xs transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10px] font-bold cursor-pointer transition-colors"
+                      >
+                        {isDropdownOpen ? 'Fermer' : 'Parcourir'}
+                      </button>
+                    </div>
+
+                    {isDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 animate-in fade-in duration-150">
+                        <div className="p-2 bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                          <span>{filteredLeases.length} locataire(s) disponible(s)</span>
+                          <span>Cliquer pour sélectionner</span>
+                        </div>
+
+                        {filteredLeases.length > 0 ? (
+                          filteredLeases.map((l) => (
+                            <div
+                              key={l.id}
+                              onClick={() => handleSelectLease(l)}
+                              className="p-3 hover:bg-brand-50/70 cursor-pointer transition-colors flex items-center justify-between gap-3 text-left group"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 group-hover:bg-brand-500 group-hover:text-white font-bold text-xs flex items-center justify-center shrink-0 border border-brand-200 transition-colors">
+                                  {l.tenant.charAt(0).toUpperCase()}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs font-bold text-slate-900 group-hover:text-brand-600 transition-colors">
+                                      {l.tenant}
+                                    </span>
+                                    {l.tenantMatricule && (
+                                      <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                        {l.tenantMatricule}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                    <span className="text-slate-700 font-semibold">{l.property}</span> — {l.unit}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                {l.rent ? (
+                                  <span className="text-xs font-black text-emerald-600 block">
+                                    {formatFCFA(l.rent)}
+                                  </span>
+                                ) : null}
+                                <span className="text-[9px] font-mono text-slate-400">
+                                  {l.id}
+                                </span>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-4 text-center text-xs text-slate-400 space-y-1">
+                            <p className="font-semibold text-slate-600">Aucun locataire ne correspond à votre recherche</p>
+                            <p className="text-[11px]">« {searchQuery} »</p>
+                          </div>
+                        )}
+
+                        {/* Option Saisie libre */}
+                        <div
+                          onClick={handleEnableCustomTenant}
+                          className="p-3 bg-slate-50 hover:bg-slate-100 cursor-pointer transition-colors flex items-center gap-2.5 text-xs font-bold text-brand-600 border-t border-slate-200"
+                        >
+                          <div className="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center font-black text-sm shrink-0">
+                            +
+                          </div>
+                          <div className="min-w-0">
+                            <span>
+                              {searchQuery.trim()
+                                ? `Utiliser « ${searchQuery.trim()} » comme autre locataire`
+                                : 'Saisir un autre locataire librement'}
+                            </span>
+                            <span className="text-[10px] text-slate-400 block font-normal">
+                              Pour un locataire hors baux existants ou paiement direct
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 
