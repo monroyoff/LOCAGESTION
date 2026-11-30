@@ -897,7 +897,7 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   const tenantMatricule =
     payment.tenantMatricule || 'LOCA-MAT-BJ-17635';
 
-  const resolvedAddress = payment.propertyAddress || payment.propertyLocation || resolvePaymentPropertyAddress(payment);
+  const resolvedAddress = resolvePaymentPropertyAddress(payment);
 
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(226, 232, 240);

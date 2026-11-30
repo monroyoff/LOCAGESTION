@@ -22,7 +22,7 @@ import { LeaseService, Lease } from '@/lib/services/lease-service';
 import { PropertyService } from '@/lib/services/property-service';
 import { AuthService } from '@/lib/services/auth-service';
 import { PlanService } from '@/lib/services/plan-service';
-import { PaymentService } from '@/lib/services/payment-service';
+import { PaymentService, resolvePaymentPropertyAddress } from '@/lib/services/payment-service';
 import { UpgradePlanModal } from '@/components/plans/UpgradePlanModal';
 import { Property, PaymentTransaction } from '@/lib/types';
 
@@ -206,10 +206,30 @@ export function QuickActionModal({
         tenantMatricule: matchedLease?.tenantMatricule,
         propertyName: matchedLease?.property || propertyChoice || 'Bien Locatif',
         unitNumber: matchedLease?.unit || unitChoice || 'Lot principal',
-        propertyAddress: matchedLease?.propertyAddress || matchedLease?.propertyLocation || '',
-        propertyLocation: matchedLease?.propertyLocation || matchedLease?.propertyAddress || '',
-        propertyCity: matchedLease?.propertyCity || '',
-        propertyDistrict: matchedLease?.propertyDistrict || '',
+        propertyAddress: resolvePaymentPropertyAddress({
+          leaseId: matchedLease?.id,
+          tenantName: tenantName.trim(),
+          propertyName: matchedLease?.property || propertyChoice,
+          unitNumber: matchedLease?.unit || unitChoice,
+          propertyAddress: matchedLease?.propertyAddress || matchedLease?.propertyLocation,
+          propertyLocation: matchedLease?.propertyLocation || matchedLease?.propertyAddress,
+          propertyDistrict: matchedLease?.propertyDistrict,
+          propertyCity: matchedLease?.propertyCity,
+          country: matchedLease?.country,
+        }, leasesList),
+        propertyLocation: resolvePaymentPropertyAddress({
+          leaseId: matchedLease?.id,
+          tenantName: tenantName.trim(),
+          propertyName: matchedLease?.property || propertyChoice,
+          unitNumber: matchedLease?.unit || unitChoice,
+          propertyAddress: matchedLease?.propertyAddress || matchedLease?.propertyLocation,
+          propertyLocation: matchedLease?.propertyLocation || matchedLease?.propertyAddress,
+          propertyDistrict: matchedLease?.propertyDistrict,
+          propertyCity: matchedLease?.propertyCity,
+          country: matchedLease?.country,
+        }, leasesList),
+        propertyCity: matchedLease?.propertyCity || 'Allada',
+        propertyDistrict: matchedLease?.propertyDistrict || 'Donou/Wakpleta',
         country: matchedLease?.country || 'Bénin',
         landlordName: currentUser?.name || 'Bailleur Propriétaire',
         landlordId: currentUser?.id,

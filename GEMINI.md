@@ -1621,7 +1621,7 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 
 > **RÈGLE CRITIQUE D'INTÉGRITÉ JURIDIQUE DES ENCAISSEMENTS & VALEUR PROBANTE DE JUSTIFICATIF DE DOMICILE DES QUITTANCES**  
 > **1. LA MENTION « (Passerelle FedaPay) » EST STRICTEMENT RÉSERVÉE AUX SEULES TRANSACTIONS EN LIGNE RÉELLEMENT EXÉCUTÉES VIA L'API/PASSERELLE FEDAPAY. Tout encaissement manuel enregistré par le bailleur (via le bouton « Encaisser un loyer »), virement direct, ou paiement en espèces ne doit JAMAIS comporter la mention FedaPay, mais uniquement le nom réel et pur de l'opérateur (ex: « MTN Mobile Money », « Moov Money », « Wave Mobile Money », « Virement Bancaire », « Règlement en Espèces »).**  
-> **2. TOUTE QUITTANCE DE LOYER DOIT OBLIGATOIREMENT FAIRE FIGURER L'ADRESSE GÉOGRAPHIQUE COMPLÈTE DU BIEN LOUÉ (Quartier, Ville, Pays) AFIN D'ÊTRE JURIDIQUEMENT VALIDE ET OPPOSABLE COMME JUSTIFICATIF OFFICIEL DE DOMICILE auprès des administrations publiques, préfectures, ambassades, banques et tribunaux (Bénin, zone UEMOA et CEMAC).**
+> **2. TOUTE QUITTANCE DE LOYER DOIT OBLIGATOIREMENT FAIRE FIGURER L'ADRESSE GÉOGRAPHIQUE COMPLÈTE DU BIEN LOUÉ AVEC LE QUARTIER EXPLICITEMENT MENTIONNÉ (ex: « Quartier Donou/Wakpleta, Allada, Bénin », « Quartier Dogoudo, Allada, Bénin », « Quartier Haie Vive, Cotonou, Bénin ») AFIN D'ÊTRE JURIDIQUEMENT VALIDE ET OPPOSABLE COMME JUSTIFICATIF OFFICIEL DE DOMICILE auprès des administrations publiques, préfectures, ambassades, banques et tribunaux (Bénin, zone UEMOA et CEMAC). L'omission du quartier ou l'affichage de la seule ville est strictement prohibé.**
 
 ### 1. Analyse des Défaillances Corrigées & Risques Juridiques Éliminés
 1. **Confusion entre Passerelle FedaPay et Encaissements Directs :**

@@ -217,7 +217,7 @@ export const REGISTERED_TENANTS: RegisteredTenant[] = [
     leaseId: 'BAIL-2026-230',
     matricule: 'LOCA-MAT-BJ-94454',
     status: 'en_attente_signature',
-    address: 'Dogoudo, Allada, Bénin',
+    address: 'Quartier Dogoudo, Allada, Bénin',
     idType: 'CIP / CNI',
     idNumber: 'Certifiée',
   },
@@ -232,7 +232,7 @@ export const REGISTERED_TENANTS: RegisteredTenant[] = [
     leaseId: 'BAIL-2026-643',
     matricule: 'LOCA-MAT-BJ-73219',
     status: 'actif',
-    address: 'Allada, Bénin',
+    address: 'Quartier Donou/Wakpleta, Allada, Bénin',
   },
 ];
 
@@ -498,15 +498,15 @@ export const INITIAL_LEASES: Lease[] = [
     tenantEmail: 'wilfriedkintomonho@gmail.com',
     tenantPhone: '+229 01 97 00 00 00',
     tenantMatricule: 'LOCA-MAT-BJ-94454',
-    tenantAddress: 'Dogoudo, Allada, Bénin',
+    tenantAddress: 'Quartier Dogoudo, Allada, Bénin',
     tenantIdType: 'CIP / CNI',
     tenantIdNumber: 'Certifiée',
     property: 'CHAMBRE SALON SANITAIRE',
     unit: 'Chambre salon sanitaire avec staff + Hall',
-    propertyAddress: 'Dogoudo, Allada, Bénin',
+    propertyAddress: 'Quartier Dogoudo, Allada, Bénin',
     propertyDistrict: 'Dogoudo',
     propertyCity: 'Allada',
-    propertyLocation: 'Dogoudo, Allada, Bénin',
+    propertyLocation: 'Quartier Dogoudo, Allada, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
     governingLaw: 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)',
@@ -549,13 +549,13 @@ export const INITIAL_LEASES: Lease[] = [
     tenantEmail: 'kpinkousonagnon@gmail.com',
     tenantPhone: '+229 01 67 00 00 00',
     tenantMatricule: 'LOCA-MAT-BJ-73219',
-    tenantAddress: 'Allada, Bénin',
+    tenantAddress: 'Quartier Donou/Wakpleta, Allada, Bénin',
     property: 'CHAMBRE SALON SANITAIRE AVEC COULOIR',
     unit: 'Chambre salon sanitaire',
-    propertyAddress: 'Allada, Bénin',
-    propertyDistrict: 'Allada Centre',
+    propertyAddress: 'Quartier Donou/Wakpleta, Allada, Bénin',
+    propertyDistrict: 'Donou/Wakpleta',
     propertyCity: 'Allada',
-    propertyLocation: 'Allada, Bénin',
+    propertyLocation: 'Quartier Donou/Wakpleta, Allada, Bénin',
     propertyUsage: 'habitation',
     country: 'Bénin',
     governingLaw: 'Loi n° 2022-30 du 20 décembre 2022 & Arrêté du 22 juin 2022 (Bénin)',
@@ -799,13 +799,13 @@ export const LeaseService = {
               l.landlordWhatsapp = '+229 01 95 44 44 30';
               l.landlordEmail = 'jobovog@gmail.com';
               l.landlordIfu = '0202463564916';
-              l.landlordAddress = l.landlordAddress || 'Haie Vive, Cotonou, Bénin';
+              l.landlordAddress = l.landlordAddress || 'Quartier Haie Vive, Cotonou, Bénin';
               l.property = 'Chambre salon sanitaire avec couloir';
               l.unit = 'Chambre salon sanitaire';
               l.propertyAddress = 'Quartier Donou/Wakpleta, Allada, Bénin';
               l.propertyDistrict = 'Donou/Wakpleta';
               l.propertyCity = 'Allada';
-              l.propertyLocation = 'Allada, Quartier Donou/Wakpleta, Bénin';
+              l.propertyLocation = 'Quartier Donou/Wakpleta, Allada, Bénin';
               l.country = 'Bénin';
               l.emergencyContactName = 'ODJE Joseph';
               l.emergencyContactPhone = '+229 01 66 68 06 88';
@@ -813,6 +813,42 @@ export const LeaseService = {
               l.utilitiesDeposit = l.utilitiesDeposit || 25000;
               l.deposit = l.deposit || 75000;
               l.rent = l.rent || 25000;
+            }
+
+            if (l.id === 'BAIL-2026-643' || (l.tenant && l.tenant.toUpperCase().includes('KPINKOU'))) {
+              l.property = 'CHAMBRE SALON SANITAIRE AVEC COULOIR';
+              l.unit = 'Chambre salon sanitaire';
+              l.propertyAddress = 'Quartier Donou/Wakpleta, Allada, Bénin';
+              l.propertyDistrict = 'Donou/Wakpleta';
+              l.propertyCity = 'Allada';
+              l.propertyLocation = 'Quartier Donou/Wakpleta, Allada, Bénin';
+              l.tenantAddress = 'Quartier Donou/Wakpleta, Allada, Bénin';
+            }
+
+            if (l.id === 'BAIL-2026-230' || (l.tenant && l.tenant.toUpperCase().includes('KINTOMONHO'))) {
+              l.property = 'CHAMBRE SALON SANITAIRE';
+              l.unit = 'Chambre salon sanitaire avec staff + Hall';
+              l.propertyAddress = 'Quartier Dogoudo, Allada, Bénin';
+              l.propertyDistrict = 'Dogoudo';
+              l.propertyCity = 'Allada';
+              l.propertyLocation = 'Quartier Dogoudo, Allada, Bénin';
+              l.tenantAddress = 'Quartier Dogoudo, Allada, Bénin';
+            }
+
+            if (l.id === 'BAIL-2026-421') {
+              l.propertyAddress = 'Quartier Haie Vive, Cotonou, Bénin';
+              l.propertyDistrict = 'Haie Vive';
+              l.propertyCity = 'Cotonou';
+              l.propertyLocation = 'Quartier Haie Vive, Cotonou, Bénin';
+              l.tenantAddress = 'Quartier Haie Vive, Cotonou, Bénin';
+            }
+
+            if (l.id === 'BAIL-2026-422') {
+              l.propertyAddress = 'Quartier Zogbadjè (Campus UAC), Abomey-Calavi, Bénin';
+              l.propertyDistrict = 'Zogbadjè';
+              l.propertyCity = 'Abomey-Calavi';
+              l.propertyLocation = 'Quartier Zogbadjè (Campus UAC), Abomey-Calavi, Bénin';
+              l.tenantAddress = 'Quartier Zogbadjè, Abomey-Calavi, Bénin';
             }
           });
 
