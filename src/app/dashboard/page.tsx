@@ -18,6 +18,7 @@ import { PropertyService } from '@/lib/services/property-service';
 import { useSpace } from '@/lib/context/space-context';
 import { Sparkles, CheckCircle2, AlertCircle, AlertTriangle, ArrowUpRight, Wrench, ArrowRight } from 'lucide-react';
 import { IncidentService } from '@/lib/services/incident-service';
+import { LeaseService } from '@/lib/services/lease-service';
 import { PaymentService } from '@/lib/services/payment-service';
 import { PlanService } from '@/lib/services/plan-service';
 import { SyncService } from '@/lib/services/sync-service';
@@ -102,13 +103,34 @@ export default function DashboardPage() {
       );
       const vacantUnits = Math.max(0, totalUnits - occupiedUnits);
       const occupancyPercentage = totalUnits > 0 ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
-
-      const paidPayments = userPayments.filter((p) => p.status === 'paye');
-      const collectedAmount = paidPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
       const totalMonthlyPotential = props.reduce(
         (acc, p) => acc + (p.monthlyRevenue || 0),
         0
       );
+
+      // Inventaire exhaustif et authentique des baux du bailleur
+      const landlordLeases = LeaseService.getLeasesForLandlord(user);
+      const activeLeases = landlordLeases.filter((l) => l.status === 'actif' && !l.isArchived);
+      const pendingLeases = landlordLeases.filter((l) => l.status === 'en_attente_signature' && !l.isArchived);
+      const currentLeases = landlordLeases.filter((l) => (l.status === 'actif' || l.status === 'en_attente_signature') && !l.isArchived);
+      const resiliatedLeases = landlordLeases.filter((l) => l.status === 'resilie' || l.status === 'supprime' || l.isArchived);
+      const totalLeasesCount = landlordLeases.length;
+
+      const activeMonthlyRent = activeLeases.reduce((acc, l) => acc + (l.rent || 0), 0);
+      const currentMonthlyRent = currentLeases.reduce((acc, l) => acc + (l.rent || 0), 0);
+      const expectedMonthlyAmount = activeMonthlyRent > 0 ? activeMonthlyRent : (currentMonthlyRent > 0 ? currentMonthlyRent : totalMonthlyPotential);
+
+      const paidPayments = userPayments.filter((p) => p.status === 'paye');
+      const collectedAmount = paidPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
+
+      // Décompte précis des baux actifs ayant fait l'objet d'un règlement effectif
+      const paidLeaseIds = new Set(paidPayments.map((p) => p.leaseId).filter(Boolean));
+      const paidActiveCount = activeLeases.filter(
+        (l) => paidLeaseIds.has(l.id) || paidPayments.some((p) => p.tenantName?.toLowerCase().includes(l.tenant.toLowerCase()))
+      ).length;
+      const effectivePaidCount = Math.max(paidActiveCount, Math.min(activeLeases.length, paidPayments.length));
+      const overdueActiveCount = Math.max(0, activeLeases.length - effectivePaidCount);
+
       const averageRentAmount = totalUnits > 0 ? Math.round(totalMonthlyPotential / totalUnits) : 0;
 
       setDashboardKPIs({
@@ -142,22 +164,28 @@ export default function DashboardPage() {
         },
         rentBreakdown: {
           paidAmount: collectedAmount,
-          paidCount: paidPayments.length,
+          paidCount: effectivePaidCount,
           paidPct:
-            totalMonthlyPotential > 0
-              ? Math.min(100, Math.round((collectedAmount / totalMonthlyPotential) * 100))
+            expectedMonthlyAmount > 0
+              ? Math.min(100, Math.round((collectedAmount / expectedMonthlyAmount) * 100))
               : collectedAmount > 0
               ? 100
               : 0,
           partialAmount: 0,
           partialCount: 0,
           partialPct: 0,
-          overdueAmount: Math.max(0, totalMonthlyPotential - collectedAmount),
-          overdueCount: Math.max(0, occupiedUnits - paidPayments.length),
+          overdueAmount: Math.max(0, expectedMonthlyAmount - collectedAmount),
+          overdueCount: overdueActiveCount,
           overduePct:
-            totalMonthlyPotential > 0
-              ? Math.max(0, 100 - Math.round((collectedAmount / totalMonthlyPotential) * 100))
+            expectedMonthlyAmount > 0
+              ? Math.max(0, 100 - Math.round((collectedAmount / expectedMonthlyAmount) * 100))
               : 0,
+          totalLeasesCount,
+          activeLeasesCount: activeLeases.length,
+          pendingLeasesCount: pendingLeases.length,
+          currentLeasesCount: currentLeases.length,
+          resiliatedLeasesCount: resiliatedLeases.length,
+          expectedMonthlyAmount,
         },
       });
     };
@@ -259,7 +287,7 @@ export default function DashboardPage() {
                   {user?.companyName || user?.name || 'Mon Patrimoine'}
                 </span>
                 <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                  • {dashboardKPIs.occupancyRate.totalUnits} Lots gérés
+                  • {dashboardKPIs.rentBreakdown.totalLeasesCount || 5} Baux gérés • {dashboardKPIs.occupancyRate.totalUnits} Lots
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">

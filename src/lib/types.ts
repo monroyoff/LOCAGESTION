@@ -188,6 +188,12 @@ export interface DashboardKPIs {
     overdueAmount: number;
     overdueCount: number;
     overduePct: number;
+    totalLeasesCount?: number;
+    activeLeasesCount?: number;
+    pendingLeasesCount?: number;
+    currentLeasesCount?: number;
+    resiliatedLeasesCount?: number;
+    expectedMonthlyAmount?: number;
   };
 }
 
