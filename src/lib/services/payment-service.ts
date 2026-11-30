@@ -97,6 +97,126 @@ export function isFakePayment(p?: Partial<PaymentTransaction> | null): boolean {
 }
 
 /**
+ * Formate le libellé officiel du mode de règlement.
+ * RÈGLE D'OR : La mention "(Passerelle FedaPay)" est STRICTEMENT RÉSERVÉE aux règlements
+ * effectivement réalisés en ligne via l'API FedaPay. Les encaissements manuels enregistrés par
+ * le bailleur ou les déclarations directes doivent UNIQUEMENT afficher le moyen réel (ex: MTN Mobile Money).
+ */
+export function formatPaymentMethodLabel(
+  method?: string,
+  transaction?: (Partial<Omit<PaymentTransaction, 'method'>> & { method?: string; [key: string]: any }) | null
+): string {
+  const m = (method || transaction?.method || '').toLowerCase().trim();
+  const isFeda = Boolean(
+    transaction && (
+      transaction.gateway === 'fedapay' ||
+      transaction.id?.startsWith('pay-feda-') ||
+      (transaction.notes && transaction.notes.toLowerCase().includes('fedapay live')) ||
+      (transaction as any).isFedaPay
+    )
+  );
+
+  if (m === 'mtn' || m === 'mtn_momo' || m.includes('mtn')) {
+    return isFeda ? 'MTN Mobile Money (Passerelle FedaPay)' : 'MTN Mobile Money';
+  }
+  if (m === 'moov' || m === 'moov_money' || m.includes('moov')) {
+    return isFeda ? 'Moov Money (Passerelle FedaPay)' : 'Moov Money';
+  }
+  if (m === 'wave' || m.includes('wave')) {
+    return isFeda ? 'Wave Mobile Money (Passerelle FedaPay)' : 'Wave Mobile Money';
+  }
+  if (m === 'orange' || m === 'orange_money' || m.includes('orange')) {
+    return 'Orange Money';
+  }
+  if (m === 'celtiis' || m.includes('celtiis')) {
+    return 'Celtiis Cash';
+  }
+  if (m.includes('carte') || m.includes('card')) {
+    return isFeda ? 'Carte Bancaire (Passerelle FedaPay)' : 'Carte Bancaire';
+  }
+  if (m.includes('virement')) {
+    return 'Virement Bancaire';
+  }
+  if (m.includes('espece')) {
+    return 'Règlement en Espèces / Reçu direct';
+  }
+  return method ? method.toUpperCase() : 'MTN Mobile Money';
+}
+
+/**
+ * Résout l'adresse géographique complète du bien loué (Quartier, Ville, Pays)
+ * afin que la quittance de loyer soit juridiquement opposable et utilisable
+ * comme JUSTIFICATIF DE DOMICILE officiel auprès des banques, ambassades et administrations.
+ */
+export function resolvePaymentPropertyAddress(
+  payment: Partial<Omit<PaymentTransaction, 'method'>> & { method?: string; [key: string]: any },
+  allLeases?: Lease[]
+): string {
+  // 1. Déjà présent et complet sur la transaction
+  if (payment.propertyAddress && payment.propertyAddress.trim().length > 3) {
+    return payment.propertyAddress.trim();
+  }
+  if (payment.propertyLocation && payment.propertyLocation.trim().length > 3) {
+    return payment.propertyLocation.trim();
+  }
+
+  // 2. Recherche par le bail associé (leaseId, tenantName, propertyName)
+  const leases = allLeases || (typeof window !== 'undefined' ? LeaseService.getLeases() : []);
+  if (leases && leases.length > 0) {
+    let leaseMatch: Lease | undefined;
+    if (payment.leaseId && payment.leaseId !== 'BAIL-DIRECT') {
+      leaseMatch = leases.find((l) => l.id === payment.leaseId);
+    }
+    if (!leaseMatch && payment.tenantName) {
+      const cleanT = payment.tenantName.trim().toLowerCase();
+      leaseMatch = leases.find((l) => (l.tenant || '').trim().toLowerCase() === cleanT);
+    }
+    if (!leaseMatch && payment.propertyName) {
+      const cleanP = payment.propertyName.trim().toLowerCase();
+      leaseMatch = leases.find((l) => (l.property || '').trim().toLowerCase() === cleanP);
+    }
+
+    if (leaseMatch) {
+      const full = leaseMatch.propertyLocation || leaseMatch.propertyAddress;
+      if (full && full.trim().length > 4) {
+        return full.trim();
+      }
+      const parts = [
+        leaseMatch.propertyDistrict,
+        leaseMatch.propertyCity,
+        leaseMatch.country || 'Bénin',
+      ].filter(Boolean) as string[];
+      if (parts.length > 0) {
+        return parts.join(', ');
+      }
+    }
+  }
+
+  // 3. Rapprochements déterministes par propriétés canoniques réelles de la plateforme
+  const propName = (payment.propertyName || '').toLowerCase();
+  const unitName = (payment.unitNumber || '').toLowerCase();
+  const tenantName = (payment.tenantName || '').toLowerCase();
+
+  if (tenantName.includes('kpinkou') || propName.includes('couloir') || unitName.includes('couloir')) {
+    return 'Allada, Bénin';
+  }
+  if (tenantName.includes('kintomonho') || propName.includes('dogoudo') || unitName.includes('staff')) {
+    return 'Dogoudo, Allada, Bénin';
+  }
+  if (tenantName.includes('odje') || propName.includes('wakpleta') || propName.includes('donou')) {
+    return 'Quartier Donou/Wakpleta, Allada, Bénin';
+  }
+  if (propName.includes('uac') || propName.includes('calavi') || propName.includes('zogbadj')) {
+    return 'Zogbadjè (Campus UAC), Abomey-Calavi, Bénin';
+  }
+  if (propName.includes('haie vive') || tenantName.includes('jojo') || propName.includes('lot 1')) {
+    return 'Haie Vive, Cotonou, Bénin';
+  }
+
+  return 'Bénin (Zone UEMOA)';
+}
+
+/**
  * Vérifie de façon étanche et déterministe si un paiement/quittance appartient à un locataire
  */
 export function isPaymentMatchingTenant(
@@ -351,7 +471,7 @@ export const PaymentService = {
           }
         }
       });
-    } catch {}
+    } catch { }
 
     return Array.from(verMap.values()).sort(comparePaymentsDesc);
   },
@@ -447,7 +567,7 @@ export const PaymentService = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ verifiedPayments: payments }),
-      }).catch(() => {});
+      }).catch(() => { });
     } catch (e) {
       console.error('Erreur sauvegarde paiements vérifiés:', e);
     }
@@ -506,7 +626,7 @@ export const PaymentService = {
             LeaseService.markNotificationAsRead(n.id);
           }
         });
-      } catch {}
+      } catch { }
 
       // Alerter instantanément le locataire de la validation et de sa quittance
       TenantNotificationService.notifyPaymentApproved({

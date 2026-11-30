@@ -18,7 +18,7 @@ import {
   Home,
 } from 'lucide-react';
 import { formatFCFA } from '@/lib/money/format';
-import { PaymentService } from '@/lib/services/payment-service';
+import { PaymentService, formatPaymentMethodLabel, resolvePaymentPropertyAddress } from '@/lib/services/payment-service';
 import { PaymentTransaction } from '@/lib/types';
 import { SkeletonCertificate } from '@/components/ui/SkeletonLoader';
 import { matchPaymentByCode } from '@/lib/services/receipt-matcher';
@@ -129,15 +129,11 @@ export default function VerifyReceiptPage({ params }: VerifyPageProps) {
   const propertyDesc = matchedPayment
     ? `${matchedPayment.propertyName} (${matchedPayment.unitNumber})`
     : 'Lot sous contrat de bail certifié';
+  const propertyAddress = matchedPayment ? resolvePaymentPropertyAddress(matchedPayment) : '';
   const period = matchedPayment?.period || 'Période contractuelle';
-  const method =
-    matchedPayment?.method?.toUpperCase() === 'MTN'
-      ? 'MTN Mobile Money (Passerelle FedaPay)'
-      : matchedPayment?.method?.toUpperCase() === 'MOOV'
-      ? 'Moov Money (Passerelle FedaPay)'
-      : matchedPayment?.method?.toUpperCase() === 'WAVE'
-      ? 'Wave Mobile Money'
-      : matchedPayment?.method?.toUpperCase() || 'MOBILE MONEY / VIREMENT';
+  const method = matchedPayment
+    ? formatPaymentMethodLabel(matchedPayment.method, matchedPayment)
+    : 'MOBILE MONEY / VIREMENT';
   const amount = matchedPayment?.amount || 0;
   const paymentDate = matchedPayment?.paymentDate || '05/11/2026';
   const receiptNum = matchedPayment?.receiptNumber || rawCode;
@@ -230,6 +226,14 @@ export default function VerifyReceiptPage({ params }: VerifyPageProps) {
               <span className="text-slate-500 font-medium">Logement Loué :</span>
               <span className="font-bold text-slate-800 text-right">{propertyDesc}</span>
             </div>
+            {propertyAddress && (
+              <div className="flex justify-between py-2 border-b border-slate-100">
+                <span className="text-slate-500 font-medium">Adresse du Bien :</span>
+                <span className="font-bold text-slate-800 text-right">
+                  📍 {propertyAddress} <span className="text-emerald-700 font-bold text-[10px] block sm:inline">✓ Vaut Justificatif de Domicile</span>
+                </span>
+              </div>
+            )}
             <div className="flex justify-between py-2 border-b border-slate-100">
               <span className="text-slate-500 font-medium">Période Acquittée :</span>
               <span className="font-bold text-slate-900">{period}</span>

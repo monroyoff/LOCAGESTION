@@ -11,6 +11,7 @@ import { formatFCFA } from '@/lib/money/format';
 import { notifyDownloadComplete } from './download-notifier';
 import { resolveCountryTenancyLaw } from '@/lib/legal/country-tenancy-law';
 import { AuthService } from '@/lib/services/auth-service';
+import { resolvePaymentPropertyAddress } from '@/lib/services/payment-service';
 
 function getPdfLandlordProfile(explicitLandlord?: string) {
   const current = typeof window !== 'undefined' ? AuthService.getCurrentUser() : null;
@@ -86,6 +87,11 @@ export interface ReceiptPDFData {
   landlordIfu?: string;
   propertyName: string;
   unitNumber: string;
+  propertyAddress?: string;
+  propertyLocation?: string;
+  propertyCity?: string;
+  gateway?: string;
+  isFedaPay?: boolean;
   period: string;
   amount: number;
   expectedAmount?: number;
@@ -849,7 +855,7 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
 
   // Deux colonnes : Bailleur et Locataire
   const boxWidth = (contentWidth - 6) / 2;
-  const boxHeight = 36;
+  const boxHeight = 42;
 
   // Bailleur Box
   doc.setFillColor(255, 255, 255);
@@ -869,7 +875,7 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   doc.text(`IFU : ${payment.landlordIfu || receiptLandlord.ifu || '0202463564916'}`, margin + 4, y + 17);
   doc.text(`Tél : ${payment.landlordPhone || receiptLandlord.phone || '+229 01 95 44 44 30'}`, margin + 4, y + 22);
   doc.text(`Adresse : ${payment.landlordAddress || receiptLandlord.address || 'Haie Vive, Cotonou (Bénin)'}`, margin + 4, y + 27);
-  doc.text('Mandat certifié sur locagestion.site', margin + 4, y + 32);
+  doc.text('Mandat certifié sur locagestion.site', margin + 4, y + 33);
 
   // Locataire Box
   const tenantDisplayName =
@@ -891,6 +897,8 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   const tenantMatricule =
     payment.tenantMatricule || 'LOCA-MAT-BJ-17635';
 
+  const resolvedAddress = payment.propertyAddress || payment.propertyLocation || resolvePaymentPropertyAddress(payment);
+
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(226, 232, 240);
   doc.roundedRect(margin + boxWidth + 6, y, boxWidth, boxHeight, 2, 2, 'FD');
@@ -906,9 +914,13 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
   doc.text(`Matricule : ${tenantMatricule}`, margin + boxWidth + 10, y + 17);
-  doc.text(`Résidence : ${propertyDisplayName}`, margin + boxWidth + 10, y + 22);
-  doc.text(`Lot loué : ${unitDisplayName}`, margin + boxWidth + 10, y + 27);
+  doc.text(`Logement : ${propertyDisplayName} (${unitDisplayName})`, margin + boxWidth + 10, y + 22);
+  doc.text(`Adresse bien : ${resolvedAddress}`, margin + boxWidth + 10, y + 27);
   doc.text(`Tél : ${tenantPhoneDisplay}`, margin + boxWidth + 10, y + 32);
+  doc.setTextColor(5, 150, 105);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.text('✓ Vaut Justificatif Officiel de Domicile', margin + boxWidth + 10, y + 37);
 
   y += boxHeight + 6;
 
@@ -958,23 +970,30 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   y += 20;
 
   // Mode de paiement & Attestation
-  const m = (payment.method || '').toLowerCase();
+  const isFeda = Boolean(
+    payment.gateway === 'fedapay' ||
+    payment.id?.startsWith('pay-feda-') ||
+    payment.isFedaPay
+  );
+  const m = (payment.method || '').toLowerCase().trim();
   const methodLabel =
-    m === 'mtn' || m === 'mtn_momo'
-      ? 'MTN Mobile Money (Passerelle FedaPay)'
-      : m === 'moov' || m === 'moov_money'
-      ? 'Moov Money (Passerelle FedaPay)'
-      : m === 'wave'
-      ? 'Wave Mobile Money'
-      : m === 'orange_money'
+    m === 'mtn' || m === 'mtn_momo' || m.includes('mtn')
+      ? (isFeda ? 'MTN Mobile Money (Passerelle FedaPay)' : 'MTN Mobile Money')
+      : m === 'moov' || m === 'moov_money' || m.includes('moov')
+      ? (isFeda ? 'Moov Money (Passerelle FedaPay)' : 'Moov Money')
+      : m === 'wave' || m.includes('wave')
+      ? (isFeda ? 'Wave Mobile Money (Passerelle FedaPay)' : 'Wave Mobile Money')
+      : m === 'orange_money' || m === 'orange'
       ? 'Orange Money'
-      : m === 'carte_bancaire'
-      ? 'Carte Bancaire (Visa / Mastercard)'
+      : m === 'celtiis'
+      ? 'Celtiis Cash'
+      : m === 'carte_bancaire' || m.includes('carte')
+      ? (isFeda ? 'Carte Bancaire (Passerelle FedaPay)' : 'Carte Bancaire')
       : m === 'virement'
-      ? 'Virement Bancaire (BOA Bénin)'
-      : 'Règlement en Espèces / Reçu';
+      ? 'Virement Bancaire'
+      : 'Règlement en Espèces / Reçu direct';
 
-  const attestationHeight = payment.transactionRef ? 28 : 24;
+  const attestationHeight = payment.transactionRef ? 33 : 28;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
   doc.roundedRect(margin, y, contentWidth, attestationHeight, 2, 2, 'FD');
@@ -982,37 +1001,25 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(15, 23, 42);
-  doc.text('ATTESTATION LÉGALE D’ENCAISSEMENT', margin + 4, y + 5.5);
+  doc.text('ATTESTATION LÉGALE D’ENCAISSEMENT & JUSTIFICATIF DE DOMICILE', margin + 4, y + 5.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`• Mode de règlement constaté : ${methodLabel}`, margin + 4, y + 10.5);
-
-  if (payment.transactionRef) {
-    doc.text(`• Réf. Transaction : ${payment.transactionRef}`, margin + 4, y + 15);
-    doc.text(
-      `• Le bailleur soussigné déclare avoir reçu la somme susmentionnée et en donne quittance entière et définitive`,
-      margin + 4,
-      y + 19.5
-    );
-    doc.text(
-      `  pour la période de location indiquée, sous réserve de tous droits et actions antérieures.`,
-      margin + 4,
-      y + 24
-    );
-  } else {
-    doc.text(
-      `• Le bailleur soussigné déclare avoir reçu la somme susmentionnée et en donne quittance entière et définitive`,
-      margin + 4,
-      y + 15
-    );
-    doc.text(
-      `  pour la période de location indiquée, sous réserve de tous droits et actions antérieures.`,
-      margin + 4,
-      y + 19.5
-    );
-  }
+  doc.text(`• Logement loué : ${propertyDisplayName} (${unitDisplayName}) — Adresse : ${resolvedAddress}`, margin + 4, y + 10.5);
+  doc.text(`• Mode de règlement constaté : ${methodLabel}${payment.transactionRef ? ` • Réf. Transaction : ${payment.transactionRef}` : ''}`, margin + 4, y + 15.5);
+  doc.text(
+    `• Le bailleur soussigné atteste que le montant susvisé a été intégralement perçu et donne quittance entière et définitive`,
+    margin + 4,
+    y + 20.5
+  );
+  doc.setTextColor(5, 150, 105);
+  doc.setFont('helvetica', 'bold');
+  doc.text(
+    `  pour la période indiquée. La présente quittance constitue un justificatif de domicile officiel et opposable de plein droit.`,
+    margin + 4,
+    y + 25.5
+  );
 
   y += attestationHeight + 6;
 

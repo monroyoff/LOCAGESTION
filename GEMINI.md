@@ -48,6 +48,7 @@
 40. [Règle d'Or du Capital Confiance Initial (100/100), Échéance Loyer J+1 le 5 & Barème des Paliers de Solvabilité](#40-règle-dor-du-capital-confiance-initial-100100-échéance-loyer-j1-le-5--barème-des-paliers-de-solvabilité)
 41. [Règle d'Or des Notifications Push sur Écran de Verrouillage & Service Worker Mobile (Android, iOS & TWA)](#41-règle-dor-des-notifications-push-sur-écran-de-verrouillage--service-worker-mobile-android-ios--twa)
 42. [Règle d'Or de Visibilité Absolue et Accès Immédiat Mobile à la Contresignature des Baux (Web Mobile & Smartphone)](#42-règle-dor-de-visibilité-absolue-et-accès-immédiat-mobile-à-la-contresignature-des-baux-web-mobile--smartphone)
+43. [Règle d'Or d'Intégrité des Modes de Règlement (Exclusion Stricte de la Mention FedaPay pour les Encaissements Manuels) & Mention Obligatoire de l'Adresse du Bien Valant Justificatif de Domicile sur les Quittances](#43-règle-dor-dintégrité-des-modes-de-règlement-exclusion-stricte-de-la-mention-fedapay-pour-les-encaissements-manuels--mention-obligatoire-de-ladresse-du-bien-valant-justificatif-de-domicile-sur-les-quittances)
 
 ---
 
@@ -1613,6 +1614,49 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
    - L'onglet `Mon Bail & Contrat` arbore un badge rougeoyant / ambre pulsant **« À signer »** sur smartphone pour guider visuellement l'usager dès son entrée.
 2. **Pérennité dans la Sous-Section Bail :**
    - À l'intérieur de l'onglet `Mon Bail & Contrat`, la carte du contrat à signer reste immuablement affichée en tête même si le locataire consulte d'autres sous-onglets (`edl`, `identite`, `bailleur`).
+
+---
+
+## 43. Règle d'Or d'Intégrité des Modes de Règlement (Exclusion Stricte de la Mention FedaPay pour les Encaissements Manuels) & Mention Obligatoire de l'Adresse du Bien Valant Justificatif de Domicile sur les Quittances
+
+> **RÈGLE CRITIQUE D'INTÉGRITÉ JURIDIQUE DES ENCAISSEMENTS & VALEUR PROBANTE DE JUSTIFICATIF DE DOMICILE DES QUITTANCES**  
+> **1. LA MENTION « (Passerelle FedaPay) » EST STRICTEMENT RÉSERVÉE AUX SEULES TRANSACTIONS EN LIGNE RÉELLEMENT EXÉCUTÉES VIA L'API/PASSERELLE FEDAPAY. Tout encaissement manuel enregistré par le bailleur (via le bouton « Encaisser un loyer »), virement direct, ou paiement en espèces ne doit JAMAIS comporter la mention FedaPay, mais uniquement le nom réel et pur de l'opérateur (ex: « MTN Mobile Money », « Moov Money », « Wave Mobile Money », « Virement Bancaire », « Règlement en Espèces »).**  
+> **2. TOUTE QUITTANCE DE LOYER DOIT OBLIGATOIREMENT FAIRE FIGURER L'ADRESSE GÉOGRAPHIQUE COMPLÈTE DU BIEN LOUÉ (Quartier, Ville, Pays) AFIN D'ÊTRE JURIDIQUEMENT VALIDE ET OPPOSABLE COMME JUSTIFICATIF OFFICIEL DE DOMICILE auprès des administrations publiques, préfectures, ambassades, banques et tribunaux (Bénin, zone UEMOA et CEMAC).**
+
+### 1. Analyse des Défaillances Corrigées & Risques Juridiques Éliminés
+1. **Confusion entre Passerelle FedaPay et Encaissements Directs :**
+   - Auparavant, certains composants (`ReceiptModal`, `pdf-download.ts`, `/verify/[code]`) affichaient systématiquement `(Passerelle FedaPay)` dès que la méthode sélectionnée était MTN ou Moov.
+   - Or, lorsqu'un bailleur enregistre manuellement un encaissement déjà perçu directement hors ligne ou sur son propre compte Momo (avec référence de transaction de l'opérateur GSM, ex: `13489387475`), FedaPay n'est pas intervenu comme intermédiaire de paiement.
+   - Indiquer « Passerelle FedaPay » dans ce cas constituait une fausse mention trompeuse pour les services fiscaux, les auditeurs et les parties prenantes.
+2. **Exigence Réglementaire du Justificatif de Domicile :**
+   - En droit civil et administratif (UEMOA/CEMAC), une quittance de loyer ne peut valoir attestation ou justificatif de domicile que si l'adresse physique précise du logement y est explicitement inscrite. La seule mention du nom de la résidence (ex: « CHAMBRE SALON SANITAIRE ») sans ville ni quartier était insuffisante pour les démarches administratives du locataire (banque, visa, passeport, raccordement compteurs).
+
+### 2. Règles Techniques d'Implémentation Universelle
+1. **Formatage Dynamique et Étanche des Libellés de Règlement (`formatPaymentMethodLabel`) :**
+   - La fonction `formatPaymentMethodLabel(method, transaction)` analyse les attributs de la transaction :
+     - La mention `(Passerelle FedaPay)` est ajoutée **EXCLUSIVEMENT** si `transaction.gateway === 'fedapay'`, `id.startsWith('pay-feda-')`, ou `transaction.isFedaPay === true`.
+     - Pour les règlements manuels et directs (créés via « Encaisser un loyer » ou « QuickActionModal »), les libellés sont épurés :
+       - `MTN Mobile Money`
+       - `Moov Money`
+       - `Wave Mobile Money`
+       - `Orange Money`
+       - `Celtiis Cash`
+       - `Virement Bancaire`
+       - `Règlement en Espèces / Reçu direct`
+2. **Résolution Automatique et Pérenne de l'Adresse du Bien (`resolvePaymentPropertyAddress`) :**
+   - Chaque quittance résout l'adresse complète :
+     1. Depuis les champs de la transaction : `propertyAddress` ou `propertyLocation`.
+     2. À défaut, par rapprochement avec le bail actif (`LeaseService.getLeases()`) en extrayant le quartier, la commune/ville et le pays.
+     3. À défaut, par rapprochement canonique déterministe avec les biens réels de la plateforme (ex: *Dogoudo, Allada, Bénin* ; *Haie Vive, Cotonou, Bénin* ; *Zogbadjè, Abomey-Calavi, Bénin*).
+   - Zéro quittance ne peut être émise ou affichée sans adresse géographique complète.
+3. **Mise à Jour Complète des Canaux d'Affichage & de Téléchargement :**
+   - **Modal Quittance (`ReceiptModal.tsx`) :** Affichage de l'adresse du bien avec géolocalisation 📍, libellé exact de paiement sans mention FedaPay indue, et formule d'attestation déclarant la quittance comme justificatif officiel de domicile.
+   - **Génération PDF Haute Fidélité (`pdf-download.ts`) :**
+     - Hauteur augmentée pour intégrer l'adresse complète dans le bloc Preneur.
+     - Mention explicite en vert bold : `✓ Vaut Justificatif Officiel de Domicile`.
+     - Intitulé du bloc légal : `ATTESTATION LÉGALE D’ENCAISSEMENT & JUSTIFICATIF DE DOMICILE`.
+   - **Guichet Public de Vérification (`/verify/[code]`) :** Affichage de l'adresse géographique certifiée et libellé de méthode rigoureusement aligné avec l'origine réelle de l'encaissement.
+   - **Base de Données & Synchronisation Réseau (`data/payments.json`, `data/verified_payments.json`, `/api/sync`) :** Rétrocompatibilité et enrichissement systématique de toutes les quittances avec leurs adresses respectives et leurs flags de passerelle (`gateway: 'direct' | 'fedapay'`).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

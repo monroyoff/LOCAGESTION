@@ -16,6 +16,7 @@ import {
 import { PaymentTransaction } from '@/lib/types';
 import { formatFCFA } from '@/lib/money/format';
 import { generateReceiptPDF } from '@/lib/export/pdf-download';
+import { formatPaymentMethodLabel, resolvePaymentPropertyAddress } from '@/lib/services/payment-service';
 import { useAuth } from '@/lib/context/space-context';
 import LocagestionOfficialStamp from '@/components/common/LocagestionOfficialStamp';
 
@@ -45,6 +46,7 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
     payment.landlordAddress ||
     (isLandlordUser ? (user?.propertyAddress || user?.residenceCity) : null) ||
     'Haie Vive, Cotonou, Bénin';
+  const resolvedPropertyAddress = resolvePaymentPropertyAddress(payment);
 
   const handleDownloadQuittance = async () => {
     await generateReceiptPDF({
@@ -60,6 +62,8 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
       landlordIfu: resolvedLandlordIfu,
       propertyName: payment.propertyName || 'CHAMBRE SALON SANITAIRE',
       unitNumber: payment.unitNumber || 'Lot 1',
+      propertyAddress: resolvedPropertyAddress,
+      propertyLocation: resolvedPropertyAddress,
       period: payment.period || 'Mois en cours',
       amount: payment.amount || 0,
       expectedAmount: payment.expectedAmount || payment.amount || 0,
@@ -70,6 +74,8 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
       isAdvance: payment.isAdvance,
       advanceMonthsCount: payment.advanceMonthsCount,
       advanceMonthsList: payment.advanceMonthsList,
+      gateway: payment.gateway,
+      isFedaPay: payment.isFedaPay,
     });
   };
 
@@ -201,13 +207,16 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
 
             <div className="p-4 bg-white rounded-2xl border border-slate-200">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                Logement Loué
+                Logement Loué • Justificatif de Domicile
               </span>
               <h4 className="font-extrabold text-sm text-slate-900">
                 {payment.propertyName || 'Bien Immobilier'}
               </h4>
               <p className="text-xs text-brand-600 font-bold mt-0.5">
                 {payment.unitNumber || 'Lot loué'}
+              </p>
+              <p className="text-[11px] text-slate-600 font-medium mt-1">
+                📍 {resolvedPropertyAddress}
               </p>
             </div>
           </div>
@@ -265,23 +274,13 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
                 Je soussigné, représentant légal de <strong>{resolvedLandlordName}</strong>,
                 reconnais avoir reçu de M./Mme <strong>{payment.tenantName || 'Jojo VOG'}</strong> la somme
                 de <strong>{formatFCFA(payment.amount)}</strong> au titre du règlement du loyer
-                pour la période de <strong>{payment.period}</strong>, pour le logement situé à{' '}
-                <strong>{payment.propertyName} ({payment.unitNumber})</strong>, et délivre la présente quittance officielle N° <strong className="font-mono text-slate-900">{payment.receiptNumber || 'LOCA-QUITT-BJ-114409497'}</strong>.
+                pour la période de <strong>{payment.period}</strong>, pour le logement loué situé à{' '}
+                <strong>{payment.propertyName} ({payment.unitNumber}) — {resolvedPropertyAddress}</strong>, et délivre la présente quittance officielle N° <strong className="font-mono text-slate-900">{payment.receiptNumber || 'LOCA-QUITT-BJ-114409497'}</strong> valant justificatif officiel de domicile.
               </p>
               <p className="text-[11px] text-slate-600">
                 Mode de règlement constaté :{' '}
-                <strong>
-                  {(() => {
-                    const m = (payment.method || '').toLowerCase().trim();
-                    if (m === 'mtn' || m === 'mtn_momo' || m.includes('mtn')) return 'MTN Mobile Money (Passerelle FedaPay)';
-                    if (m === 'moov' || m === 'moov_money' || m.includes('moov')) return 'Moov Money (Passerelle FedaPay)';
-                    if (m === 'wave' || m.includes('wave')) return 'Wave Mobile Money';
-                    if (m === 'orange' || m === 'orange_money' || m.includes('orange')) return 'Orange Money';
-                    if (m === 'celtiis' || m.includes('celtiis')) return 'Celtiis Cash';
-                    if (m.includes('virement')) return 'Virement Bancaire';
-                    if (m.includes('espece')) return 'Règlement en Espèces / Reçu direct';
-                    return payment.method ? payment.method.toUpperCase() : 'MTN Mobile Money (Passerelle FedaPay)';
-                  })()}
+                <strong className="text-slate-900">
+                  {formatPaymentMethodLabel(payment.method, payment)}
                 </strong>
                 {payment.transactionRef && <> • Réf. Transaction : <span className="font-mono font-bold text-slate-800">{payment.transactionRef}</span></>}
               </p>

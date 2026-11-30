@@ -137,6 +137,13 @@ export interface PaymentTransaction {
   landlordPhone?: string;
   landlordIfu?: string;
   landlordAddress?: string;
+  propertyAddress?: string;
+  propertyLocation?: string;
+  propertyCity?: string;
+  propertyDistrict?: string;
+  country?: string;
+  gateway?: string;
+  isFedaPay?: boolean;
   isAdvance?: boolean;
   advanceMonthsCount?: number;
   advanceMonthsList?: string[];
