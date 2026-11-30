@@ -21,12 +21,12 @@ function getPdfLandlordProfile(explicitLandlord?: string) {
     (isLandlordRole ? (current?.companyName || current?.name) : null) ||
     'VOGLOSSOU JOHANE';
   const representative = (isLandlordRole && current?.name) ? current.name : name;
-  const city = (isLandlordRole && current?.residenceCity) || 'Cotonou';
+  const city = (isLandlordRole && current?.residenceCity) || 'Allada';
   const country = (isLandlordRole && current?.residenceCountry) || 'Bénin';
   const phone = (isLandlordRole && current?.phone) || '+229 01 95 44 44 30';
   const email = (isLandlordRole && current?.email) || 'jobovog@gmail.com';
   const ifu = (isLandlordRole && (current?.ifu || current?.ifuNumber)) || '0202463564916';
-  const address = (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) || 'Haie Vive, Cotonou, Bénin';
+  const address = (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) || 'Quartier Allada Centre, Allada, Bénin';
   return { name, representative, city, country, phone, email, ifu, address };
 }
 

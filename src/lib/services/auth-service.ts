@@ -756,14 +756,14 @@ export const AuthService = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ users: sanitized }),
-        }).catch(() => {});
+        }).catch(() => { });
 
         sanitized.forEach((usr) => {
           fetch('/api/auth/users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(usr),
-          }).catch(() => {});
+          }).catch(() => { });
         });
       }
     } catch (e) {
@@ -804,7 +804,7 @@ export const AuthService = {
           if (JSON.stringify(enforced) !== JSON.stringify(parsed)) {
             try {
               localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(enforced));
-            } catch (e) {}
+            } catch (e) { }
           }
           return enforced || null;
         }
@@ -973,7 +973,7 @@ export const AuthService = {
 
   updateUser(userId: string, updates: Partial<AuthUser>): { success: boolean; error?: string } {
     if (typeof window === 'undefined') return { success: false, error: 'Environnement non supporté.' };
-    
+
     // Protection Super-Admin système
     if (userId === SYSTEM_ADMIN_USER.id) {
       if (updates.role && updates.role !== 'admin') {
@@ -1015,7 +1015,7 @@ export const AuthService = {
 
   deleteUser(userId: string): { success: boolean; error?: string } {
     if (typeof window === 'undefined') return { success: false, error: 'Environnement non supporté.' };
-    
+
     // Protection absolue du compte Super-Admin système
     if (userId === SYSTEM_ADMIN_USER.id) {
       return { success: false, error: 'Impossible de supprimer le compte Super-Administrateur système.' };
@@ -1234,20 +1234,18 @@ export const AuthService = {
     if (found.accountStatus === 'blocked_temporary') {
       return {
         success: false,
-        error: `⛔ Compte Suspendu Temporairement : ${
-          found.blockReason ||
+        error: `⛔ Compte Suspendu Temporairement : ${found.blockReason ||
           "Votre compte fait l'objet d'un audit de sécurité. Veuillez contacter le support à contact@locagestion.site pour réactivation."
-        }`,
+          }`,
       };
     }
 
     if (found.accountStatus === 'blocked_permanent') {
       return {
         success: false,
-        error: `⛔ Compte Bloqué Définitivement : ${
-          found.blockReason ||
+        error: `⛔ Compte Bloqué Définitivement : ${found.blockReason ||
           "Ce compte a été définitivement banni de la plateforme LOCAGESTION pour non-respect des règles."
-        }`,
+          }`,
       };
     }
 
@@ -1309,7 +1307,7 @@ export const AuthService = {
         if (custom && custom.trim().length >= 4) {
           return custom.trim();
         }
-      } catch {}
+      } catch { }
     }
     return SYSTEM_ADMIN_USER.password || 'Omega#Admin2027!LocaSecurity';
   },
@@ -1325,7 +1323,7 @@ export const AuthService = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ adminPassword: newPassword.trim() }),
-        }).catch(() => {});
+        }).catch(() => { });
         fetch('/api/auth/users', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1334,8 +1332,8 @@ export const AuthService = {
             password: newPassword.trim(),
             role: 'admin',
           }),
-        }).catch(() => {});
-      } catch {}
+        }).catch(() => { });
+      } catch { }
     }
   },
 
@@ -1401,7 +1399,7 @@ export const AuthService = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedAdmin),
-      }).catch(() => {});
+      }).catch(() => { });
 
       return { success: true, user: updatedAdmin };
     }
@@ -1444,7 +1442,7 @@ export const AuthService = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updatedUser),
-    }).catch(() => {});
+    }).catch(() => { });
 
     return { success: true, user: updatedUser };
   },
@@ -1506,7 +1504,7 @@ export const AuthService = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(targetUser),
-    }).catch(() => {});
+    }).catch(() => { });
 
     return { success: true };
   },
@@ -1650,7 +1648,7 @@ export const AuthService = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newUser),
-    }).catch(() => {});
+    }).catch(() => { });
 
     return {
       success: true,
@@ -1774,7 +1772,7 @@ export const AuthService = {
           impersonatedUser: JSON.parse(targetRaw),
         };
       }
-    } catch {}
+    } catch { }
     return null;
   },
 

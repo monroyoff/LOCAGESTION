@@ -52,6 +52,7 @@
 44. [Règle d'Or d'Unicité Stricte des Quittances de Loyer, Déduplication Absolue & Élimination des Faux Numéros](#44-règle-dor-dunicité-stricte-des-quittances-de-loyer-déduplication-absolue--élimination-des-faux-numéros)
 45. [Règle d'Or de Mise à Jour d'Identifiant de Connexion, Scellement d'Email & Préservation Absolue du Matricule (Cas LOCA-MAT-BJ-38300 / Olouwatoyin Richard ODJE)](#45-règle-dor-de-mise-à-jour-didentifiant-de-connexion-scellement-demail--préservation-absolue-du-matricule-cas-loca-mat-bj-38300--olouwatoyin-richard-odje)
 46. [Règle d'Or de Synchronisation Instantanée Mobile, Interdiction Absolue des Données Fictives & Ergonomie Mobile First](#46-règle-dor-de-synchronisation-instantanée-mobile-interdiction-absolue-des-données-fictives--ergonomie-mobile-first)
+47. [Règle d'Or d'Association Visible des Quittances & Consultation Directe sur Mobile (Web, Android & TWA)](#47-règle-dor-dassociation-visible-des-quittances--consultation-directe-sur-mobile-web-android--twa)
 
 ---
 
@@ -1749,6 +1750,29 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 - **Conteneurs racines :** Utilisation systématique de `w-full max-w-full overflow-x-hidden`.
 - **Barres de filtres & recherche :** Disposition `flex-col sm:flex-row items-stretch sm:items-center gap-2` avec `w-full sm:w-auto` sur les éléments `<select>` et `<input>` pour ne jamais déborder hors de la largeur d'écran (360px - 412px).
 - **Titres de navigation :** Troncature intelligente dans l'en-tête (`truncate max-w-[125px] xs:max-w-[180px] sm:max-w-none`) pour garantir que les icônes de recherche, notification et profil restent parfaitement alignées et visibles sans créer de marge blanche à droite.
+
+---
+
+## 47. Règle d'Or d'Association Visible des Quittances & Consultation Directe sur Mobile (Web, Android & TWA)
+
+> **DIRECTIVE MAJEURE D'ERGONOMIE MOBILE & DE GESTION DES QUITTANCES OFFICIELLES**  
+> 1. **Association Visuelle Systématique de la Quittance :** Sur écran smartphone, tablette et application Android, chaque fiche de règlement affichée dans la liste des opérations (`/payments` et `/dashboard` via `RecentPaymentsTable`) doit impérativement afficher la quittance officielle associée avec son numéro certifié (ex: `QUITT-2026-6178` ou `LOCA-QUITT-BJ-114409497`) et son sceau d'authenticité (`Scellée ✓`).  
+> 2. **Bouton Haute Visibilité "Consulter Quittance" :** Chaque carte mobile de transaction soldée doit comporter un bouton d'action explicite avec icône officielle de quittance (`Consulter Quittance`), permettant au bailleur d'ouvrir instantanément la modale haute fidélité (`ReceiptModal`) sans ambiguïté.  
+> 3. **Téléchargement Instantané PDF en 1 Clic :** Un bouton direct de téléchargement PDF (`Download`) est systématiquement adjoint sur la carte mobile pour générer et enregistrer la quittance certifiée A4 vectorielle avec QR Code scellé et cachet officiel directement dans la mémoire du smartphone.  
+> 4. **Conception Responsive Fluide de la Modale de Quittance :** La modale d'affichage de la quittance (`ReceiptModal`) adapte automatiquement ses marges, paddings et boutons (`p-4 sm:p-8`, `max-h-[94vh]`, boutons extensibles `w-full sm:w-auto`) pour garantir une lecture claire, un défilement vertical fluide et l'absence totale de tout débordement horizontal.
+
+---
+
+### 1. Composants et Cartes Concernés
+- **Module Suivi des Règlements & Quittances (`/payments`) :** Vue liste mobile adaptée avec carte enrichie (locataire, désignation du bien, lot loué, montant perçu, période couverte, moyen de paiement, numéro officiel de quittance et boutons d'action).
+- **Dashboard Bailleur (`/dashboard`) :** Section *Opérations & Suivi des Loyers* utilisant le composant universel `RecentPaymentsTable`.
+- **Modale de Consultation Haute Fidélité (`ReceiptModal`) :** Affichage optimisé sur écran tactile avec QR Code de vérification publique, cachet officiel `LocagestionOfficialStamp`, mentions légales conformes UEMOA/CEMAC/OHADA et boutons d'impression et d'export PDF.
+
+### 2. Actions Disponibles sur Mobile pour le Bailleur
+- **Clic n'importe où sur la carte :** Ouverture directe de la modale de quittance (`onSelectPayment`).
+- **Clic sur le bouton "Consulter" :** Ouverture ciblée de la modale officielle.
+- **Clic sur le bouton "Télécharger PDF" :** Génération immédiate en arrière-plan via `generateReceiptPDF` et téléchargement dans les fichiers du smartphone.
+- **Pour les loyers en retard (`en_retard`) :** Substitution dynamique du bouton de quittance par le bouton de relance immédiate WhatsApp (`Relancer WhatsApp`).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

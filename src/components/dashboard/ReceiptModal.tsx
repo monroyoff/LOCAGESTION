@@ -45,7 +45,7 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
   const resolvedLandlordAddress =
     payment.landlordAddress ||
     (isLandlordUser ? (user?.propertyAddress || user?.residenceCity) : null) ||
-    'Haie Vive, Cotonou, Bénin';
+    'Quartier Allada Centre, Allada, Bénin';
   const resolvedPropertyAddress = resolvePaymentPropertyAddress(payment);
 
   const handleDownloadQuittance = async () => {
@@ -80,13 +80,13 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh] sm:max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Bar */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-brand-500 flex items-center justify-center text-white font-black text-sm">
               <ShieldCheck className="w-4 h-4 text-white" />
@@ -119,7 +119,7 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
         </div>
 
         {/* Receipt Body (Printable Paper Style) */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-slate-800 bg-[#FAFBFD]">
+        <div className="p-4 sm:p-8 overflow-y-auto space-y-4 sm:space-y-6 text-slate-800 bg-[#FAFBFD]">
           {/* Numéro officiel de Quittance dans le corps du document */}
           <div className="p-4 bg-slate-900 text-white rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md border border-slate-800">
             <div className="flex items-center gap-3">
@@ -323,20 +323,20 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between">
-          <span className="text-xs text-slate-400 font-medium">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <span className="text-[11px] text-slate-400 font-medium text-center sm:text-left">
             Format officiel A4 conforme OHADA
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onClose}
-              className="py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
+              className="flex-1 sm:flex-none py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all text-center cursor-pointer"
             >
               Fermer
             </button>
             <button
               onClick={handleDownloadQuittance}
-              className="py-2 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-pink-glow transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+              className="flex-1 sm:flex-none py-2 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-pink-glow transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Télécharger Quittance (PDF)</span>

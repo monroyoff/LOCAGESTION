@@ -20,10 +20,14 @@ import {
   Calendar,
   ArrowUpDown,
   RotateCcw,
+  Download,
+  ShieldCheck,
 } from 'lucide-react';
 import { PaymentTransaction, PaymentStatus } from '@/lib/types';
 import { formatFCFA, getPaymentMethodLabel } from '@/lib/money/format';
-import { MONTHS_OF_YEAR, deduplicatePayments } from '@/lib/services/payment-service';
+import { MONTHS_OF_YEAR, deduplicatePayments, resolvePaymentPropertyAddress } from '@/lib/services/payment-service';
+import { generateReceiptPDF } from '@/lib/export/pdf-download';
+import { useSpace } from '@/lib/context/space-context';
 
 interface RecentPaymentsTableProps {
   payments: PaymentTransaction[];
@@ -58,6 +62,64 @@ export function RecentPaymentsTable({
     }
     const d = new Date(dateStr).getTime();
     return isNaN(d) ? 0 : d;
+  };
+
+  const { user } = useSpace();
+
+  const handleQuickDownloadPdf = async (item: PaymentTransaction, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const isLandlord = user?.role === 'bailleur' || user?.role === 'admin';
+      const resolvedLandlordName =
+        item.landlordName ||
+        (isLandlord ? (user?.companyName || user?.name) : null) ||
+        'VOGLOSSOU JOHANE';
+      const resolvedLandlordPhone =
+        item.landlordPhone ||
+        (isLandlord ? user?.phone : null) ||
+        '+229 01 95 44 44 30';
+      const resolvedLandlordIfu =
+        item.landlordIfu ||
+        (isLandlord ? (user?.ifuNumber || user?.ifu) : null) ||
+        '0202463564916';
+      const resolvedLandlordAddress =
+        item.landlordAddress ||
+        (isLandlord ? (user?.propertyAddress || user?.residenceCity) : null) ||
+        'Quartier Allada Centre, Allada, Bénin';
+      const resolvedPropAddr = resolvePaymentPropertyAddress(item);
+
+      await generateReceiptPDF({
+        id: item.id,
+        receiptNumber: item.receiptNumber || 'LOCA-QUITT-2026',
+        tenantName: item.tenantName,
+        tenantPhone: item.tenantPhone,
+        tenantEmail: item.tenantEmail,
+        tenantMatricule: item.tenantMatricule,
+        landlordName: resolvedLandlordName,
+        landlordPhone: resolvedLandlordPhone,
+        landlordEmail: item.landlordEmail || (isLandlord ? user?.email : 'jobovog@gmail.com'),
+        landlordAddress: resolvedLandlordAddress,
+        landlordIfu: resolvedLandlordIfu,
+        propertyName: item.propertyName,
+        unitNumber: item.unitNumber,
+        propertyAddress: resolvedPropAddr,
+        propertyLocation: resolvedPropAddr,
+        period: item.period,
+        amount: item.amount,
+        expectedAmount: item.expectedAmount || item.amount,
+        paymentDate: item.paymentDate,
+        method: item.method,
+        transactionRef: item.transactionRef,
+        isVerified: item.isVerified,
+        isAdvance: item.isAdvance,
+        advanceMonthsCount: item.advanceMonthsCount,
+        advanceMonthsList: item.advanceMonthsList,
+        gateway: item.gateway,
+        isFedaPay: item.isFedaPay,
+      });
+    } catch (err) {
+      console.error('Erreur téléchargement Quittance PDF:', err);
+    }
   };
 
   // Déduplication absolue et nettoyage des faux numéros de téléphone
@@ -514,38 +576,107 @@ export function RecentPaymentsTable({
           <div
             key={item.id}
             onClick={() => onSelectPayment(item)}
-            className="p-4 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="p-4 hover:bg-slate-50/80 active:bg-slate-100/60 transition-colors cursor-pointer space-y-3"
           >
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div className="flex items-center gap-3">
+            {/* 1. En-tête Locataire, Bien & Statut */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={item.tenantAvatar}
                   alt={item.tenantName}
-                  className="w-10 h-10 rounded-2xl object-cover ring-1 ring-slate-200"
+                  className="w-11 h-11 rounded-2xl object-cover ring-1 ring-slate-200 shrink-0"
                 />
-                <div>
-                  <h4 className="font-extrabold text-sm text-slate-900 leading-tight">
+                <div className="min-w-0">
+                  <h4 className="font-extrabold text-sm text-slate-900 leading-tight truncate">
                     {item.tenantName}
                   </h4>
-                  <span className="text-xs text-brand-600 font-semibold block mt-0.5">
-                    {item.unitNumber}
-                  </span>
+                  <div className="text-xs text-brand-600 font-semibold block mt-0.5 truncate">
+                    <span>{item.propertyName}</span>
+                    {item.unitNumber && item.unitNumber !== item.propertyName && (
+                      <span className="text-[11px] text-slate-500 font-normal ml-1">
+                        • {item.unitNumber}
+                      </span>
+                    )}
+                  </div>
+                  {item.tenantPhone && (
+                    <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5 font-medium">
+                      <Phone className="w-2.5 h-2.5" />
+                      {item.tenantPhone}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {getStatusBadge(item.status)}
+              <div className="shrink-0">
+                {getStatusBadge(item.status)}
+              </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+            {/* 2. Détails Financiers & Moyen de Règlement */}
+            <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
               <div>
-                <span className="text-[10px] text-slate-400 block">Montant réglé</span>
+                <span className="text-[10px] text-slate-400 block font-medium">
+                  Montant réglé ({item.period})
+                </span>
                 <span className="font-black text-slate-900 text-sm">
                   {formatFCFA(item.amount)}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">{item.paymentDate}</span>
+                <span className="text-[10px] text-slate-400 block font-medium">{item.paymentDate}</span>
                 {getMethodBadge(item.method)}
+              </div>
+            </div>
+
+            {/* 3. Association de la Quittance Officielle & Actions Directes Mobile */}
+            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              {/* Référence Quittance scellée */}
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200/90 truncate">
+                  <Receipt className="w-3 h-3 text-brand-500 shrink-0" />
+                  <span className="truncate">{item.receiptNumber || 'QUITTANCE'}</span>
+                </span>
+                {item.isVerified && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    <ShieldCheck className="w-2.5 h-2.5 text-emerald-600" />
+                    <span>Scellée</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Boutons d'Action Mobile */}
+              <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                {item.status === 'en_retard' ? (
+                  <button
+                    type="button"
+                    onClick={() => onSendReminder(item)}
+                    className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 active:scale-95 transition-all cursor-pointer shadow-2xs"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-rose-600" />
+                    <span>Relancer</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onSelectPayment(item)}
+                      className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-brand-600 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                      title="Consulter la Quittance officielle sur mobile"
+                    >
+                      <Receipt className="w-3.5 h-3.5 text-brand-400" />
+                      <span>Quittance</span>
+                      <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleQuickDownloadPdf(item, e)}
+                      className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 active:scale-95 transition-all cursor-pointer"
+                      title="Télécharger la Quittance en PDF"
+                    >
+                      <Download className="w-3.5 h-3.5 text-slate-600" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
