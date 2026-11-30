@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { PaymentTransaction, PaymentStatus } from '@/lib/types';
 import { formatFCFA, getPaymentMethodLabel } from '@/lib/money/format';
-import { MONTHS_OF_YEAR } from '@/lib/services/payment-service';
+import { MONTHS_OF_YEAR, deduplicatePayments } from '@/lib/services/payment-service';
 
 interface RecentPaymentsTableProps {
   payments: PaymentTransaction[];
@@ -60,8 +60,11 @@ export function RecentPaymentsTable({
     return isNaN(d) ? 0 : d;
   };
 
+  // Déduplication absolue et nettoyage des faux numéros de téléphone
+  const uniquePayments = React.useMemo(() => deduplicatePayments(payments), [payments]);
+
   // Filtering & Chronological Sorting
-  const filteredPayments = payments
+  const filteredPayments = uniquePayments
     .filter((p) => {
       const matchesTab = activeTab === 'all' || p.status === activeTab;
       const matchesSearch =

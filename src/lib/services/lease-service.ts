@@ -225,7 +225,7 @@ export const REGISTERED_TENANTS: RegisteredTenant[] = [
     id: 'usr-tenant-kpinkou',
     name: 'Sonagnon Maurice KPINKOU',
     email: 'kpinkousonagnon@gmail.com',
-    phone: '+229 01 67 00 00 00',
+    phone: '+229 01 60 91 58 49',
     property: 'CHAMBRE SALON SANITAIRE AVEC COULOIR',
     unit: 'Chambre salon sanitaire',
     rent: 25000,
@@ -547,7 +547,7 @@ export const INITIAL_LEASES: Lease[] = [
     tenant: 'Sonagnon Maurice KPINKOU',
     tenantId: 'usr-tenant-kpinkou',
     tenantEmail: 'kpinkousonagnon@gmail.com',
-    tenantPhone: '+229 01 67 00 00 00',
+    tenantPhone: '+229 01 60 91 58 49',
     tenantMatricule: 'LOCA-MAT-BJ-73219',
     tenantAddress: 'Quartier Donou/Wakpleta, Allada, Bénin',
     property: 'CHAMBRE SALON SANITAIRE AVEC COULOIR',
@@ -823,6 +823,7 @@ export const LeaseService = {
               l.propertyCity = 'Allada';
               l.propertyLocation = 'Quartier Donou/Wakpleta, Allada, Bénin';
               l.tenantAddress = 'Quartier Donou/Wakpleta, Allada, Bénin';
+              l.tenantPhone = '+229 01 60 91 58 49';
             }
 
             if (l.id === 'BAIL-2026-230' || (l.tenant && l.tenant.toUpperCase().includes('KINTOMONHO'))) {
@@ -1112,7 +1113,7 @@ export const LeaseService = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ registeredTenants: updated }),
-        }).catch(() => {});
+        }).catch(() => { });
       } catch (e) {
         console.error('Erreur enregistrement locataire:', e);
       }
@@ -1273,7 +1274,7 @@ export const LeaseService = {
           bc.postMessage({ type: 'locagestion:leases_updated', leaseId });
           bc.close();
         }
-      } catch {}
+      } catch { }
     }
 
     return { lease: updatedLease, notification };
@@ -1530,7 +1531,7 @@ export const LeaseService = {
             }
           }
         }
-      } catch {}
+      } catch { }
 
       // Synthèse des messages reçus non lus depuis les conversations
       try {
@@ -1686,7 +1687,7 @@ export const LeaseService = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ landlordNotifications: updated }),
-        }).catch(() => {});
+        }).catch(() => { });
       }
     } catch (e) {
       console.error('Erreur mise à jour notification:', e);
@@ -1732,7 +1733,7 @@ export const LeaseService = {
       // Signal sonore universel instantané
       try {
         SoundService.playNotificationSound();
-      } catch {}
+      } catch { }
 
       // Notification Push & Réveil de l'Écran de Verrouillage Smartphone (Android / iOS / TWA)
       try {
@@ -1742,7 +1743,7 @@ export const LeaseService = {
           link: enriched.link || '/dashboard',
           tag: enriched.id,
         });
-      } catch {}
+      } catch { }
 
       window.dispatchEvent(new CustomEvent('locagestion:notifications_updated'));
       window.dispatchEvent(new CustomEvent('locagestion:leases_updated', { detail: { leaseId: enriched.leaseId } }));
@@ -1757,13 +1758,13 @@ export const LeaseService = {
           bc.postMessage({ type: 'locagestion:leases_updated', leaseId: enriched.leaseId });
           bc.close();
         }
-      } catch {}
+      } catch { }
 
       fetch('/api/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ landlordNotifications: updated }),
-      }).catch(() => {});
+      }).catch(() => { });
     } catch (e) {
       console.error('Erreur ajout notification:', e);
     }
@@ -1783,7 +1784,7 @@ export const LeaseService = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ landlordNotifications: updated }),
-        }).catch(() => {});
+        }).catch(() => { });
       }
     } catch (e) {
       console.error('Erreur mise à jour notifications:', e);

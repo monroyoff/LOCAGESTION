@@ -49,6 +49,7 @@
 41. [Règle d'Or des Notifications Push sur Écran de Verrouillage & Service Worker Mobile (Android, iOS & TWA)](#41-règle-dor-des-notifications-push-sur-écran-de-verrouillage--service-worker-mobile-android-ios--twa)
 42. [Règle d'Or de Visibilité Absolue et Accès Immédiat Mobile à la Contresignature des Baux (Web Mobile & Smartphone)](#42-règle-dor-de-visibilité-absolue-et-accès-immédiat-mobile-à-la-contresignature-des-baux-web-mobile--smartphone)
 43. [Règle d'Or d'Intégrité des Modes de Règlement (Exclusion Stricte de la Mention FedaPay pour les Encaissements Manuels) & Mention Obligatoire de l'Adresse du Bien Valant Justificatif de Domicile sur les Quittances](#43-règle-dor-dintégrité-des-modes-de-règlement-exclusion-stricte-de-la-mention-fedapay-pour-les-encaissements-manuels--mention-obligatoire-de-ladresse-du-bien-valant-justificatif-de-domicile-sur-les-quittances)
+44. [Règle d'Or d'Unicité Stricte des Quittances de Loyer, Déduplication Absolue & Élimination des Faux Numéros](#44-règle-dor-dunicité-stricte-des-quittances-de-loyer-déduplication-absolue--élimination-des-faux-numéros)
 
 ---
 
@@ -1657,6 +1658,35 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
      - Intitulé du bloc légal : `ATTESTATION LÉGALE D’ENCAISSEMENT & JUSTIFICATIF DE DOMICILE`.
    - **Guichet Public de Vérification (`/verify/[code]`) :** Affichage de l'adresse géographique certifiée et libellé de méthode rigoureusement aligné avec l'origine réelle de l'encaissement.
    - **Base de Données & Synchronisation Réseau (`data/payments.json`, `data/verified_payments.json`, `/api/sync`) :** Rétrocompatibilité et enrichissement systématique de toutes les quittances avec leurs adresses respectives et leurs flags de passerelle (`gateway: 'direct' | 'fedapay'`).
+
+---
+
+## 44. Règle d'Or d'Unicité Stricte des Quittances de Loyer, Déduplication Absolue & Élimination des Faux Numéros
+
+> **RÈGLE CRITIQUE D'UNICITÉ DU LIVRE FINANCIER & VÉRACITÉ DES COORDONNÉES DES LOCATAIRES**  
+> **1. UNICITÉ ABSOLUE DU NUMÉRO DE QUITTANCE : Un numéro officiel de quittance (ex: `QUITT-2026-6178`) est STRICTEMENT UNIQUE à travers toute la plateforme. Il ne peut JAMAIS exister deux entrées ou deux lignes pour un même encaissement dans le suivi des loyers, quel que soit le canal de synchronisation (client `localStorage`, serveur `api/sync` ou cache). Tout doublon détecté par numéro de quittance ou référence de transaction doit être automatiquement fusionné en une seule entité.**  
+> **2. PROHIBITION TOTALE DES FAUX NUMÉROS DE TÉLÉPHONE : Aucun numéro de contact factice ou placeholder (ex: `+229 01 67 00 00 00`) ne doit subsister sur la plateforme. Toutes les fiches locataires et leurs quittances rattachées doivent obligatoirement utiliser leur numéro de téléphone certifié réel (ex: `+229 01 60 91 58 49` pour Sonagnon Maurice KPINKOU).**
+
+### 1. Analyse de la Défaillance Corrigée
+1. **Origine du Dédoublement :**
+   - Lorsqu'un bailleur enregistre manuellement un encaissement dans `QuickActionModal`, une transaction est créée localement dans `localStorage` (avec un identifiant horodaté `pay-...` et le vrai numéro du locataire).
+   - Lors de la synchronisation serveur, si un enregistrement existait avec un identifiant différent (`pay-enc-6178`), le système indexait uniquement par `id`, créant ainsi deux lignes identiques pour le même numéro de quittance (`QUITT-2026-6178`).
+2. **Origine du Faux Numéro :**
+   - Les fichiers initiaux de base de données contenaient un placeholder `+229 01 67 00 00 00` qui polluait l'une des deux entrées lors du rafraîchissement.
+
+### 2. Règles Techniques d'Implémentation Universelle
+1. **Moteur Universel de Déduplication (`deduplicatePayments`) :**
+   - Implémenté dans `PaymentService.ts` et appliqué systématiquement avant tout rendu sur le Dashboard (`/dashboard`) et le Suivi des Règlements (`/payments`) via `RecentPaymentsTable.tsx`.
+   - Indexation tripartite prioritaire :
+     1. Clé primaire : `receiptNumber` normalisé (insensible à la casse).
+     2. Clé secondaire : `transactionRef` si existante ($\ge 6$ caractères).
+     3. Clé tertiaire : `id`.
+2. **Résolution & Priorité de Fusion :**
+   - En cas de détection de doublons :
+     - Le numéro de téléphone réel et non-placeholder est systématiquement conservé.
+     - L'avatar photo authentique du locataire est préservé.
+     - L'adresse complète avec mention du Quartier est maintenue.
+     - Le tableau nettoyé est automatiquement réécrit dans `localStorage` pour purger définitivement les doublons du navigateur.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

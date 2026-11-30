@@ -250,7 +250,7 @@ export const INITIAL_REGISTERED_USERS: AuthUser[] = [
     firstName: 'Sonagnon Maurice',
     lastName: 'KPINKOU',
     email: 'kpinkousonagnon@gmail.com',
-    phone: '+229 01 67 00 00 00',
+    phone: '+229 01 60 91 58 49',
     role: 'locataire',
     birthDate: '14/03/1991',
     birthPlace: 'Allada',

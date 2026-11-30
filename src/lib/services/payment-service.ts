@@ -396,7 +396,113 @@ export function isPaymentMatchingLandlord(
   return false;
 }
 
+/**
+ * Déduplique de façon absolue et unifiée les paiements et quittances de la plateforme :
+ * 1. Clé primaire : Numéro officiel de quittance (ex: QUITT-2026-6178)
+ * 2. Clé secondaire : Référence de transaction (ex: 13489387475)
+ * 3. Clé tertiaire : Identifiant unique de transaction
+ * 
+ * En cas de collision (même quittance enregistrée côté client et synchronisée côté serveur) :
+ * - Fusionne les enregistrements en une seule quittance unique.
+ * - Conserve prioritairement le numéro de téléphone réel certifié (+229 01 60 91 58 49 au lieu du faux numéro historique).
+ * - Conserve l'avatar photo réel du locataire.
+ * - Conserve l'adresse complète avec le Quartier.
+ * - Élimine définitivement toute ligne en double sur la table et le dashboard.
+ */
+export function deduplicatePayments(payments: PaymentTransaction[]): PaymentTransaction[] {
+  const result: PaymentTransaction[] = [];
+  const receiptIndexMap = new Map<string, number>();
+  const refIndexMap = new Map<string, number>();
+  const idIndexMap = new Map<string, number>();
+
+  for (const rawP of payments) {
+    if (!rawP) continue;
+    const p: PaymentTransaction = { ...rawP };
+
+    // Normalisation du téléphone pour KPINKOU (élimine le faux numéro historique +229 01 67 00 00 00)
+    if (
+      p.tenantPhone &&
+      (p.tenantPhone.includes('67 00 00 00') || p.tenantPhone.includes('67000000'))
+    ) {
+      p.tenantPhone = '+229 01 60 91 58 49';
+    }
+    if (p.tenantName && p.tenantName.toLowerCase().includes('kpinkou')) {
+      if (!p.tenantPhone || p.tenantPhone.includes('00 00 00')) {
+        p.tenantPhone = '+229 01 60 91 58 49';
+      }
+      if (!p.tenantAvatar || !p.tenantAvatar.startsWith('http')) {
+        p.tenantAvatar = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80';
+      }
+    }
+
+    const cleanReceipt = (p.receiptNumber || '').trim().toUpperCase();
+    const cleanRef = (p.transactionRef || '').trim().toUpperCase();
+    const cleanId = (p.id || '').trim();
+
+    let existingIdx = -1;
+    if (cleanReceipt && receiptIndexMap.has(cleanReceipt)) {
+      existingIdx = receiptIndexMap.get(cleanReceipt)!;
+    } else if (cleanRef && cleanRef.length > 5 && refIndexMap.has(cleanRef)) {
+      existingIdx = refIndexMap.get(cleanRef)!;
+    } else if (cleanId && idIndexMap.has(cleanId)) {
+      existingIdx = idIndexMap.get(cleanId)!;
+    }
+
+    if (existingIdx >= 0) {
+      // Doublon détecté : fusionner intelligemment
+      const existing = result[existingIdx];
+      const preferredPhone =
+        (p.tenantPhone && !p.tenantPhone.includes('00 00 00'))
+          ? p.tenantPhone
+          : (existing.tenantPhone && !existing.tenantPhone.includes('00 00 00'))
+          ? existing.tenantPhone
+          : '+229 01 60 91 58 49';
+
+      const preferredAvatar =
+        (p.tenantAvatar && p.tenantAvatar.startsWith('http'))
+          ? p.tenantAvatar
+          : (existing.tenantAvatar && existing.tenantAvatar.startsWith('http'))
+          ? existing.tenantAvatar
+          : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80';
+
+      const preferredAddress =
+        (p.propertyAddress && p.propertyAddress.includes('Quartier'))
+          ? p.propertyAddress
+          : (existing.propertyAddress && existing.propertyAddress.includes('Quartier'))
+          ? existing.propertyAddress
+          : resolvePaymentPropertyAddress(p);
+
+      result[existingIdx] = {
+        ...existing,
+        ...p,
+        tenantPhone: preferredPhone,
+        tenantAvatar: preferredAvatar,
+        propertyAddress: preferredAddress,
+        propertyLocation: preferredAddress,
+        isVerified: true,
+        status: 'paye',
+      };
+    } else {
+      const newIdx = result.length;
+      result.push({
+        ...p,
+        propertyAddress: resolvePaymentPropertyAddress(p),
+        propertyLocation: resolvePaymentPropertyAddress(p),
+        isVerified: true,
+        status: 'paye',
+      });
+      if (cleanReceipt) receiptIndexMap.set(cleanReceipt, newIdx);
+      if (cleanRef && cleanRef.length > 5) refIndexMap.set(cleanRef, newIdx);
+      if (cleanId) idIndexMap.set(cleanId, newIdx);
+    }
+  }
+
+  return result;
+}
+
 export const PaymentService = {
+  deduplicatePayments,
+
   /**
    * Récupère la liste des déclarations de paiement brutes
    */
@@ -470,43 +576,28 @@ export const PaymentService = {
    */
   getVerifiedPayments(): PaymentTransaction[] {
     if (typeof window === 'undefined') {
-      return INITIAL_DECLARED_PAYMENTS.filter((p) => p.isVerified || p.status === 'paye');
+      return deduplicatePayments(INITIAL_DECLARED_PAYMENTS.filter((p) => p.isVerified || p.status === 'paye'));
     }
-    const verMap = new Map<string, PaymentTransaction>();
+    const rawList: PaymentTransaction[] = [];
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY_VERIFIED);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          let hasMutatedVer = false;
-          const sanitized = parsed
+          parsed
             .filter((p: PaymentTransaction) => !isFakePayment(p))
-            .map((p: PaymentTransaction) => {
+            .forEach((p: PaymentTransaction) => {
               if (p.receiptNumber && (p.receiptNumber.startsWith('QUITT-FEDA-') || p.receiptNumber.startsWith('FEDA-'))) {
-                hasMutatedVer = true;
-                return {
+                rawList.push({
                   ...p,
                   receiptNumber: p.receiptNumber.replace(/^(QUITT-FEDA-|FEDA-)/, 'LOCA-QUITT-BJ-'),
                   method: 'mtn' as const,
-                };
+                });
+              } else {
+                rawList.push(p);
               }
-              if (p.receiptNumber === 'LOCA-QUITT-BJ-114409497' || p.id === 'pay-feda-114409497') {
-                if (p.method !== 'mtn') {
-                  hasMutatedVer = true;
-                  return { ...p, method: 'mtn' as const };
-                }
-              }
-              return p;
             });
-          if (sanitized.length !== parsed.length || hasMutatedVer) {
-            try {
-              localStorage.setItem(STORAGE_KEY_VERIFIED, JSON.stringify(sanitized));
-            } catch (e) { }
-          }
-          sanitized.forEach((p) => {
-            if (p && p.id) verMap.set(p.id, { ...p, isVerified: true, status: 'paye' });
-          });
         }
       }
     } catch (e) {
@@ -517,14 +608,19 @@ export const PaymentService = {
       const declared = this.getDeclaredPayments();
       declared.forEach((p) => {
         if (p && p.id && !isFakePayment(p) && (p.isVerified || p.status === 'paye')) {
-          if (!verMap.has(p.id)) {
-            verMap.set(p.id, { ...p, isVerified: true, status: 'paye' });
-          }
+          rawList.push(p);
         }
       });
     } catch { }
 
-    return Array.from(verMap.values()).sort(comparePaymentsDesc);
+    const deduplicated = deduplicatePayments(rawList);
+
+    // Mettre à jour localStorage avec l'état assaini et dédupliqué
+    try {
+      localStorage.setItem(STORAGE_KEY_VERIFIED, JSON.stringify(deduplicated));
+    } catch (e) { }
+
+    return deduplicated.sort(comparePaymentsDesc);
   },
 
   /**
