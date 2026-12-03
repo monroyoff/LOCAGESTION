@@ -5,6 +5,8 @@ import {
   writeJsonFile,
   readJsonObject,
   writeJsonObject,
+  hydrateFilesFromCloud,
+  flushPendingCloudWrites,
 } from '@/lib/server/server-store';
 import { getServerSession, sanitizeUserForClient } from '@/lib/server/session';
 
@@ -322,6 +324,31 @@ function mergeUserIntoList(currentUsers: any[], incomingUser: any) {
 
 export async function GET(req: NextRequest) {
   try {
+    // Hydratation fraîche depuis Supabase Cloud (locagestion-db) — zéro split-brain Vercel
+    await hydrateFilesFromCloud(
+      [
+        REMOVED_LISTING_IDS_FILE,
+        TRASH_LISTINGS_FILE,
+        LEASES_FILE,
+        NOTIFS_FILE,
+        LANDLORD_NOTIFS_FILE,
+        NOTICES_FILE,
+        INCIDENTS_FILE,
+        USERS_FILE,
+        LISTINGS_FILE,
+        PROPERTIES_FILE,
+        CONVERSATIONS_FILE,
+        PAYMENTS_FILE,
+        VERIFIED_PAYMENTS_FILE,
+        INSPECTIONS_FILE,
+        REGISTERED_TENANTS_FILE,
+        SECURITY_ALERTS_FILE,
+        SUBSCRIPTIONS_FILE,
+        PAYOUTS_FILE,
+      ],
+      { objectFiles: [INSPECTIONS_FILE, SUBSCRIPTIONS_FILE, PAYOUTS_FILE] }
+    );
+
     const removedListingIds = readJsonFile<string[]>(REMOVED_LISTING_IDS_FILE, []);
     const trashListings = readJsonFile<any[]>(TRASH_LISTINGS_FILE, []).filter((l) => !isFakeServerListing(l));
     const removedSet = new Set<string>([
@@ -429,6 +456,34 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     if (!body) {
       return NextResponse.json({ success: false, error: 'Payload vide' }, { status: 400 });
+    }
+
+    // Hydratation forcée uniquement des collections concernées par ce POST avant fusion cloud
+    const filesToHydrate: string[] = [];
+    if (Array.isArray(body.leases) && body.leases.length > 0) filesToHydrate.push(LEASES_FILE);
+    if (Array.isArray(body.notifications) && body.notifications.length > 0) filesToHydrate.push(NOTIFS_FILE);
+    if (Array.isArray(body.landlordNotifications) && body.landlordNotifications.length > 0) filesToHydrate.push(LANDLORD_NOTIFS_FILE);
+    if (Array.isArray(body.notices) && body.notices.length > 0) filesToHydrate.push(NOTICES_FILE);
+    if (Array.isArray(body.incidents) && body.incidents.length > 0) filesToHydrate.push(INCIDENTS_FILE);
+    if (body.user || (Array.isArray(body.users) && body.users.length > 0)) filesToHydrate.push(USERS_FILE);
+    if (body.removedListingId || body.restoredListingId || Array.isArray(body.removedListingIds)) filesToHydrate.push(REMOVED_LISTING_IDS_FILE);
+    if (Array.isArray(body.trashListings) || body.restoredListingId) filesToHydrate.push(TRASH_LISTINGS_FILE);
+    if (Array.isArray(body.listings) && body.listings.length > 0) filesToHydrate.push(LISTINGS_FILE, REMOVED_LISTING_IDS_FILE);
+    if (Array.isArray(body.properties) && body.properties.length > 0) filesToHydrate.push(PROPERTIES_FILE);
+    if (Array.isArray(body.conversations) && body.conversations.length > 0) filesToHydrate.push(CONVERSATIONS_FILE);
+    if (Array.isArray(body.payments) && body.payments.length > 0) filesToHydrate.push(PAYMENTS_FILE);
+    if (Array.isArray(body.verifiedPayments) && body.verifiedPayments.length > 0) filesToHydrate.push(VERIFIED_PAYMENTS_FILE);
+    if (body.inspections && typeof body.inspections === 'object') filesToHydrate.push(INSPECTIONS_FILE);
+    if (Array.isArray(body.registeredTenants) && body.registeredTenants.length > 0) filesToHydrate.push(REGISTERED_TENANTS_FILE);
+    if (Array.isArray(body.securityAlerts) && body.securityAlerts.length > 0) filesToHydrate.push(SECURITY_ALERTS_FILE);
+    if (body.userSubscriptions && typeof body.userSubscriptions === 'object') filesToHydrate.push(SUBSCRIPTIONS_FILE);
+    if (body.payoutRecords && typeof body.payoutRecords === 'object') filesToHydrate.push(PAYOUTS_FILE);
+
+    if (filesToHydrate.length > 0) {
+      await hydrateFilesFromCloud(Array.from(new Set(filesToHydrate)), {
+        force: true,
+        objectFiles: [INSPECTIONS_FILE, SUBSCRIPTIONS_FILE, PAYOUTS_FILE],
+      });
     }
 
     const {
@@ -846,6 +901,9 @@ export async function POST(req: NextRequest) {
       });
       writeJsonObject(PAYOUTS_FILE, mergedPayouts);
     }
+
+    // Attendre la persistance effective dans Supabase Cloud avant de répondre (garantie Vercel Serverless)
+    await flushPendingCloudWrites();
 
     // Retourner une confirmation ultra-légère (économie majeure de bande passante Vercel)
     return NextResponse.json({

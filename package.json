@@ -17,6 +17,7 @@
     "pm2:logs": "pm2 logs locagestion"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.453.0",

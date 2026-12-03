@@ -57,6 +57,7 @@
 49. [Règle d'Or d'Intégrité Financière FedaPay, Anti-Rejeu Serveur, Verrou Sérénité & Scellement EDL Entrée / Sortie](#49-règle-dor-dintégrité-financière-fedapay-anti-rejeu-serveur-verrou-sérénité--scellement-edl-entrée--sortie)
 50. [Règle d'Or d'Expérience Nouvel Appareil, Accès Public `/listings` & `/download`, SEO & Anti-Fuite Bande Passante](#50-règle-dor-dexpérience-nouvel-appareil-accès-public-listings--download-seo--anti-fuite-bande-passante)
 51. [Règle d'Or de Conformité Mobile Android TWA / iOS PWA & Google Play Store](#51-règle-dor-de-conformité-mobile-android-twa--ios-pwa--google-play-store)
+52. [Règle d'Or de Persistance Cloud Supabase Dédiée, Stockage Médias Privé & Zéro Split-Brain Vercel](#52-règle-dor-de-persistance-cloud-supabase-dédiée-stockage-médias-privé--zéro-split-brain-vercel)
 
 ---
 
@@ -1845,6 +1846,18 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 > 4. **Service Worker Hors-Ligne & Manifeste Unique :**
 >    - `public/sw.js` assure le précachage statique, une page de secours hors-ligne propre, l'exclusion stricte de `/api/*` (préservation HTTP 304) et la validation même-origine sur `notificationclick`.
 >    - Source unique `public/manifest.json` (`theme_color: #0e1117`, raccourcis) et source unique `public/.well-known/assetlinks.json` (zéro conflit de route).
+
+---
+
+## 52. Règle d'Or de Persistance Cloud Supabase Dédiée, Stockage Médias Privé & Zéro Split-Brain Vercel
+
+> **DIRECTIVE D'ARCHITECTURE CLOUD PERSISTANTE (SUPABASE PARIS `eu-west-3` ↔ VERCEL `cdg1`)**
+> 1. **Projet Supabase Dédié LOCAGESTION :** Toutes les données serveur de LOCAGESTION sont persistées sur le projet Supabase dédié `https://fgxftzoqdclfpmgisyll.supabase.co` (région Europe / Paris), strictement séparé de tout autre projet. Les clés (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) sont injectées uniquement via variables d'environnement (jamais en dur dans le code source).
+> 2. **Zéro Split-Brain & Zéro Perte sur Vercel Serverless (`server-store.ts`) :**
+>    - Toutes les collections (`leases`, `users`, `payments`, `verified_payments`, `properties`, `listings`, `incidents`, `inspections`, `conversations`, `notifications`, `landlord_notifications`, `notices`, `registered_tenants`, `security_alerts`, `user_subscriptions`, `landlord_payouts`, `redeemed_transactions`, `reset_codes`, `deletion_requests`, `admin`) sont synchronisées sur le bucket privé chiffré **`locagestion-db`**.
+>    - Chaque endpoint API appelle `await hydrateFilesFromCloud(...)` avant lecture/fusion et `await flushPendingCloudWrites()` avant de répondre, garantissant une cohérence absolue entre toutes les instances Lambda Vercel et la pérennité totale après redéploiement ou cold start.
+> 3. **Stockage Privé Médias Sensibles (`/api/media/upload` → bucket `locagestion-media`) :**
+>    - Les vidéos d'États des Lieux (EDL) et copies de pièces d'identité (CNI, CIP, Passeport) disposent d'un bucket privé dédié **`locagestion-media`** (`public: false`) avec validation MIME/taille serveur (max 25 Mo) et accès par URL signées temporaires.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

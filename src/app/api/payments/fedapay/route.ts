@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readJsonObject, writeJsonObject } from '@/lib/server/server-store';
+import {
+  readJsonObject,
+  writeJsonObject,
+  hydrateFilesFromCloud,
+  flushPendingCloudWrites,
+} from '@/lib/server/server-store';
 import { getServerSession, sanitizeAppUrl } from '@/lib/server/session';
 
 const FEDAPAY_API_BASE = 'https://api.fedapay.com/v1';
@@ -51,6 +56,10 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      await hydrateFilesFromCloud([REDEEMED_TX_FILE], {
+        force: true,
+        objectFiles: [REDEEMED_TX_FILE],
+      });
       const redeemedMap = readJsonObject<Record<string, { redeemedAt: string; amount: number; purpose?: string }>>(
         REDEEMED_TX_FILE,
         {}
@@ -109,6 +118,7 @@ export async function POST(req: NextRequest) {
           purpose: String(body.purpose || tx.description || 'payment').slice(0, 120),
         };
         writeJsonObject(REDEEMED_TX_FILE, redeemedMap);
+        await flushPendingCloudWrites();
       }
 
       // Ne retourner que les champs minimaux (zéro fuite de PII FedaPay complète)

@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
-import { readJsonObject, writeJsonObject } from '@/lib/server/server-store';
+import {
+  readJsonObject,
+  writeJsonObject,
+  hydrateFilesFromCloud,
+  flushPendingCloudWrites,
+} from '@/lib/server/server-store';
 import { escapeHtml } from '@/lib/server/session';
 
 const CODES_FILE = 'reset_codes.json';
@@ -32,6 +37,7 @@ export async function POST(req: NextRequest) {
 
     // VÉRIFICATION STRICTE DU CODE (aucun code universel/backdoor toléré)
     if (body.action === 'verify') {
+      await hydrateFilesFromCloud([CODES_FILE], { force: true, objectFiles: [CODES_FILE] });
       const cleanEmail = (body.email || '').trim().toLowerCase();
       const inputCode = (body.code || '').trim();
 
@@ -65,6 +71,7 @@ export async function POST(req: NextRequest) {
       }
       // Usage unique : consommation immédiate après validation
       consumeStoredCode(cleanEmail);
+      await flushPendingCloudWrites();
       return NextResponse.json({ success: true, valid: true });
     }
 
@@ -477,12 +484,14 @@ LOCAGESTION — Plateforme de Gestion Locative UEMOA & CEMAC
 https://locagestion.site
 `;
 
-    // Enregistrement persistant du code pour validation sécurisée
+    // Enregistrement persistant du code dans Supabase Cloud pour validation cross-Lambda
+    await hydrateFilesFromCloud([CODES_FILE], { force: true, objectFiles: [CODES_FILE] });
     const codeExpiresAt = Date.now() + 15 * 60 * 1000;
     saveStoredCode(recipientEmail, code, codeExpiresAt);
     if (recipientEmail === 'admin@locagestion.site') {
       saveStoredCode('jobovog@gmail.com', code, codeExpiresAt);
     }
+    await flushPendingCloudWrites();
 
     // Pour le Super Administrateur, copie garantie vers l'adresse propriétaire de secours
     const mailRecipients =

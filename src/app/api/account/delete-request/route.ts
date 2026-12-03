@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
-import { readJsonFile, writeJsonFile } from '@/lib/server/server-store';
+import {
+  readJsonFile,
+  writeJsonFile,
+  hydrateFilesFromCloud,
+  flushPendingCloudWrites,
+} from '@/lib/server/server-store';
 import { escapeHtml } from '@/lib/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +35,7 @@ export async function POST(req: NextRequest) {
     const ticketId = `DEL-${crypto.randomInt(100000, 999999)}`;
     const now = new Date().toISOString();
 
+    await hydrateFilesFromCloud([DELETION_REQUESTS_FILE], { force: true });
     const existing = readJsonFile<any[]>(DELETION_REQUESTS_FILE, [], 'id');
     const record = {
       id: ticketId,
@@ -40,6 +46,7 @@ export async function POST(req: NextRequest) {
       createdAt: now,
     };
     writeJsonFile(DELETION_REQUESTS_FILE, [record, ...existing]);
+    await flushPendingCloudWrites();
 
     // Notification email réelle si SMTP configuré
     const smtpUser = (process.env.SMTP_USER || '').trim();

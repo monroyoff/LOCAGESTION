@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readJsonFile } from '@/lib/server/server-store';
+import { readJsonFile, hydrateFilesFromCloud } from '@/lib/server/server-store';
 import { computeReceiptIntegrityHash } from '@/lib/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     }
 
     const normalized = rawCode.toUpperCase();
+    await hydrateFilesFromCloud(['verified_payments.json', 'payments.json', 'leases.json']);
     const verified = readJsonFile<any[]>('verified_payments.json', [], 'id');
     const declared = readJsonFile<any[]>('payments.json', [], 'id');
     const allPayments = [...verified, ...declared];

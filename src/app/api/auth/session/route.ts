@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readJsonFile, readJsonObject } from '@/lib/server/server-store';
+import { readJsonFile, readJsonObject, hydrateFilesFromCloud } from '@/lib/server/server-store';
 import {
   clearSessionCookie,
   getServerSession,
@@ -37,6 +37,8 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    await hydrateFilesFromCloud(['users.json', 'admin.json'], { objectFiles: ['admin.json'] });
 
     // 1. Authentification Super-Admin (strictement vérifiée côté serveur — zéro backdoor)
     if (email === 'admin@locagestion.site') {

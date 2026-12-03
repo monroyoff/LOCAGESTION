@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readJsonFile, writeJsonFile, writeJsonObject } from '@/lib/server/server-store';
+import {
+  readJsonFile,
+  writeJsonFile,
+  writeJsonObject,
+  hydrateFilesFromCloud,
+  flushPendingCloudWrites,
+} from '@/lib/server/server-store';
 import { getServerSession, sanitizeUserForClient } from '@/lib/server/session';
 
 const USERS_FILE = 'users.json';
@@ -14,6 +20,7 @@ function saveUsersToStore(users: any[]) {
 }
 
 export async function GET() {
+  await hydrateFilesFromCloud([USERS_FILE]);
   // Sécurité : ne JAMAIS exposer les mots de passe en clair sur l'API
   const users = getUsersFromStore().map((u) => sanitizeUserForClient(u));
   return NextResponse.json({ success: true, users });
@@ -25,6 +32,11 @@ export async function POST(req: NextRequest) {
     if (!body || !body.email) {
       return NextResponse.json({ success: false, error: 'Email obligatoire' }, { status: 400 });
     }
+
+    await hydrateFilesFromCloud([USERS_FILE, 'admin.json'], {
+      force: true,
+      objectFiles: ['admin.json'],
+    });
 
     const users = [...getUsersFromStore()];
     const cleanEmail = body.email.trim().toLowerCase();
@@ -115,6 +127,7 @@ export async function POST(req: NextRequest) {
           password: body.password.trim(),
           updatedAt: new Date().toISOString(),
         });
+        await flushPendingCloudWrites();
       }
       return NextResponse.json({ success: true });
     }
@@ -154,6 +167,7 @@ export async function POST(req: NextRequest) {
     }
 
     saveUsersToStore(users);
+    await flushPendingCloudWrites();
     return NextResponse.json({
       success: true,
       user: sanitizeUserForClient(body),
