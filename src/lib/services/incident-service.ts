@@ -197,10 +197,6 @@ export const IncidentService = {
       // 4. Rapprochement par locataire du bailleur
       if (inc.tenantName && tenantNames.has(inc.tenantName.toLowerCase().trim())) return true;
       if (inc.tenantEmail && tenantEmails.has(inc.tenantEmail.toLowerCase().trim())) return true;
-      // 5. Administrateur ou bailleur principal canonique
-      if (user.email && (areEmailsEqual(user.email, 'jobovog@gmail.com') || areEmailsEqual(user.email, 'admin@locagestion.site'))) return true;
-      // 6. Si le bailleur n'a aucun bail explicite et que l'incident n'a pas de bailleur tiers exclusif
-      if (landlordLeases.length === 0 && (!inc.landlordEmail || areEmailsEqual(inc.landlordEmail, 'jobovog@gmail.com') || areEmailsEqual(inc.landlordEmail, user.email))) return true;
       return false;
     }).sort(compareIncidentsDesc);
   },

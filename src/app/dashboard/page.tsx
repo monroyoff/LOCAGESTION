@@ -287,7 +287,7 @@ export default function DashboardPage() {
                   {user?.companyName || user?.name || 'Mon Patrimoine'}
                 </span>
                 <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                  • {dashboardKPIs.rentBreakdown.totalLeasesCount || 5} Baux gérés • {dashboardKPIs.occupancyRate.totalUnits} Lots
+                  • {dashboardKPIs.rentBreakdown.totalLeasesCount ?? 0} Baux gérés • {dashboardKPIs.occupancyRate.totalUnits} Lots
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">

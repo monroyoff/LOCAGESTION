@@ -49,28 +49,13 @@ export function LandingVerifyWidget() {
   const [clearedNotice, setClearedNotice] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Initialisation et chargement des données en mémoire locale
+  // Initialisation légère en mémoire locale uniquement (zéro appel /api/sync sur la Landing Page publique !)
   useEffect(() => {
     const local = [
       ...PaymentService.getVerifiedPayments(),
       ...PaymentService.getDeclaredPayments(),
     ];
     setAllPayments(local);
-
-    // Synchronisation en arrière-plan avec le serveur
-    fetch('/api/sync')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.success) {
-          const merged = [
-            ...(data.verifiedPayments || []),
-            ...(data.payments || []),
-            ...local,
-          ];
-          setAllPayments(merged);
-        }
-      })
-      .catch(() => {});
   }, []);
 
   // Gestion du compte à rebours de sécurité pour effacement automatique
@@ -98,8 +83,8 @@ export function LandingVerifyWidget() {
     };
   }, [matchedPayment]);
 
-  // Déclenchement de la vérification locale
-  const handleVerify = (e?: React.FormEvent) => {
+  // Déclenchement de la vérification sécurisée (local puis /api/receipts/verify)
+  const handleVerify = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const query = receiptCode.trim();
     if (!query) return;
@@ -108,27 +93,58 @@ export function LandingVerifyWidget() {
     setHasSearched(true);
     setClearedNotice(false);
 
-    setTimeout(() => {
-      // Détection quittance démo
-      if (query.toUpperCase().includes('DEMO')) {
-        setMatchedPayment(null);
-        setIsVerifying(false);
-        return;
-      }
-
-      let found = allPayments.find((p) => matchPaymentByCode(p, query));
-
-      if (!found) {
-        const freshLocal = [
-          ...PaymentService.getVerifiedPayments(),
-          ...PaymentService.getDeclaredPayments(),
-        ];
-        found = freshLocal.find((p) => matchPaymentByCode(p, query));
-      }
-
-      setMatchedPayment(found || null);
+    if (query.toUpperCase().includes('DEMO')) {
+      setMatchedPayment(null);
       setIsVerifying(false);
-    }, 400);
+      return;
+    }
+
+    let found: PaymentTransaction | undefined = allPayments.find((p) => matchPaymentByCode(p, query));
+    if (!found) {
+      const freshLocal = [
+        ...PaymentService.getVerifiedPayments(),
+        ...PaymentService.getDeclaredPayments(),
+      ];
+      found = freshLocal.find((p) => matchPaymentByCode(p, query));
+    }
+
+    if (found) {
+      setMatchedPayment(found);
+      setIsVerifying(false);
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/receipts/verify?code=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      if (data?.success && data?.found && data?.receipt) {
+        const r = data.receipt;
+        setMatchedPayment({
+          id: r.receiptNumber,
+          receiptNumber: r.receiptNumber,
+          tenantName: r.tenantName,
+          propertyName: r.propertyName,
+          unitNumber: r.unitNumber,
+          propertyAddress: r.propertyAddress,
+          landlordName: r.landlordName,
+          period: r.period,
+          amount: r.amount,
+          expectedAmount: r.amount,
+          paymentDate: r.paidDate || '',
+          method: r.method || 'mobile_money',
+          gateway: r.gateway,
+          isFedaPay: r.isFedaPay,
+          status: r.status,
+          isVerified: r.isVerified,
+        } as PaymentTransaction);
+      } else {
+        setMatchedPayment(null);
+      }
+    } catch {
+      setMatchedPayment(null);
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   // Effacement des données privées vérifiées et restauration immédiate de la quittance fictive

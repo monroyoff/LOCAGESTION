@@ -138,12 +138,12 @@ export default function LeasesPage() {
       document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
-    // Intervalle régulier de synchronisation en arrière-plan (toutes les 10 secondes)
+    // Intervalle régulier de synchronisation anti-fuite (45s, strictement sur onglet visible)
     const syncInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         SyncService.sync().then(() => refreshLeases()).catch(() => {});
       }
-    }, 10000);
+    }, 45000);
 
     let bc: BroadcastChannel | null = null;
     try {
@@ -151,7 +151,6 @@ export default function LeasesPage() {
         bc = new BroadcastChannel('locagestion_realtime');
         bc.onmessage = () => {
           refreshLeases();
-          SyncService.sync().then(() => refreshLeases()).catch(() => {});
         };
       }
     } catch { }

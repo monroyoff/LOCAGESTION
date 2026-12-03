@@ -185,8 +185,12 @@ export function Header({
       }
     } catch {}
 
-    // Polling de sécurité haute réactivité (5s) pour synchroniser la cloche sans délai
-    const interval = setInterval(updateNotifications, 5000);
+    // Polling de sécurité haute réactivité (5s, strictement en pause si onglet masqué)
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        updateNotifications();
+      }
+    }, 5000);
 
     return () => {
       window.removeEventListener('locagestion:leases_updated', handleStorage);

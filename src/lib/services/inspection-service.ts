@@ -77,12 +77,25 @@ export function isLeaseBilateralSigned(lease?: Lease | null): boolean {
 
 export const InspectionService = {
   /**
-   * Vérifie si l'état des lieux associé à un bail est scellé et immuable.
+   * Calcule la clé de stockage distincte pour EDL d'entrée (rétrocompatible leaseId) et EDL de sortie (leaseId:sortie)
    */
-  isInspectionSealed(leaseId: string): boolean {
+  getStorageKey(leaseId: string, type: 'entree' | 'sortie' = 'entree'): string {
+    return type === 'sortie' ? `${leaseId}:sortie` : leaseId;
+  },
+
+  /**
+   * Vérifie si l'état des lieux (entrée ou sortie) associé à un bail est scellé et immuable.
+   * - EDL d'entrée : scellé définitivement dès signature bilatérale du bail (Règle 36).
+   * - EDL de sortie : réalisable sur bail actif/en cours de départ, puis scellé dès résiliation signée.
+   */
+  isInspectionSealed(leaseId: string, type: 'entree' | 'sortie' = 'entree'): boolean {
     if (!leaseId) return false;
     const lease = LeaseService.getLeaseById(leaseId);
     if (!lease) return false;
+    if (type === 'sortie') {
+      const existingSortie = this.getAllInspections()[this.getStorageKey(leaseId, 'sortie')];
+      return Boolean(lease.status === 'resilie' && existingSortie?.tenantSignedAt);
+    }
     return isLeaseBilateralSigned(lease);
   },
 
@@ -101,18 +114,21 @@ export const InspectionService = {
     return {};
   },
 
-  getInspectionByLeaseId(leaseId: string): InspectionData {
+  getInspectionByLeaseId(leaseId: string, type: 'entree' | 'sortie' = 'entree'): InspectionData {
     const all = this.getAllInspections();
-    if (all[leaseId]) {
-      const item = all[leaseId];
+    const key = this.getStorageKey(leaseId, type);
+    if (all[key]) {
+      const item = all[key];
       return {
         ...item,
+        type,
         photos: Array.isArray(item.photos) ? item.photos : [],
         videos: Array.isArray(item.videos) ? item.videos : [],
       };
     }
     return {
       ...DEFAULT_INSPECTION_DATA,
+      type,
       date: new Date().toISOString().split('T')[0],
       videos: [],
     };
@@ -121,19 +137,22 @@ export const InspectionService = {
   saveInspection(leaseId: string, data: InspectionData): boolean {
     if (typeof window === 'undefined') return false;
 
-    // Règle 36 : Si le contrat est bilatéralement signé, scellement absolu
-    if (this.isInspectionSealed(leaseId)) {
+    const inspectionType: 'entree' | 'sortie' = data.type === 'sortie' ? 'sortie' : 'entree';
+
+    // Règle 36 : Si l'EDL d'entrée (ou de sortie finalisé) est scellé, écriture strictement rejetée
+    if (this.isInspectionSealed(leaseId, inspectionType)) {
       console.warn(
-        `[InspectionService] L'état des lieux du contrat ${leaseId} est scellé et immuable suite à la signature bilatérale du bail. Toute écriture, ajout de photo ou vidéo est strictement rejetée.`
+        `[InspectionService] L'état des lieux (${inspectionType}) du contrat ${leaseId} est scellé et immuable. Toute écriture est rejetée.`
       );
       return false;
     }
 
     try {
       const all = this.getAllInspections();
-      all[leaseId] = data;
+      const key = this.getStorageKey(leaseId, inspectionType);
+      all[key] = { ...data, type: inspectionType };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-      window.dispatchEvent(new CustomEvent('locagestion:inspections_updated', { detail: { leaseId } }));
+      window.dispatchEvent(new CustomEvent('locagestion:inspections_updated', { detail: { leaseId, type: inspectionType } }));
       window.dispatchEvent(new Event('storage'));
       fetch('/api/sync', {
         method: 'POST',

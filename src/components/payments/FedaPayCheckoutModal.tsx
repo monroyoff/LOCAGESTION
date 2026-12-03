@@ -298,19 +298,11 @@ export function FedaPayCheckoutModal({
         setTransactionRef(data.reference);
         setPaymentUrl(data.paymentUrl);
 
-        // Ouvrir automatiquement le guichet de paiement FedaPay
+        // Redirection directe fiable sur Mobile (iOS Safari / Android TWA) sans blocage popup et sans risque de double quittance
         if (typeof window !== 'undefined') {
-          window.open(data.paymentUrl, '_blank');
+          window.location.href = data.paymentUrl;
+          return;
         }
-
-        // Lancer la vérification périodique toutes les 3.5 secondes
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        pollIntervalRef.current = setInterval(async () => {
-          const approved = await checkFedaPayStatus(data.transactionId);
-          if (approved && pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-          }
-        }, 3500);
       } else {
         // En cas d'erreur FedaPay : pas de fausse validation
         notifySave(
@@ -332,21 +324,32 @@ export function FedaPayCheckoutModal({
   };
 
   const handleDownloadPDF = async () => {
+    const rawCountry = (lease?.country || 'BJ').toLowerCase();
+    const isoCode = rawCountry.includes('ivoire') || rawCountry === 'ci'
+      ? 'CI'
+      : rawCountry.includes('seneg') || rawCountry.includes('sénég') || rawCountry === 'sn'
+      ? 'SN'
+      : rawCountry.includes('togo') || rawCountry === 'tg'
+      ? 'TG'
+      : rawCountry.includes('camer') || rawCountry === 'cm'
+      ? 'CM'
+      : 'BJ';
+
     await generateReceiptPDF({
       id: transactionRef ? `pay-feda-${transactionRef}` : `pay-feda-${Date.now()}`,
-      receiptNumber: receiptNumber || `LOCA-QUITT-${(lease?.country || 'BJ').toUpperCase()}-${Date.now().toString().slice(-8)}`,
+      receiptNumber: receiptNumber || `LOCA-QUITT-${isoCode}-${Date.now().toString().slice(-6)}`,
       landlordName: lease?.landlordSignature?.signedBy || lease?.landlordName || 'Bailleur',
-      landlordPhone: lease?.landlordPhone || lease?.landlordWhatsapp || '+229 01 95 44 44 30',
-      landlordAddress: lease?.propertyAddress || 'Cotonou, Bénin',
-      landlordIfu: lease?.landlordIfu || '0202463564916',
+      landlordPhone: lease?.landlordPhone || lease?.landlordWhatsapp || '',
+      landlordAddress: lease?.propertyAddress || lease?.propertyLocation || '',
+      landlordIfu: lease?.landlordIfu || '',
       tenantName: tenantUser?.name || lease?.tenant || 'Locataire',
       tenantPhone: tenantUser?.phone || lease?.tenantPhone || `${countryCode} ${payerPhone}`,
       tenantEmail: tenantUser?.email || lease?.tenantEmail || '',
-      tenantMatricule: tenantUser?.matricule || lease?.tenantMatricule || 'LOCA-MAT-BJ-24702',
+      tenantMatricule: tenantUser?.matricule || lease?.tenantMatricule || '',
       propertyName: lease?.property || 'Logement',
       unitNumber: lease?.unit || 'Lot 1',
-      propertyAddress: lease?.propertyAddress || lease?.propertyLocation || 'Cotonou, Bénin',
-      propertyLocation: lease?.propertyLocation || lease?.propertyAddress || 'Cotonou, Bénin',
+      propertyAddress: lease?.propertyAddress || lease?.propertyLocation || '',
+      propertyLocation: lease?.propertyLocation || lease?.propertyAddress || '',
       period,
       amount: effectiveRentAmount,
       expectedAmount: effectiveRentAmount,

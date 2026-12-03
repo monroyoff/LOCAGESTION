@@ -8,14 +8,28 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: [
           '/',
-          '/portal',
           '/listings',
+          '/download',
           '/auth/login',
           '/auth/register',
           '/verify/',
+          '/privacy',
+          '/terms',
+          '/delete-account',
         ],
         disallow: [
           '/api/',
+          '/admin',
+          '/dashboard',
+          '/portal',
+          '/properties',
+          '/leases',
+          '/tenants',
+          '/payments',
+          '/reminders',
+          '/incidents',
+          '/messages',
+          '/auth/verify',
         ],
       },
     ],
@@ -23,4 +37,3 @@ export default function robots(): MetadataRoute.Robots {
     host: SITE_CONFIG.url,
   };
 }
-

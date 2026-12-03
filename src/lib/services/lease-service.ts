@@ -1737,19 +1737,20 @@ export const LeaseService = {
       localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
       notifyStorageChange();
 
-      // Signal sonore universel instantané
+      // Ne jouer la sonnerie et la notif écran verrouillé QUE si l'appareil courant est connecté en tant que Bailleur / Admin
+      // (évite de faire sonner le téléphone du locataire quand il signale une panne ou signe un bail)
       try {
-        SoundService.playNotificationSound();
-      } catch { }
-
-      // Notification Push & Réveil de l'Écran de Verrouillage Smartphone (Android / iOS / TWA)
-      try {
-        PushNotificationService.showLockScreenNotification({
-          title: enriched.title || 'LOCAGESTION — Alerte Bailleur',
-          message: enriched.message,
-          link: enriched.link || '/dashboard',
-          tag: enriched.id,
-        });
+        const rawSession = localStorage.getItem('locagestion:auth:session:v1');
+        const currentRole = rawSession ? JSON.parse(rawSession)?.role : null;
+        if (currentRole === 'bailleur' || currentRole === 'admin') {
+          SoundService.playNotificationSound();
+          PushNotificationService.showLockScreenNotification({
+            title: enriched.title || 'LOCAGESTION — Alerte Bailleur',
+            message: enriched.message,
+            link: enriched.link || '/dashboard',
+            tag: enriched.id,
+          });
+        }
       } catch { }
 
       window.dispatchEvent(new CustomEvent('locagestion:notifications_updated'));
@@ -1783,7 +1784,21 @@ export const LeaseService = {
       const stored = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
       if (stored) {
         const current: LandlordNotification[] = JSON.parse(stored);
-        const updated = current.map((n) => ({ ...n, read: true }));
+        const rawSession = localStorage.getItem('locagestion:auth:session:v1');
+        const sessionUser = rawSession ? JSON.parse(rawSession) : null;
+        const userId = sessionUser?.id;
+        const userEmail = (sessionUser?.email || '').trim().toLowerCase();
+
+        // Ne marquer comme lues QUE les notifications destinées au bailleur courant (isolation multi-bailleurs)
+        const updated = current.map((n) => {
+          const isTargeted =
+            !n.landlordId && !n.landlordEmail
+              ? true
+              : (userId && n.landlordId === userId) ||
+                (userEmail && (n.landlordEmail || '').trim().toLowerCase() === userEmail) ||
+                sessionUser?.role === 'admin';
+          return isTargeted ? { ...n, read: true } : n;
+        });
         localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
         notifyStorageChange();
         window.dispatchEvent(new CustomEvent('locagestion:notifications_updated'));

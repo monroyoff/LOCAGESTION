@@ -2,8 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Politique de Confidentialité — LOCAGESTION',
+  title: 'Politique de Confidentialité',
   description: 'Politique de confidentialité et protection des données personnelles de la plateforme LOCAGESTION.',
+  alternates: {
+    canonical: 'https://locagestion.site/privacy',
+  },
 };
 
 export default function PrivacyPage() {
@@ -42,10 +45,10 @@ export default function PrivacyPage() {
             <h2 className="text-base font-black text-slate-900">2. Données personnelles collectées</h2>
             <p>Dans le cadre de l'utilisation de nos services, nous collectons les catégories de données suivantes :</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong>Données d'identification :</strong> Nom, prénom, adresse e-mail, numéro de téléphone, date et lieu de naissance.</li>
-              <li><strong>Données relatives au logement :</strong> Adresse, caractéristiques des biens immobiliers, montants des loyers et charges, baux d'habitation.</li>
+              <li><strong>Données d&apos;identification :</strong> Nom, prénom, adresse e-mail, numéro de téléphone, date et lieu de naissance, et copies numérisées de pièces d&apos;identité (CNI, CIP, Passeport) strictement nécessaires à la contractualisation du bail.</li>
+              <li><strong>Données relatives au logement :</strong> Adresse, caractéristiques des biens immobiliers, montants des loyers et charges, baux d&apos;habitation, ainsi que photos et vidéos d&apos;états des lieux contradictoires.</li>
               <li><strong>Données de transaction :</strong> Reçus et quittances de paiement de loyers, historique des encaissements Mobile Money et virements.</li>
-              <li><strong>Données techniques :</strong> Adresse IP, type d'appareil, géolocalisation approximative pour la recherche de biens à proximité (avec votre consentement).</li>
+              <li><strong>Données techniques :</strong> Adresse IP, type d&apos;appareil, abonnements aux notifications push et géolocalisation approximative pour la recherche de biens à proximité (avec votre consentement).</li>
             </ul>
           </section>
 
@@ -78,7 +81,7 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="text-base font-black text-slate-900">6. Vos droits & Suppression de compte</h2>
             <p>
-              Conformément à la réglementation applicable, vous disposez d'un droit d'accès, de rectification, de portabilité et de suppression de vos données personnelles. Vous pouvez exercer ces droits à tout moment en nous écrivant à : <strong>jobovog@gmail.com</strong> ou <strong>contact@locagestion.site</strong>.
+              Conformément à la réglementation applicable, vous disposez d&apos;un droit d&apos;accès, de rectification, de portabilité et de suppression de vos données personnelles. Vous pouvez exercer ces droits à tout moment en nous écrivant à : <strong>contact@locagestion.site</strong>.
             </p>
             <p className="pt-2">
               Pour demander la suppression directe et définitive de votre compte et des données associées, vous pouvez utiliser notre guichet dédié :{' '}
@@ -93,7 +96,7 @@ export default function PrivacyPage() {
             <p>
               Pour toute question relative à la présente politique de confidentialité :<br />
               <strong>LOCAGESTION</strong><br />
-              Email : <strong>jobovog@gmail.com</strong> / <strong>contact@locagestion.site</strong><br />
+              Email : <strong>contact@locagestion.site</strong><br />
               Site Web : <a href="https://locagestion.site" className="text-brand-600 underline">https://locagestion.site</a>
             </p>
           </section>

@@ -343,20 +343,42 @@ export function FedaPayReturnHandler() {
           }
           processedTxRef.current.add(txId);
 
-          // 4. VÉRIFICATION STRICTE CÔTÉ SERVEUR SUR L'API OFFICIELLE FEDAPAY
+          // 4. VÉRIFICATION STRICTE + ANTI-REJEU SERVEUR SUR L'API OFFICIELLE FEDAPAY
+          const allLeasesPre = LeaseService.getLeases();
+          const matchedLease = allLeasesPre.find((l) => l.id === rentLeaseId) || null;
+          const expectedRentAmount = Number(matchedLease?.rent || 0);
+          const isAdminUser = user?.role === 'admin';
+
           const verifyRes = await fetch('/api/payments/fedapay', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'verify', transactionId: txId }),
+            body: JSON.stringify({
+              action: 'redeem',
+              transactionId: txId,
+              purpose: `rent:${rentLeaseId}:${rentPeriod}`,
+              expectedMinAmount: !isAdminUser && expectedRentAmount > 0 ? expectedRentAmount : 0,
+            }),
           });
 
           const verifyData = await verifyRes.json();
 
-          // 5. Validation stricte du statut officiel FedaPay
+          if (verifyData.alreadyRedeemed) {
+            console.warn('[FedaPay Rent] Transaction déjà créditée côté serveur:', txId);
+            return;
+          }
+
+          // 5. Validation stricte du statut officiel FedaPay & du montant réglé
           if (verifyData.success && verifyData.status === 'approved') {
             const paidAmount = Number(verifyData.amount || verifyData.transaction?.amount || 0);
+            if (!isAdminUser && expectedRentAmount > 0 && paidAmount < expectedRentAmount) {
+              notifySave(
+                `Montant insuffisant (${formatFCFA(paidAmount)} reçus contre ${formatFCFA(expectedRentAmount)} attendus). Aucune quittance n'a été émise.`,
+                'Montant Non Conforme'
+              );
+              return;
+            }
 
-            // Scellement anti-rejeu
+            // Scellement anti-rejeu local complémentaire
             localStorage.setItem(
               `${REDEEMED_TX_KEY_PREFIX}${txId}`,
               JSON.stringify({
@@ -369,21 +391,24 @@ export function FedaPayReturnHandler() {
               })
             );
 
-            // Finalisation officielle du paiement et émission de la quittance
-            const allLeases = LeaseService.getLeases();
-            const lease = allLeases.find((l) => l.id === rentLeaseId) || null;
+            // Finalisation officielle du paiement et émission d'UNE SEULE quittance unique
+            const lease = matchedLease;
+            if (!lease && !rentLeaseId) {
+              notifySave('Bail introuvable pour finaliser cette quittance.', 'Erreur de rattachement');
+              return;
+            }
 
             await FedaPayService.processDirectPayment({
-              leaseId: rentLeaseId || lease?.id || 'BAIL-2026-483',
+              leaseId: rentLeaseId || lease?.id || '',
               lease,
-              tenantId: user?.id || 'usr-tenant-theodora',
+              tenantId: user?.id || lease?.tenantId || '',
               tenantName: user?.name || lease?.tenant || 'Locataire',
               tenantPhone: user?.phone || lease?.tenantPhone || '',
               tenantEmail: user?.email || lease?.tenantEmail || '',
               tenantMatricule: user?.matricule || lease?.tenantMatricule,
-              landlordId: lease?.landlordId || 'usr-bailleur-voglossou',
+              landlordId: lease?.landlordId || '',
               landlordName: lease?.landlordName || 'Bailleur',
-              landlordPhone: lease?.landlordPhone || lease?.landlordWhatsapp || '+229 97 00 00 01',
+              landlordPhone: lease?.landlordPhone || lease?.landlordWhatsapp || '',
               propertyName: lease?.property || 'Logement',
               unitNumber: lease?.unit || 'Lot 1',
               rentAmount: paidAmount > 0 ? paidAmount : (lease?.rent || 0),
@@ -391,6 +416,7 @@ export function FedaPayReturnHandler() {
               paymentMethod: 'mtn',
               payerPhone: user?.phone?.replace(/\D/g, '') || '',
               payerCountryCode: '+229',
+              fedapayTxId: String(txId),
             });
 
             notifySave(

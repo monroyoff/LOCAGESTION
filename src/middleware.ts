@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+const ALLOWED_CANONICAL_HOST = 'locagestion.site';
+
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
@@ -9,12 +11,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Si une requête arrive sur www.locagestion.site, redirection canonique 301 vers le domaine apex pour le SEO
-  const host = request.headers.get('host') || '';
-  if (host.startsWith('www.')) {
-    const url = request.nextUrl.clone();
-    url.host = host.replace(/^www\./, '');
-    return NextResponse.redirect(url, 301);
+  // Redirection canonique stricte (liste blanche anti-Open Redirect par en-tête Host)
+  const rawHost = (request.headers.get('host') || '').split(':')[0].trim().toLowerCase();
+  if (rawHost === `www.${ALLOWED_CANONICAL_HOST}`) {
+    const search = request.nextUrl.search || '';
+    return NextResponse.redirect(`https://${ALLOWED_CANONICAL_HOST}${pathname}${search}`, 301);
   }
 
   return NextResponse.next();

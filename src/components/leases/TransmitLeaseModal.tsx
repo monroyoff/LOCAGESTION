@@ -222,11 +222,14 @@ export function TransmitLeaseModal({
         textMessage: data?.textMessage || textMessage,
       });
 
-      // Si l'option WhatsApp automatique est activée, ouvrir l'onglet WhatsApp
+      // Si l'option WhatsApp automatique est activée, ouvrir WhatsApp sans blocage popup mobile
       if (autoOpenWhatsApp) {
         const waTarget = data?.deepLinks?.whatsappUrl || fallbackWhatsappUrl;
         if (typeof window !== 'undefined' && waTarget) {
-          window.open(waTarget, '_blank');
+          const popup = window.open(waTarget, '_blank', 'noopener,noreferrer');
+          if (!popup) {
+            window.location.href = waTarget;
+          }
         }
       }
     } catch (err) {

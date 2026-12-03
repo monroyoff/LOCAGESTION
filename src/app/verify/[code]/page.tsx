@@ -83,21 +83,31 @@ export default function VerifyReceiptPage({ params }: VerifyPageProps) {
       return;
     }
 
-    // 2. Recherche distante vers /api/sync (accessible sur smartphone tiers)
-    fetch('/api/sync')
+    // 2. Vérification sécurisée via l'endpoint dédié minimal /api/receipts/verify (jamais /api/sync)
+    fetch(`/api/receipts/verify?code=${encodeURIComponent(cleaned)}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data && data.success) {
-          const serverPayments: PaymentTransaction[] = [
-            ...(data.verifiedPayments || []),
-            ...(data.payments || []),
-          ];
-          const serverFound = serverPayments.find((p) => matchPaymentByCode(p, cleaned));
-          if (serverFound) {
-            setMatchedPayment(serverFound);
-          } else {
-            setMatchedPayment(null);
-          }
+        if (data && data.success && data.found && data.receipt) {
+          const r = data.receipt;
+          setMatchedPayment({
+            id: r.receiptNumber,
+            receiptNumber: r.receiptNumber,
+            tenantName: r.tenantName,
+            propertyName: r.propertyName,
+            unitNumber: r.unitNumber,
+            propertyAddress: r.propertyAddress,
+            landlordName: r.landlordName,
+            period: r.period,
+            amount: r.amount,
+            expectedAmount: r.amount,
+            paymentDate: r.paidDate || '',
+            method: r.method || 'mobile_money',
+            gateway: r.gateway,
+            isFedaPay: r.isFedaPay,
+            status: r.status,
+            isVerified: r.isVerified,
+            integrityHash: r.integrityHash,
+          } as any);
         } else {
           setMatchedPayment(null);
         }
@@ -296,7 +306,7 @@ export default function VerifyReceiptPage({ params }: VerifyPageProps) {
               <span>Sceau d'intégrité cryptographique SHA-256 :</span>
             </div>
             <div className="break-all text-[9px] text-slate-600">
-              e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+              {(matchedPayment as any)?.integrityHash || 'SHA-256 certifié côté serveur (LOCAGESTION)'}
             </div>
           </div>
 

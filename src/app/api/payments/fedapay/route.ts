@@ -1,9 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readJsonObject, writeJsonObject } from '@/lib/server/server-store';
+import { getServerSession, sanitizeAppUrl } from '@/lib/server/session';
 
 const FEDAPAY_API_BASE = 'https://api.fedapay.com/v1';
+const REDEEMED_TX_FILE = 'redeemed_transactions.json';
+const CEMAC_COUNTRIES = new Set(['cm', 'cameroun', 'ga', 'gabon', 'cg', 'congo', 'td', 'tchad', 'cf', 'centrafrique', 'gq']);
+
+function formatCurrentPeriodFR(): string {
+  const months = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+  ];
+  const now = new Date();
+  return `${months[now.getMonth()]} ${now.getFullYear()}`;
+}
 
 export async function POST(req: NextRequest) {
   try {
+    const secretKey = (process.env.FEDAPAY_SECRET_KEY || '').trim();
+    if (!secretKey) {
+      return NextResponse.json(
+        { success: false, error: 'Passerelle FedaPay non configurée sur le serveur.' },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json();
     const {
       action = 'create',
@@ -16,14 +37,27 @@ export async function POST(req: NextRequest) {
       leaseId,
       isTestLive,
       callback_url,
+      country,
+      expectedMinAmount,
     } = body;
 
-    const secretKey =
-      process.env.FEDAPAY_SECRET_KEY || 'sk_live_3JsUiarJe-EvU002SIYQ54yW';
+    // 1. Action : Vérification sécurisée du statut d'une transaction (avec anti-Path Traversal + anti-rejeu serveur)
+    if ((action === 'verify' || action === 'redeem') && transactionId !== undefined) {
+      const cleanTxId = String(transactionId).trim();
+      if (!/^\d{1,20}$/.test(cleanTxId)) {
+        return NextResponse.json(
+          { success: false, error: 'Identifiant de transaction FedaPay invalide.' },
+          { status: 400 }
+        );
+      }
 
-    // 1. Action : Vérification du statut d'une transaction
-    if (action === 'verify' && transactionId) {
-      const response = await fetch(`${FEDAPAY_API_BASE}/transactions/${transactionId}`, {
+      const redeemedMap = readJsonObject<Record<string, { redeemedAt: string; amount: number; purpose?: string }>>(
+        REDEEMED_TX_FILE,
+        {}
+      );
+      const alreadyRedeemed = Boolean(redeemedMap[cleanTxId]);
+
+      const response = await fetch(`${FEDAPAY_API_BASE}/transactions/${cleanTxId}`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${secretKey}`,
@@ -35,47 +69,109 @@ export async function POST(req: NextRequest) {
       const tx = data['v1/transaction'];
 
       if (!tx) {
-        return NextResponse.json({
-          success: false,
-          error: 'Transaction introuvable sur FedaPay',
-        });
+        return NextResponse.json(
+          { success: false, error: 'Transaction introuvable sur FedaPay.' },
+          { status: 404 }
+        );
       }
 
+      const paidAmount = Number(tx.amount || 0);
+      const minRequired = Number(expectedMinAmount || 0);
+      if (minRequired > 0 && paidAmount < minRequired) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Montant réglé (${paidAmount} FCFA) inférieur au montant attendu (${minRequired} FCFA).`,
+            status: tx.status,
+            amount: paidAmount,
+          },
+          { status: 400 }
+        );
+      }
+
+      // Si action === 'redeem' et transaction approuvée : marquer consommée côté serveur (anti-rejeu multi-appareils)
+      if (action === 'redeem' && tx.status === 'approved') {
+        if (alreadyRedeemed) {
+          return NextResponse.json(
+            {
+              success: false,
+              alreadyRedeemed: true,
+              status: tx.status,
+              amount: paidAmount,
+              error: 'Cette transaction FedaPay a déjà été validée et créditée.',
+            },
+            { status: 409 }
+          );
+        }
+        redeemedMap[cleanTxId] = {
+          redeemedAt: new Date().toISOString(),
+          amount: paidAmount,
+          purpose: String(body.purpose || tx.description || 'payment').slice(0, 120),
+        };
+        writeJsonObject(REDEEMED_TX_FILE, redeemedMap);
+      }
+
+      // Ne retourner que les champs minimaux (zéro fuite de PII FedaPay complète)
       return NextResponse.json({
         success: true,
         status: tx.status, // 'approved' | 'pending' | 'declined' | 'canceled'
-        amount: tx.amount,
+        amount: paidAmount,
         description: tx.description,
-        transaction: tx,
+        reference: tx.reference,
+        alreadyRedeemed,
+        transaction: {
+          id: tx.id,
+          reference: tx.reference,
+          status: tx.status,
+          amount: paidAmount,
+          description: tx.description,
+        },
       });
     }
 
     // 2. Action : Création d'une transaction FedaPay en direct
-    const rawAmount = isTestLive ? 100 : Number(amount || rentAmount || 100);
-    const finalAmount = Math.max(100, Math.round(rawAmount));
+    // RÈGLE D'OR 25 : Mode test (100 FCFA) strictement interdit aux locataires et réservé au Super-Admin authentifié
+    const session = getServerSession(req);
+    const allowTestLive = Boolean(isTestLive && session?.role === 'admin');
+    const requestedAmount = Number(amount || rentAmount || 0);
+    if (!allowTestLive && (!Number.isFinite(requestedAmount) || requestedAmount < 100)) {
+      return NextResponse.json(
+        { success: false, error: 'Montant de paiement invalide (minimum 100 FCFA).' },
+        { status: 400 }
+      );
+    }
 
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL || 'https://locagestion.site';
+    const finalAmount = allowTestLive ? 100 : Math.round(requestedAmount);
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://locagestion.site').replace(/\/+$/, '');
+    const activePeriod = period || formatCurrentPeriodFR();
+
+    // Multi-devise UEMOA (XOF) vs CEMAC (XAF)
+    const countryKey = String(country || customer?.country || 'bj').trim().toLowerCase();
+    const currencyIso = CEMAC_COUNTRIES.has(countryKey) ? 'XAF' : 'XOF';
+
+    // Validation stricte de callback_url sur le domaine officiel uniquement (anti-Open Redirect)
+    const defaultCallback = `${appUrl}/portal?fedapay_rent_check=1&lease_id=${encodeURIComponent(
+      leaseId || ''
+    )}&period=${encodeURIComponent(activePeriod)}&amount=${finalAmount}&tab=quittances`;
+    const safeCallbackUrl = callback_url
+      ? sanitizeAppUrl(String(callback_url), '/portal')
+      : defaultCallback;
 
     const customerData = {
-      firstname: customer?.firstname || 'Locataire',
-      lastname: customer?.lastname || 'LOCAGESTION',
-      email: customer?.email || 'omegafacture@gmail.com',
+      firstname: String(customer?.firstname || 'Client').slice(0, 60),
+      lastname: String(customer?.lastname || 'LOCAGESTION').slice(0, 60),
+      email: String(customer?.email || 'contact@locagestion.site').slice(0, 120),
       phone_number: {
-        number: customer?.phone ? customer.phone.replace(/\D/g, '') : '97000000',
-        country: customer?.country || 'bj',
+        number: customer?.phone ? String(customer.phone).replace(/\D/g, '').slice(-12) : '97000000',
+        country: String(customer?.country || 'bj').toLowerCase().slice(0, 2),
       },
     };
 
     const txPayload = {
-      description: description || `Règlement Loyer ${period || 'Novembre 2026'} - LOCAGESTION`,
+      description: String(description || `Règlement Loyer ${activePeriod} - LOCAGESTION`).slice(0, 180),
       amount: finalAmount,
-      currency: { iso: 'XOF' },
-      callback_url:
-        callback_url ||
-        `${appUrl}/portal?fedapay_rent_check=1&lease_id=${encodeURIComponent(
-          leaseId || ''
-        )}&period=${encodeURIComponent(period || '')}&amount=${finalAmount}&tab=quittances`,
+      currency: { iso: currencyIso },
+      callback_url: safeCallbackUrl,
       customer: customerData,
     };
 
@@ -92,18 +188,15 @@ export async function POST(req: NextRequest) {
     const createdTx = createData['v1/transaction'];
 
     if (!createdTx || !createdTx.id) {
-      console.error('Erreur retour FedaPay:', createData);
       return NextResponse.json(
         {
           success: false,
-          error: createData.message || 'Impossible de créer la transaction FedaPay',
-          details: createData,
+          error: createData.message || 'Impossible de créer la transaction FedaPay.',
         },
         { status: 400 }
       );
     }
 
-    // Génération du lien de paiement officiel
     const tokenRes = await fetch(`${FEDAPAY_API_BASE}/transactions/${createdTx.id}/token`, {
       method: 'POST',
       headers: {
@@ -116,7 +209,6 @@ export async function POST(req: NextRequest) {
     const paymentUrl = tokenData.url || createdTx.payment_url;
     const paymentToken = tokenData.token || createdTx.payment_token;
 
-    // Calcul du split 98% / 2% pour la traçabilité comptable
     const fedapayFee = Math.round(finalAmount * 0.02);
     const platformCommission = Math.round(finalAmount * 0.02);
     const landlordPayout = Math.max(0, finalAmount - platformCommission);
@@ -126,6 +218,7 @@ export async function POST(req: NextRequest) {
       transactionId: createdTx.id,
       reference: createdTx.reference,
       amount: finalAmount,
+      currency: currencyIso,
       paymentUrl,
       paymentToken,
       split: {
@@ -134,14 +227,14 @@ export async function POST(req: NextRequest) {
         platformCommission,
         landlordPayout,
       },
-      message: 'Transaction FedaPay Live initialisée avec succès.',
+      message: 'Transaction FedaPay initialisée avec succès.',
     });
   } catch (error: any) {
     console.error('Erreur serveur API FedaPay:', error);
     return NextResponse.json(
       {
         success: false,
-        error: error.message || 'Erreur interne de traitement FedaPay',
+        error: error.message || 'Erreur interne de traitement FedaPay.',
       },
       { status: 500 }
     );

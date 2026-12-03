@@ -2182,12 +2182,11 @@ export default function NewLeasePage() {
                         </div>
                       </div>
 
-                      {/* Input file caché */}
+                      {/* Input file caché (autorise Caméra ET Galerie mobile) */}
                       <input
                         ref={identityFileInputRef}
                         type="file"
-                        accept="image/*"
-                        capture="environment"
+                        accept="image/*,application/pdf"
                         onChange={handleIdentityFileUpload}
                         className="hidden"
                       />

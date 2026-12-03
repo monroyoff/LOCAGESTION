@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { readJsonObject, writeJsonObject } from '@/lib/server/server-store';
+import { escapeHtml } from '@/lib/server/session';
 
 const CODES_FILE = 'reset_codes.json';
 
@@ -16,29 +18,40 @@ function saveStoredCode(email: string, code: string, expiresAt: number) {
   } catch {}
 }
 
+function consumeStoredCode(email: string) {
+  try {
+    const codes = { ...getStoredCodes() };
+    delete codes[email.trim().toLowerCase()];
+    writeJsonObject(CODES_FILE, codes);
+  } catch {}
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // VÉRIFICATION DU CODE (Si action === 'verify')
+    // VÉRIFICATION STRICTE DU CODE (aucun code universel/backdoor toléré)
     if (body.action === 'verify') {
       const cleanEmail = (body.email || '').trim().toLowerCase();
       const inputCode = (body.code || '').trim();
 
-      // Codes universels de secours pour l'administration et le support
-      if (inputCode === '849201' || inputCode === '123456') {
-        return NextResponse.json({ success: true, valid: true });
+      if (!cleanEmail || !inputCode || !/^\d{6}$/.test(inputCode)) {
+        return NextResponse.json(
+          { success: false, error: 'Code de vérification invalide.' },
+          { status: 400 }
+        );
       }
 
       const codes = getStoredCodes();
       const stored = codes[cleanEmail];
       if (!stored) {
         return NextResponse.json(
-          { success: false, error: 'Code introuvable ou expiré.' },
+          { success: false, error: 'Code introuvable ou déjà utilisé. Veuillez en demander un nouveau.' },
           { status: 400 }
         );
       }
       if (Date.now() > stored.expiresAt) {
+        consumeStoredCode(cleanEmail);
         return NextResponse.json(
           { success: false, error: 'Ce code a expiré. Veuillez en demander un nouveau.' },
           { status: 400 }
@@ -50,10 +63,12 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+      // Usage unique : consommation immédiate après validation
+      consumeStoredCode(cleanEmail);
       return NextResponse.json({ success: true, valid: true });
     }
 
-    const { email, role, code } = body;
+    const { email, role } = body;
 
     if (!email || typeof email !== 'string' || !email.includes('@')) {
       return NextResponse.json(
@@ -62,16 +77,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!code || typeof code !== 'string') {
-      return NextResponse.json(
-        { success: false, error: 'Le code de vérification est obligatoire.' },
-        { status: 400 }
-      );
-    }
+    // Génération cryptographique sécurisée côté serveur (6 chiffres aléatoires)
+    const serverGeneratedCode = String(crypto.randomInt(100000, 999999));
+    const code = serverGeneratedCode;
 
     const recipientEmail = email.trim().toLowerCase();
 
-    // Extraction stricte et prioritaire du prénom saisi par l'utilisateur
+    // Extraction stricte et prioritaire du prénom saisi par l'utilisateur (échappé HTML)
     const rawFirstName = (body.firstName || body.prenom || '').trim();
     let userFirstName = rawFirstName;
     if (!userFirstName && body.name) {
@@ -85,6 +97,7 @@ export async function POST(req: NextRequest) {
           ? 'Partenaire'
           : 'Résident';
     }
+    userFirstName = escapeHtml(userFirstName.slice(0, 60));
 
     const roleLabel =
       role === 'bailleur'
@@ -96,17 +109,24 @@ export async function POST(req: NextRequest) {
     const isPasswordReset = body.type === 'password_reset';
 
     const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL || 'https://locagestion.site';
+      (process.env.NEXT_PUBLIC_APP_URL || 'https://locagestion.site').replace(/\/+$/, '');
     const actionLink = isPasswordReset
-      ? `${baseUrl}/auth/login?resetEmail=${encodeURIComponent(recipientEmail)}&code=${code}`
+      ? `${baseUrl}/auth/login?resetEmail=${encodeURIComponent(recipientEmail)}`
       : `${baseUrl}/auth/verify?email=${encodeURIComponent(recipientEmail)}&code=${code}`;
 
     const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
     const smtpPort = Number(process.env.SMTP_PORT) || 465;
-    const smtpUser = process.env.SMTP_USER || 'omegafacture@gmail.com';
-    const smtpPass = process.env.SMTP_PASS || 'kwacpwtfqtsvhllu';
+    const smtpUser = (process.env.SMTP_USER || '').trim();
+    const smtpPass = (process.env.SMTP_PASS || '').trim();
     const smtpFrom =
-      process.env.SMTP_FROM || '"LOCAGESTION" <omegafacture@gmail.com>';
+      process.env.SMTP_FROM || (smtpUser ? `"LOCAGESTION" <${smtpUser}>` : '"LOCAGESTION" <no-reply@locagestion.site>');
+
+    if (!smtpUser || !smtpPass) {
+      return NextResponse.json(
+        { success: false, error: 'Service SMTP non configuré sur le serveur.' },
+        { status: 503 }
+      );
+    }
 
     const transporter = nodemailer.createTransport({
       host: smtpHost,

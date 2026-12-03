@@ -541,7 +541,11 @@ export function Sidebar({
       }
     } catch { }
 
-    const interval = setInterval(updateAllBadges, 5000);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        updateAllBadges();
+      }
+    }, 5000);
 
     return () => {
       events.forEach((ev) => window.removeEventListener(ev, updateAllBadges));
@@ -846,7 +850,7 @@ export function Sidebar({
           {/* Brand Logo & Close Button */}
           <div className="flex items-center justify-between mb-5">
             <Link
-              href={isTenant ? '/portal' : isDemarcheur ? '/listings' : '/'}
+              href={isTenant ? '/portal' : isDemarcheur ? '/listings' : '/dashboard'}
               className="flex items-center gap-3 group"
             >
               {/* Nouveau Logo Bouclier Officiel */}

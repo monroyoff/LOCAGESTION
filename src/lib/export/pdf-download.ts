@@ -16,18 +16,55 @@ import { resolvePaymentPropertyAddress } from '@/lib/services/payment-service';
 function getPdfLandlordProfile(explicitLandlord?: string) {
   const current = typeof window !== 'undefined' ? AuthService.getCurrentUser() : null;
   const isLandlordRole = current?.role === 'bailleur' || current?.role === 'admin';
+  const cleanExplicit = (explicitLandlord || '').trim();
+  const isExplicitVoglossou =
+    cleanExplicit.toLowerCase().includes('voglossou') ||
+    cleanExplicit.toLowerCase().includes('johane');
+
   const name =
-    explicitLandlord ||
+    cleanExplicit ||
     (isLandlordRole ? (current?.companyName || current?.name) : null) ||
-    'VOGLOSSOU JOHANE';
-  const representative = (isLandlordRole && current?.name) ? current.name : name;
-  const city = (isLandlordRole && current?.residenceCity) || 'Allada';
-  const country = (isLandlordRole && current?.residenceCountry) || 'Bénin';
-  const phone = (isLandlordRole && current?.phone) || '+229 01 95 44 44 30';
-  const email = (isLandlordRole && current?.email) || 'jobovog@gmail.com';
-  const ifu = (isLandlordRole && (current?.ifu || current?.ifuNumber)) || '0202463564916';
-  const address = (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) || 'Quartier Allada Centre, Allada, Bénin';
+    'Le Bailleur';
+  const representative = (isLandlordRole && current?.name && (!cleanExplicit || cleanExplicit === current.name))
+    ? current.name
+    : name;
+  const city = (isLandlordRole && current?.residenceCity) || (isExplicitVoglossou ? 'Allada' : '');
+  const country = (isLandlordRole && current?.residenceCountry) || (isExplicitVoglossou ? 'Bénin' : '');
+  const phone = (isLandlordRole && current?.phone) || (isExplicitVoglossou ? '+229 01 95 44 44 30' : '');
+  const email = (isLandlordRole && current?.email) || (isExplicitVoglossou ? 'jobovog@gmail.com' : '');
+  const ifu = (isLandlordRole && (current?.ifu || current?.ifuNumber)) || (isExplicitVoglossou ? '0202463564916' : '');
+  const address =
+    (isLandlordRole && (current?.propertyAddress || current?.residenceCity)) ||
+    (isExplicitVoglossou ? 'Quartier Allada Centre, Allada, Bénin' : '');
   return { name, representative, city, country, phone, email, ifu, address };
+}
+
+/**
+ * Téléchargement PDF fiable Web, Android TWA & iOS PWA standalone
+ * Utilise la Web Share API sur iOS standalone pour éviter le piège du visualiseur plein écran sans retour.
+ */
+async function triggerPdfDownload(doc: jsPDF, filename: string): Promise<void> {
+  if (typeof window !== 'undefined') {
+    const isIosStandalone =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+      (window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true);
+
+    if (isIosStandalone && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+      try {
+        const blob = doc.output('blob');
+        const file = new File([blob], filename, { type: 'application/pdf' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          notifyDownloadComplete(filename);
+          return;
+        }
+      } catch {
+        // Repli silencieux sur doc.save() si annulé par l'utilisateur
+      }
+    }
+  }
+  doc.save(filename);
+  notifyDownloadComplete(filename);
 }
 
 // ============================================================================
@@ -207,8 +244,20 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   doc.text(`RÉFÉRENCE DU BAIL : ${data.id}`, margin + 4, y + 6);
   doc.text(`PRISE D'EFFET : ${data.startDate}`, margin + 4, y + 11);
 
-  doc.setTextColor(14, 165, 233); // sky-500
-  doc.text(`STATUT : CONTRAT SCELLÉ & ACTIF`, margin + contentWidth - 4, y + 6, {
+  const rawLeaseAny = data as any;
+  const rawLeaseStatus = String(rawLeaseAny.status || '').toLowerCase();
+  const isSignedBoth =
+    Boolean((rawLeaseAny.signedByTenant && rawLeaseAny.signedByLandlord) || (data.tenantSignedAt && data.landlordSignedAt)) ||
+    rawLeaseStatus === 'actif';
+  const statusLabel =
+    rawLeaseStatus === 'resilie'
+      ? 'CONTRAT RÉSILIÉ / ARCHIVÉ'
+      : isSignedBoth
+      ? 'CONTRAT SCELLÉ & ACTIF'
+      : 'EN ATTENTE DE CONTRESIGNATURE';
+
+  doc.setTextColor(rawLeaseStatus === 'resilie' ? 225 : 14, rawLeaseStatus === 'resilie' ? 29 : 165, rawLeaseStatus === 'resilie' ? 72 : 233);
+  doc.text(`STATUT : ${statusLabel}`, margin + contentWidth - 4, y + 6, {
     align: 'right',
   });
   doc.setTextColor(100, 116, 139);
@@ -771,8 +820,7 @@ export function generateLeasePDF(data: LeasePDFData, customFilename?: string): v
   }
 
   const filename = customFilename || `contrat-bail-${data.id}.pdf`;
-  doc.save(filename);
-  notifyDownloadComplete(filename);
+  void triggerPdfDownload(doc, filename);
 }
 
 // ============================================================================
@@ -1110,8 +1158,7 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   );
 
   const filename = customFilename || `quittance-${payment.receiptNumber}.pdf`;
-  doc.save(filename);
-  notifyDownloadComplete(filename);
+  void triggerPdfDownload(doc, filename);
 }
 
 // ============================================================================
@@ -1255,8 +1302,7 @@ export function generateInspectionPDF(data: InspectionPDFData, customFilename?: 
   );
 
   const filename = customFilename || `etat-des-lieux-${data.id}.pdf`;
-  doc.save(filename);
-  notifyDownloadComplete(filename);
+  void triggerPdfDownload(doc, filename);
 }
 
 // ============================================================================
@@ -1526,8 +1572,7 @@ export function generateNoticePDF(data: NoticePDFData, customFilename?: string):
   );
 
   const filename = customFilename || `preavis-${data.id}.pdf`;
-  doc.save(filename);
-  notifyDownloadComplete(filename);
+  void triggerPdfDownload(doc, filename);
 }
 
 // ============================================================================

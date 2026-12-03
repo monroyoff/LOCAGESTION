@@ -6,6 +6,7 @@ import {
   readJsonObject,
   writeJsonObject,
 } from '@/lib/server/server-store';
+import { getServerSession, sanitizeUserForClient } from '@/lib/server/session';
 
 const LEASES_FILE = 'leases.json';
 const NOTIFS_FILE = 'notifications.json';
@@ -23,6 +24,24 @@ const VERIFIED_PAYMENTS_FILE = 'verified_payments.json';
 const INSPECTIONS_FILE = 'inspections.json';
 const REGISTERED_TENANTS_FILE = 'registered_tenants.json';
 const SECURITY_ALERTS_FILE = 'security_alerts.json';
+const SUBSCRIPTIONS_FILE = 'user_subscriptions.json';
+const PAYOUTS_FILE = 'landlord_payouts.json';
+
+/**
+ * Parse une date ISO ou française (DD/MM/YYYY HH:mm) en timestamp fiable pour comparer reactivatedAt vs resiliatedAt
+ */
+function parseDateMs(raw?: string | null): number {
+  if (!raw || typeof raw !== 'string') return 0;
+  const trimmed = raw.trim();
+  // Format français DD/MM/YYYY [HH:mm]
+  const frMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (frMatch) {
+    const [, dd, mm, yyyy, hh = '0', min = '0'] = frMatch;
+    return new Date(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh), Number(min)).getTime();
+  }
+  const isoMs = Date.parse(trimmed);
+  return Number.isNaN(isoMs) ? 0 : isoMs;
+}
 
 function isFakeServerLease(l: any): boolean {
   if (!l || !l.id) return true;
@@ -315,7 +334,9 @@ export async function GET(req: NextRequest) {
     const landlordNotifications = readJsonFile<any[]>(LANDLORD_NOTIFS_FILE, []);
     const notices = readJsonFile<any[]>(NOTICES_FILE, []);
     const incidents = readJsonFile<any[]>(INCIDENTS_FILE, []);
-    const users = readJsonFile<any[]>(USERS_FILE, [], 'email').filter((u) => !isFakeServerUser(u));
+    const users = readJsonFile<any[]>(USERS_FILE, [], 'email')
+      .filter((u) => !isFakeServerUser(u))
+      .map((u) => sanitizeUserForClient(u));
     const listings = readJsonFile<any[]>(LISTINGS_FILE, []).filter(
       (l) => !isFakeServerListing(l) && !removedSet.has(String(l.id).trim())
     );
@@ -326,12 +347,10 @@ export async function GET(req: NextRequest) {
     const inspections = readJsonObject<Record<string, any>>(INSPECTIONS_FILE, {});
     const registeredTenants = readJsonFile<any[]>(REGISTERED_TENANTS_FILE, []);
     const securityAlerts = readJsonFile<any[]>(SECURITY_ALERTS_FILE, []);
+    const userSubscriptions = readJsonObject<Record<string, any>>(SUBSCRIPTIONS_FILE, {});
+    const payoutRecords = readJsonObject<Record<string, any>>(PAYOUTS_FILE, {});
 
-    const adminObj = readJsonObject<{ password?: string }>('admin.json', {
-      password: 'Omega#Admin2027!LocaSecurity',
-    });
-    const adminPassword = adminObj.password || 'Omega#Admin2027!LocaSecurity';
-
+    // SÉCURITÉ : ne JAMAIS exposer adminPassword ni aucun mot de passe utilisateur sur GET /api/sync !
     const rawData = {
       leases,
       notifications,
@@ -349,7 +368,8 @@ export async function GET(req: NextRequest) {
       inspections,
       registeredTenants,
       securityAlerts,
-      adminPassword,
+      userSubscriptions,
+      payoutRecords,
     };
 
     // Calcul d'un ETag cryptographique rapide pour économie maximale de bande passante
@@ -431,17 +451,23 @@ export async function POST(req: NextRequest) {
       inspections: incomingInspections,
       registeredTenants: incomingRegisteredTenants,
       securityAlerts: incomingSecurityAlerts,
+      userSubscriptions: incomingSubscriptions,
+      payoutRecords: incomingPayouts,
       adminPassword: incomingAdminPassword,
     } = body;
 
+    // SÉCURITÉ : modification de admin.json strictement réservée à une session Super-Admin authentifiée
     if (incomingAdminPassword && typeof incomingAdminPassword === 'string') {
-      writeJsonObject('admin.json', {
-        password: incomingAdminPassword.trim(),
-        updatedAt: new Date().toISOString(),
-      });
+      const session = getServerSession(req);
+      if (session?.role === 'admin' && incomingAdminPassword.trim().length >= 8) {
+        writeJsonObject('admin.json', {
+          password: incomingAdminPassword.trim(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
     }
 
-    // 1. Synchronisation et fusion des baux
+    // 1. Synchronisation et fusion des baux (respect strict de 'supprime', 'resilie' et dates parsées)
     if (Array.isArray(incomingLeases) && incomingLeases.length > 0) {
       const currentLeases = readJsonFile<any[]>(LEASES_FILE, []).filter((l) => !isFakeServerLease(l));
       const mergedMap = new Map<string, any>();
@@ -456,15 +482,18 @@ export async function POST(req: NextRequest) {
           if (existing) {
             const signedByTenant = Boolean(existing.signedByTenant || l.signedByTenant);
             const signedByLandlord = Boolean(existing.signedByLandlord || l.signedByLandlord);
+            const isDeleted = l.status === 'supprime' || existing.status === 'supprime';
             const isRes = l.status === 'resilie' || existing.status === 'resilie';
+            const resMs = Math.max(parseDateMs(l.resiliatedAt), parseDateMs(existing.resiliatedAt));
+            const reacMs = Math.max(parseDateMs(l.reactivatedAt), parseDateMs(existing.reactivatedAt));
             const isReac = Boolean(
-              (l.reactivatedAt || existing.reactivatedAt) &&
-              (l.status === 'actif' || existing.status === 'actif') &&
-              (!l.resiliatedAt && !existing.resiliatedAt ||
-                (l.reactivatedAt || '') >= (l.resiliatedAt || '') ||
-                (existing.reactivatedAt || '') >= (existing.resiliatedAt || ''))
+              reacMs > 0 &&
+              reacMs >= resMs &&
+              (l.status === 'actif' || existing.status === 'actif')
             );
-            const status = isRes
+            const status = isDeleted
+              ? (isReac && reacMs > parseDateMs(l.deletedAt || existing.deletedAt) ? 'actif' : 'supprime')
+              : isRes
               ? (isReac ? 'actif' : 'resilie')
               : signedByTenant || l.status === 'actif' || existing.status === 'actif'
               ? 'actif'
@@ -518,22 +547,31 @@ export async function POST(req: NextRequest) {
       writeJsonFile(USERS_FILE, currentUsers);
     }
 
-    // 4. Gestion de la corbeille & des retraits d'annonces
+    // 4. Gestion de la corbeille & des retraits d'annonces (écriture uniquement si modifié)
     let removedIdsList = [...readJsonFile<string[]>(REMOVED_LISTING_IDS_FILE, [])];
+    let removedIdsChanged = false;
     if (removedListingId) {
       if (!removedIdsList.includes(removedListingId)) {
         removedIdsList.push(removedListingId);
+        removedIdsChanged = true;
       }
     }
-    if (Array.isArray(incomingRemovedIds)) {
+    if (Array.isArray(incomingRemovedIds) && incomingRemovedIds.length > 0) {
       incomingRemovedIds.forEach((rid) => {
-        if (rid && !removedIdsList.includes(rid)) removedIdsList.push(rid);
+        if (rid && !removedIdsList.includes(rid)) {
+          removedIdsList.push(rid);
+          removedIdsChanged = true;
+        }
       });
     }
     if (restoredListingId) {
+      const beforeLen = removedIdsList.length;
       removedIdsList = removedIdsList.filter((rid) => rid !== restoredListingId);
+      if (removedIdsList.length !== beforeLen) removedIdsChanged = true;
     }
-    writeJsonFile(REMOVED_LISTING_IDS_FILE, removedIdsList);
+    if (removedIdsChanged) {
+      writeJsonFile(REMOVED_LISTING_IDS_FILE, removedIdsList);
+    }
 
     if (Array.isArray(incomingTrashListings)) {
       const currentTrash = readJsonFile<any[]>(TRASH_LISTINGS_FILE, []).filter((l) => !isFakeServerListing(l));
@@ -783,6 +821,30 @@ export async function POST(req: NextRequest) {
         }
       });
       writeJsonFile(SECURITY_ALERTS_FILE, Array.from(alertMap.values()));
+    }
+
+    // 15. Synchronisation multi-appareils des abonnements bailleurs (Formules Pro / Sérénité / Découverte)
+    if (incomingSubscriptions && typeof incomingSubscriptions === 'object' && !Array.isArray(incomingSubscriptions)) {
+      const currentSubs = readJsonObject<Record<string, any>>(SUBSCRIPTIONS_FILE, {});
+      const mergedSubs: Record<string, any> = { ...currentSubs };
+      Object.entries(incomingSubscriptions).forEach(([uid, sub]) => {
+        if (uid && sub && typeof sub === 'object') {
+          mergedSubs[uid] = { ...(mergedSubs[uid] || {}), ...(sub as object) };
+        }
+      });
+      writeJsonObject(SUBSCRIPTIONS_FILE, mergedSubs);
+    }
+
+    // 16. Synchronisation multi-appareils des reversements bailleurs (Payouts)
+    if (incomingPayouts && typeof incomingPayouts === 'object' && !Array.isArray(incomingPayouts)) {
+      const currentPayouts = readJsonObject<Record<string, any>>(PAYOUTS_FILE, {});
+      const mergedPayouts: Record<string, any> = { ...currentPayouts };
+      Object.entries(incomingPayouts).forEach(([pid, rec]) => {
+        if (pid && rec && typeof rec === 'object') {
+          mergedPayouts[pid] = { ...(mergedPayouts[pid] || {}), ...(rec as object) };
+        }
+      });
+      writeJsonObject(PAYOUTS_FILE, mergedPayouts);
     }
 
     // Retourner une confirmation ultra-légère (économie majeure de bande passante Vercel)

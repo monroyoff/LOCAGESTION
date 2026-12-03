@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJsonFile, writeJsonFile, writeJsonObject } from '@/lib/server/server-store';
+import { getServerSession, sanitizeUserForClient } from '@/lib/server/session';
 
 const USERS_FILE = 'users.json';
 
@@ -13,7 +14,8 @@ function saveUsersToStore(users: any[]) {
 }
 
 export async function GET() {
-  const users = getUsersFromStore();
+  // Sécurité : ne JAMAIS exposer les mots de passe en clair sur l'API
+  const users = getUsersFromStore().map((u) => sanitizeUserForClient(u));
   return NextResponse.json({ success: true, users });
 }
 
@@ -99,12 +101,22 @@ export async function POST(req: NextRequest) {
       body.isIdentitySealed = true;
     }
 
-    // RÈGLE SPÉCIALE SUPER-ADMIN : Sauvegarde persistante du mot de passe admin
+    // RÈGLE SPÉCIALE SUPER-ADMIN : modification du mot de passe admin strictement réservée à une session admin authentifiée
     if (cleanEmail === 'admin@locagestion.site') {
-      writeJsonObject('admin.json', {
-        password: body.password || 'Omega#Admin2027!LocaSecurity',
-        updatedAt: new Date().toISOString(),
-      });
+      const session = getServerSession(req);
+      if (session?.role !== 'admin') {
+        return NextResponse.json(
+          { success: false, error: 'Autorisation Super-Admin requise.' },
+          { status: 403 }
+        );
+      }
+      if (body.password && typeof body.password === 'string' && body.password.trim().length >= 8) {
+        writeJsonObject('admin.json', {
+          password: body.password.trim(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      return NextResponse.json({ success: true });
     }
 
     const idx = users.findIndex((u: any) =>
@@ -142,7 +154,11 @@ export async function POST(req: NextRequest) {
     }
 
     saveUsersToStore(users);
-    return NextResponse.json({ success: true, user: body, users });
+    return NextResponse.json({
+      success: true,
+      user: sanitizeUserForClient(body),
+      users: users.map((u) => sanitizeUserForClient(u)),
+    });
   } catch (e) {
     return NextResponse.json({ success: false, error: 'Erreur serveur' }, { status: 500 });
   }

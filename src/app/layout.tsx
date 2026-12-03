@@ -43,12 +43,18 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: '/favicon.ico', sizes: 'any' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'LOCAGESTION',
   },
   manifest: '/manifest.json',
   openGraph: {
@@ -59,12 +65,21 @@ export const metadata: Metadata = {
     siteName: 'LOCAGESTION',
     locale: 'fr_FR',
     type: 'website',
+    images: [
+      {
+        url: '/feature-graphic-1024x500.png',
+        width: 1024,
+        height: 500,
+        alt: 'LOCAGESTION — Plateforme de Gestion Locative UEMOA & CEMAC',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'LOCAGESTION — Gestion Locative & Baux OHADA',
     description:
       'Plateforme PropTech tout-en-un de gestion locative et immobilière en Afrique francophone (UEMOA & CEMAC).',
+    images: ['/feature-graphic-1024x500.png'],
   },
   robots: {
     index: true,
@@ -77,15 +92,11 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    canonical: 'https://locagestion.site',
-  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   themeColor: '#0e1117',
 };
 

@@ -2,9 +2,12 @@ import React from 'react';
 import Link from 'next/link';
 
 export const metadata = {
-  title: "Conditions Générales d'Utilisation (CGU) — LOCAGESTION",
+  title: "Conditions Générales d'Utilisation (CGU)",
   description:
     "Conditions générales d'utilisation de la plateforme PropTech SaaS LOCAGESTION pour l'Afrique francophone (UEMOA / CEMAC / OHADA).",
+  alternates: {
+    canonical: 'https://locagestion.site/terms',
+  },
 };
 
 export default function TermsPage() {
@@ -62,7 +65,7 @@ export default function TermsPage() {
                 <strong>Espace Résident (Locataire) :</strong> Permet l'accès et le téléchargement des quittances officielles numériques vérifiables, le suivi des paiements de loyer (Mobile Money ou virement), la déclaration d'incidents techniques domestiques et la signature électronique bilatérale de son bail.
               </li>
               <li>
-                <strong>Espace Démarcheur / Agent Immobilier :</strong> Permet la publication d'annonces immobilières vérifiées, le pilotage des mandats et l'organisation des visites. Conformément aux spécificités locales de l'Afrique francophone, <em>aucun Numéro d'Identifiant Fiscal Unique (IFU) n'est exigé du démarcheur</em> pour publier ses annonces.
+                <strong>Espace Démarcheur / Agent Immobilier :</strong> Permet la publication d&apos;annonces immobilières vérifiées, le pilotage des mandats et l&apos;organisation des visites. Pour la traçabilité légale, la sécurisation des mandats et la protection des honoraires, un <em>Numéro d&apos;Identifiant Fiscal Unique (IFU)</em> est requis lors de l&apos;inscription en tant que démarcheur professionnel.
               </li>
             </ul>
           </section>

@@ -53,6 +53,10 @@
 45. [Règle d'Or de Mise à Jour d'Identifiant de Connexion, Scellement d'Email & Préservation Absolue du Matricule (Cas LOCA-MAT-BJ-38300 / Olouwatoyin Richard ODJE)](#45-règle-dor-de-mise-à-jour-didentifiant-de-connexion-scellement-demail--préservation-absolue-du-matricule-cas-loca-mat-bj-38300--olouwatoyin-richard-odje)
 46. [Règle d'Or de Synchronisation Instantanée Mobile, Interdiction Absolue des Données Fictives & Ergonomie Mobile First](#46-règle-dor-de-synchronisation-instantanée-mobile-interdiction-absolue-des-données-fictives--ergonomie-mobile-first)
 47. [Règle d'Or d'Association Visible des Quittances & Consultation Directe sur Mobile (Web, Android & TWA)](#47-règle-dor-dassociation-visible-des-quittances--consultation-directe-sur-mobile-web-android--twa)
+48. [Règle d'Or de Sécurité Serveur, Zéro Secret en Dur, Protection Anti-Backdoor & En-têtes HTTP](#48-règle-dor-de-sécurité-serveur-zéro-secret-en-dur-protection-anti-backdoor--en-têtes-http)
+49. [Règle d'Or d'Intégrité Financière FedaPay, Anti-Rejeu Serveur, Verrou Sérénité & Scellement EDL Entrée / Sortie](#49-règle-dor-dintégrité-financière-fedapay-anti-rejeu-serveur-verrou-sérénité--scellement-edl-entrée--sortie)
+50. [Règle d'Or d'Expérience Nouvel Appareil, Accès Public `/listings` & `/download`, SEO & Anti-Fuite Bande Passante](#50-règle-dor-dexpérience-nouvel-appareil-accès-public-listings--download-seo--anti-fuite-bande-passante)
+51. [Règle d'Or de Conformité Mobile Android TWA / iOS PWA & Google Play Store](#51-règle-dor-de-conformité-mobile-android-twa--ios-pwa--google-play-store)
 
 ---
 
@@ -1773,6 +1777,74 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 - **Clic sur le bouton "Consulter" :** Ouverture ciblée de la modale officielle.
 - **Clic sur le bouton "Télécharger PDF" :** Génération immédiate en arrière-plan via `generateReceiptPDF` et téléchargement dans les fichiers du smartphone.
 - **Pour les loyers en retard (`en_retard`) :** Substitution dynamique du bouton de quittance par le bouton de relance immédiate WhatsApp (`Relancer WhatsApp`).
+
+---
+
+## 48. Règle d'Or de Sécurité Serveur, Zéro Secret en Dur, Protection Anti-Backdoor & En-têtes HTTP
+
+> **DIRECTIVE ABSOLUE DE SÉCURITÉ APPLICATIVE & API**
+> 1. **Zéro Secret Codé en Dur :** Aucune clé API (`FEDAPAY_SECRET_KEY`), aucun mot de passe SMTP (`SMTP_PASS`) ni aucun mot de passe administrateur ne doit être écrit en dur comme fallback dans le code source. Toute variable sensible est lue exclusivement depuis `process.env.*`.
+> 2. **Zéro Fuite de Mots de Passe sur les API :** `GET /api/sync` et `GET /api/auth/users` appliquent systématiquement `sanitizeUserForClient()` (champ `password` supprimé) et **n'exposent jamais** `adminPassword`. Toute modification de `admin.json` exige une session serveur signée `role === 'admin'` (cookie `HttpOnly` HMAC-SHA256 délivré par `/api/auth/session`).
+> 3. **Suppression Définitive des Backdoors & Validation OTP Serveur :**
+>    - Interdiction formelle des codes universels de secours (`849201`, `123456`) et des mots de passe triviaux Super-Admin (`admin`, `admin123`, `Admin123!`).
+>    - Les codes OTP sont générés exclusivement côté serveur (`crypto.randomInt(100000, 999999)`), valables 15 minutes, à **usage unique** (consommés immédiatement à la vérification).
+>    - `/auth/verify` valide impérativement `email` + `code` côté serveur (`/api/auth/send-verification`, `action: 'verify'`) avant toute confirmation.
+> 4. **Protection Anti-Injection, Anti-Open Redirect & En-têtes HTTP (`next.config.mjs` & `middleware.ts`) :**
+>    - `middleware.ts` n'autorise la redirection `www.` que sur liste blanche stricte `www.locagestion.site` → `https://locagestion.site`.
+>    - Aucune exécution shell (`osascript` / `child_process`) dans les routes API ; échappement HTML (`escapeHtml`) dans les emails ; protection CSV Formula Injection (`=`, `+`, `-`, `@`) dans `csv-export.ts`.
+>    - `next.config.mjs` impose `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, et Next.js maintenu sur version patchée (`>= 14.2.35`).
+>    - L'outil de diagnostic/simulation Pro dans `UpgradePlanModal.tsx` est **strictement réservé au Super-Admin (`user.role === 'admin'`)**.
+
+---
+
+## 49. Règle d'Or d'Intégrité Financière FedaPay, Anti-Rejeu Serveur, Verrou Sérénité & Scellement EDL Entrée / Sortie
+
+> **DIRECTIVE D'INTÉGRITÉ MÉTIER, FINANCIÈRE & ISOLATION MULTI-TENANT**
+> 1. **Anti-Rejeu Serveur & Validation Stricte FedaPay (`/api/payments/fedapay`, `FedaPayReturnHandler.tsx`, `FedaPayCheckoutModal.tsx`) :**
+>    - `transactionId` validé strictement par `/^\d{1,20}$/`, `callback_url` bornée au domaine officiel `locagestion.site`, devise multi-zone `XOF` (UEMOA) / `XAF` (CEMAC), et mode test `100 FCFA` strictement réservé au Super-Admin authentifié.
+>    - Validation par `action: 'redeem'` enregistrant la transaction consommée côté serveur (`redeemed_transactions.json`) avec contrôle obligatoire `paidAmount >= expectedRent` et redirection directe `window.location.href` (évite à la fois le blocage popup mobile et la double émission de quittance).
+>    - Préfixe ISO pays exact (`BJ`, `CI`, `SN`, `TG`, `CM`, etc.) et synchronisation immédiate vers `/api/sync`.
+> 2. **Verrou Anti-Contournement Formule Sérénité & Sync Multi-Appareils des Abonnements :**
+>    - En Formule Sérénité, **tout** encaissement manuel hors-plateforme (espèces, virement ou Mobile Money manuel) est bloqué dans `PlanService.canRecordPaymentMethod`, `QuickActionModal.tsx` et `VerifyPaymentModal.tsx`.
+>    - Les abonnements (`userSubscriptions`) et reversements (`payoutRecords`) sont synchronisés via `/api/sync` pour être restaurés sur tout nouvel appareil.
+> 3. **États des Lieux Entrée + Sortie Séparés (`inspection-service.ts`) :**
+>    - L'EDL d'entrée (`leaseId`) est définitivement scellé à la signature bilatérale (Règle 36).
+>    - L'EDL de sortie dispose de sa propre clé dédiée (`${leaseId}:sortie`), permettant sa rédaction contradictoire en fin de bail avant scellement final.
+> 4. **Intégrité des Baux, Score de Solvabilité, Incidents & PDF :**
+>    - `status === 'supprime'` est définitivement préservé lors de la fusion `/api/sync` et `SyncService`, et la comparaison `reactivatedAt >= resiliatedAt` utilise un parseur de timestamp fiable (ISO + `DD/MM/YYYY HH:mm`).
+>    - `TenantScoringService` déduplique les paiements, vérifie mois + année, ne valide que les paiements certifiés (`isVerified || status === 'paye'`) et exclut les baux résiliés/supprimés.
+>    - Isolation stricte multi-bailleurs sur les paiements, incidents, notifications (`markNotificationsAsRead` scopé par utilisateur) et profils PDF (`getPdfLandlordProfile` ne fuite jamais les coordonnées d'un autre bailleur ; `generateLeasePDF` imprime le statut réel du bail).
+>    - La sonnerie / notification locale `addLandlordNotification` ne se déclenche **jamais** sur l'appareil d'un locataire.
+
+---
+
+## 50. Règle d'Or d'Expérience Nouvel Appareil, Accès Public `/listings` & `/download`, SEO & Anti-Fuite Bande Passante
+
+> **DIRECTIVE VISITEUR VIERGE, SEO & ÉCONOMIE DE QUOTA VERCEL**
+> 1. **Routes Publiques Ouvertes Sans Connexion (`space-context.tsx`) :** `/`, `/accueil`, `/listings` (catalogue public d'annonces), `/download` (installation mobile), `/verify/*`, `/privacy`, `/terms`, `/delete-account`, `/auth/*` et `/.well-known/*` sont accessibles directement depuis tout appareil vierge sans redirection forcée vers `/auth/login`.
+> 2. **Vérification Publique Légère des Quittances (`/api/receipts/verify`) :** `LandingVerifyWidget.tsx` et `/verify/[code]` interrogent exclusivement `GET /api/receipts/verify?code=...` (retournant un vrai sceau cryptographique SHA-256 calculé côté serveur), sans **jamais** appeler `/api/sync` depuis la Landing Page publique.
+> 3. **Zéro Interruption & Zéro Double Polling :**
+>    - `LockScreenPushPrompt` ne s'affiche jamais aux visiteurs anonymes.
+>    - `GlobalSyncProvider` n'active `SyncService.init()` qu'une fois l'utilisateur connecté, utilise `If-None-Match` / **HTTP 304 Not Modified** sur `/api/version` et ne recharge jamais la page pendant la saisie d'un formulaire.
+>    - Tous les intervalles (`Header.tsx`, `Sidebar.tsx`, `/leases`) respectent strictement `document.visibilityState === 'visible'`.
+> 4. **SEO, Polices & Navigation Cohérente :**
+>    - Pas de `canonical` racine forcé sur les sous-pages ; `openGraph.images` / `twitter.images` actifs (`/feature-graphic-1024x500.png`), `public/favicon.ico` présent, `sitemap.ts` et `robots.ts` nettoyés des routes privées.
+>    - Chargement unique des polices (suppression des doublons `@import` dans `globals.css` et `landing.css`), correction typographique `PROPTECH DE L'IMMOBILIER`, logo Bailleur pointant vers `/dashboard`, et suppression du faux fallback `|| 5` sur les baux du dashboard.
+
+---
+
+## 51. Règle d'Or de Conformité Mobile Android TWA / iOS PWA & Google Play Store
+
+> **DIRECTIVE APPLICATION MOBILE, PWA HORS-LIGNE & PLAY STORE**
+> 1. **Page Officielle `/download` Opérationnelle :** Tous les liens `https://locagestion.site/download` envoyés par SMS, WhatsApp et Email pointent vers une vraie page d'installation Android (Google Play) & iPhone (Safari PWA) — **zéro erreur 404**.
+> 2. **Conformité Google Play Account Deletion & Confidentialité :** `/delete-account` enregistre réellement les demandes via `POST /api/account/delete-request` avec confirmation email ; `/privacy` déclare exhaustivement les pièces d'identité (CNI/CIP/Passeport), photos/vidéos EDL et notifications push ; `/terms` est aligné sur l'exigence IFU des démarcheurs.
+> 3. **Ergonomie Tactile & Uploads Mobile :**
+>    - Suppression de `capture="environment"` sur les champs d'import de pièces d'identité (`TenantIdentityModal.tsx`, `/leases/new`) afin d'autoriser le choix **Appareil photo OU Galerie**.
+>    - Ouverture WhatsApp sécurisée (`noopener,noreferrer` + repli direct si bloqué après `await`) et téléchargement PDF mobile compatible iOS PWA standalone via Web Share API (`navigator.share({ files })`).
+>    - Retrait de `maximumScale: 1` (pinch-to-zoom accessible) et configuration `appleWebApp` + `/apple-touch-icon.png`.
+> 4. **Service Worker Hors-Ligne & Manifeste Unique :**
+>    - `public/sw.js` assure le précachage statique, une page de secours hors-ligne propre, l'exclusion stricte de `/api/*` (préservation HTTP 304) et la validation même-origine sur `notificationclick`.
+>    - Source unique `public/manifest.json` (`theme_color: #0e1117`, raccourcis) et source unique `public/.well-known/assetlinks.json` (zéro conflit de route).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

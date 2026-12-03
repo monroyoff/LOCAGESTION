@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { BellRing, ShieldCheck, X } from 'lucide-react';
 import { PushNotificationService } from '@/lib/services/push-notification-service';
+import { AuthService } from '@/lib/services/auth-service';
 
 export function LockScreenPushPrompt() {
   const [visible, setVisible] = useState(false);
@@ -10,8 +11,13 @@ export function LockScreenPushPrompt() {
   const [isGranted, setIsGranted] = useState(false);
 
   useEffect(() => {
-    // Vérifier si le bandeau doit être affiché après quelques secondes d'utilisation
+    // Ne jamais interrompre un visiteur anonyme sur la Landing Page ou les pages publiques
     const checkState = () => {
+      const currentUser = AuthService.getCurrentUser();
+      if (!currentUser) {
+        setVisible(false);
+        return;
+      }
       const state = PushNotificationService.getPermissionState();
       if (state === 'granted') {
         setIsGranted(true);
@@ -21,7 +27,7 @@ export function LockScreenPushPrompt() {
       }
     };
 
-    const timer = setTimeout(checkState, 3500);
+    const timer = setTimeout(checkState, 5000);
 
     const handleDismiss = () => setVisible(false);
     const handlePermissionChange = (e: any) => {

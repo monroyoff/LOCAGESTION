@@ -28,6 +28,26 @@ function VerifyEmailContent() {
 
     const runVerification = async () => {
       try {
+        // SÉCURITÉ CRITIQUE : Validation obligatoire du code OTP côté serveur (usage unique, 15 min)
+        const verifyRes = await fetch('/api/auth/send-verification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'verify',
+            email: email.trim().toLowerCase(),
+            code: code.trim(),
+          }),
+        });
+        const verifyJson = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyJson?.valid) {
+          setStatus('error');
+          setMessage(
+            verifyJson?.error ||
+              'Code de confirmation invalide ou expiré. Veuillez demander un nouveau lien de confirmation.'
+          );
+          return;
+        }
+
         // Synchroniser d'abord avec le serveur central au cas où l'inscription a été faite sur un autre appareil
         await SyncService.sync(true).catch(() => {});
 
@@ -37,16 +57,13 @@ function VerifyEmailContent() {
         );
 
         if (targetUser) {
-          // Marquer comme vérifié et connecter automatiquement
           const updated = {
             ...targetUser,
             emailVerified: true,
           };
           const updatedUsersList = pendingUsers.map((u) => (u.id === updated.id ? updated : u));
           AuthService.saveRegisteredUsers(updatedUsersList);
-          AuthService.setCurrentUser(updated);
 
-          // Synchroniser immédiatement sur le backend
           await Promise.all([
             fetch('/api/auth/users', {
               method: 'POST',
@@ -57,20 +74,16 @@ function VerifyEmailContent() {
           ]);
 
           setStatus('success');
-          setMessage(`Votre adresse email ${email} a été confirmée avec succès ! Redirection vers votre espace...`);
+          setMessage(
+            `Votre adresse email ${email} a été confirmée avec succès ! Redirection vers la connexion sécurisée...`
+          );
 
           setTimeout(() => {
-            if (updated.role === 'locataire') {
-              router.push('/portal');
-            } else if (updated.role === 'demarcheur') {
-              router.push('/listings');
-            } else {
-              router.push('/dashboard');
-            }
-          }, 1200);
+            router.push('/auth/login');
+          }, 1400);
         } else {
           setStatus('success');
-          setMessage(`Votre code (${code}) pour ${email} a été validé ! Vous pouvez vous connecter.`);
+          setMessage(`Votre adresse email ${email} a été confirmée ! Vous pouvez maintenant vous connecter.`);
           setTimeout(() => {
             router.push('/auth/login');
           }, 1800);

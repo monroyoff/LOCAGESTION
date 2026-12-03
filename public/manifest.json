@@ -1,11 +1,14 @@
 {
+  "id": "/",
   "name": "LOCAGESTION — Gestion Locative UEMOA & CEMAC",
   "short_name": "LOCAGESTION",
   "description": "Plateforme PropTech SaaS de gestion locative intégrale, baux électroniques certifiés OHADA et encaissements.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0d14",
-  "theme_color": "#f43f5e",
+  "orientation": "portrait-primary",
+  "background_color": "#0e1117",
+  "theme_color": "#0e1117",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -23,6 +26,19 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Annonces immobilières",
+      "short_name": "Annonces",
+      "url": "/listings",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mon espace",
+      "short_name": "Connexion",
+      "url": "/auth/login",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
   ]
 }
-

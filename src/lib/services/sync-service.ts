@@ -89,11 +89,38 @@ export const SyncService = {
       const pushPayload: Record<string, any> = {};
       let needsServerPush = false;
 
-      if (data.adminPassword && typeof data.adminPassword === 'string') {
+      // Synchronisation multi-appareils des abonnements bailleurs (Formules Pro / Sérénité / Découverte)
+      if (data.userSubscriptions && typeof data.userSubscriptions === 'object') {
         try {
-          localStorage.setItem('locagestion:admin_custom_password:v1', data.adminPassword.trim());
+          Object.entries(data.userSubscriptions).forEach(([uid, sub]: [string, any]) => {
+            if (uid && sub && typeof sub === 'object' && sub.plan) {
+              localStorage.setItem(`locagestion:subscription:${uid}`, JSON.stringify(sub));
+              localStorage.setItem(`locagestion:user_plan:${uid}`, String(sub.plan));
+            }
+          });
         } catch {}
       }
+
+      // Synchronisation multi-appareils des reversements bailleurs
+      if (data.payoutRecords && typeof data.payoutRecords === 'object') {
+        try {
+          const existingRaw = localStorage.getItem('locagestion:landlord_payout_records');
+          const existing = existingRaw ? JSON.parse(existingRaw) : {};
+          localStorage.setItem(
+            'locagestion:landlord_payout_records',
+            JSON.stringify({ ...existing, ...data.payoutRecords })
+          );
+        } catch {}
+      }
+
+      const parseSyncDateMs = (raw?: string | null): number => {
+        if (!raw || typeof raw !== 'string') return 0;
+        const t = raw.trim();
+        const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+        if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0)).getTime();
+        const ms = Date.parse(t);
+        return Number.isNaN(ms) ? 0 : ms;
+      };
 
       // =======================================================================
       // 1. SYNCHRONISATION DES BAUX & CONTRATS
@@ -125,15 +152,18 @@ export const SyncService = {
           } else {
             const signedByTenant = Boolean(local.signedByTenant || serverLease.signedByTenant);
             const signedByLandlord = Boolean(local.signedByLandlord || serverLease.signedByLandlord);
+            const isDeleted = serverLease.status === 'supprime' || local.status === 'supprime';
             const isRes = serverLease.status === 'resilie' || local.status === 'resilie';
+            const resMs = Math.max(parseSyncDateMs(serverLease.resiliatedAt), parseSyncDateMs(local.resiliatedAt));
+            const reacMs = Math.max(parseSyncDateMs(serverLease.reactivatedAt), parseSyncDateMs(local.reactivatedAt));
             const isReac = Boolean(
-              (serverLease.reactivatedAt || local.reactivatedAt) &&
-              (serverLease.status === 'actif' || local.status === 'actif') &&
-              (!serverLease.resiliatedAt && !local.resiliatedAt ||
-                (serverLease.reactivatedAt || '') >= (serverLease.resiliatedAt || '') ||
-                (local.reactivatedAt || '') >= (local.resiliatedAt || ''))
+              reacMs > 0 &&
+              reacMs >= resMs &&
+              (serverLease.status === 'actif' || local.status === 'actif')
             );
-            const status = isRes
+            const status = isDeleted
+              ? 'supprime'
+              : isRes
               ? (isReac ? 'actif' : 'resilie')
               : signedByTenant || serverLease.status === 'actif' || local.status === 'actif'
               ? 'actif'

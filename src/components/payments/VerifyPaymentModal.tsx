@@ -20,7 +20,18 @@ import {
 import { PaymentTransaction } from '@/lib/types';
 import { formatFCFA } from '@/lib/money/format';
 import { PaymentService, MONTHS_OF_YEAR } from '@/lib/services/payment-service';
+import { PlanService } from '@/lib/services/plan-service';
+import { AuthService } from '@/lib/services/auth-service';
 import { notifySave } from '@/lib/notifications/action-notifier';
+
+function getCurrentMonthPeriodFR(): string {
+  const now = new Date();
+  const months = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+  ];
+  return `${months[now.getMonth()]} ${now.getFullYear()}`;
+}
 
 interface VerifyPaymentModalProps {
   isOpen: boolean;
@@ -35,14 +46,14 @@ export function VerifyPaymentModal({
   onClose,
   onVerified,
 }: VerifyPaymentModalProps) {
-  const [selectedMonth, setSelectedMonth] = useState<string>('Novembre 2026');
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => getCurrentMonthPeriodFR());
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (payment) {
-      setSelectedMonth(payment.period || 'Novembre 2026');
+      setSelectedMonth(payment.period || getCurrentMonthPeriodFR());
       setShowRejectForm(false);
       setRejectionReason('');
     }
@@ -51,6 +62,18 @@ export function VerifyPaymentModal({
   if (!isOpen || !payment) return null;
 
   const handleApprove = () => {
+    // RÈGLE D'OR 19 : Anti-contournement Formule Sérénité — interdiction de valider un encaissement manuel hors plateforme
+    const currentUser = AuthService.getCurrentUser();
+    const landlordPlan = PlanService.getUserPlan(currentUser?.id || payment.landlordId);
+    const isManualOffPlatform = !payment.isFedaPay && payment.gateway !== 'fedapay';
+    if (landlordPlan === 'serenite' && isManualOffPlatform) {
+      notifySave(
+        'En Formule Sérénité (0 F/mois, commission 2%), les encaissements manuels hors-plateforme ne peuvent pas être validés. Passez à la Formule Pro (5 000 FCFA/mois) pour gérer les règlements en espèces ou Mobile Money direct.',
+        'Encaissement manuel réservé aux formules Pro / Découverte'
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     const result = PaymentService.verifyPayment(payment.id, {
       period: selectedMonth,

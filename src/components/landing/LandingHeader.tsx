@@ -181,7 +181,7 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
                 LOCA<span className="text-primary-container">GESTION</span>
               </span>
               <span className="text-[7.5px] sm:text-[9px] text-secondary font-bold tracking-tight uppercase whitespace-nowrap block mt-0.5">
-                PROTECH DE L'IMMOBILIER
+                PROPTECH DE L&apos;IMMOBILIER
               </span>
             </div>
           </Link>

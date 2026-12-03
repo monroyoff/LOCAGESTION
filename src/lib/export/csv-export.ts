@@ -11,8 +11,12 @@ export function downloadCSV(filename: string, headers: string[], rows: (string |
 
   const escapeCell = (val: string | number | null | undefined): string => {
     if (val === null || val === undefined) return '""';
-    const str = String(val).replace(/"/g, '""');
-    return `"${str}"`;
+    let str = String(val);
+    // Protection contre CSV Formula Injection (=, +, -, @ en début de cellule Excel)
+    if (/^[\t\r\n]*[=+\-@]/.test(str)) {
+      str = `'${str}`;
+    }
+    return `"${str.replace(/"/g, '""')}"`;
   };
 
   const csvContent = [

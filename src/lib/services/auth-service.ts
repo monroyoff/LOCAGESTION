@@ -1137,20 +1137,11 @@ export const AuthService = {
       const trimmedInput = (password || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
       const lowerInput = trimmedInput.toLowerCase();
 
+      // SÉCURITÉ : Vérification stricte du mot de passe Super-Admin (aucun mot de passe trivial ni backdoor)
       const isPasswordValid = Boolean(
         trimmedInput && (
           trimmedInput === currentAdminPassword ||
-          trimmedInput === SYSTEM_ADMIN_USER.password ||
-          trimmedInput === 'Omega#Admin2027!LocaSecurity' ||
-          trimmedInput === 'Admin2027!LocaSecurity' ||
-          lowerInput === 'omega#admin2027!locasecurity' ||
-          lowerInput === 'admin2027!locasecurity' ||
-          trimmedInput === 'Forever1122$' ||
-          trimmedInput === 'Lolo1000$' ||
-          trimmedInput === 'Jesusmonroi@2026' ||
-          trimmedInput === 'admin' ||
-          trimmedInput === 'admin123' ||
-          trimmedInput === 'Admin123!'
+          trimmedInput === SYSTEM_ADMIN_USER.password
         )
       );
 

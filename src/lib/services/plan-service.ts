@@ -114,9 +114,8 @@ export const PlanService = {
       const isVoglossou =
         targetId === 'usr-bailleur-voglossou' ||
         targetId === 'jobovog@gmail.com' ||
-        targetId === 'DEFAULT_FALLBACK_USER_ID' ||
         targetId === 'LOCA-MAT-BJ-84291' ||
-        (typeof window !== 'undefined' && (
+        (!userId && typeof window !== 'undefined' && (
           localStorage.getItem('locagestion:auth:session:v1')?.includes('jobovog@gmail.com') ||
           localStorage.getItem('locagestion:auth:session:v1')?.includes('usr-bailleur-voglossou')
         ));
@@ -223,6 +222,18 @@ export const PlanService = {
       const key = `${PLAN_STORAGE_KEY_PREFIX}${targetId}`;
       localStorage.setItem(key, plan);
 
+      // Synchronisation multi-appareils vers le serveur central (/api/sync)
+      const subDetails = this.getUserSubscription(targetId);
+      fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userSubscriptions: {
+            [targetId]: { ...subDetails, plan },
+          },
+        }),
+      }).catch(() => {});
+
       // Déclencher un événement de notification pour la réactivité de l'UI
       window.dispatchEvent(
         new CustomEvent('locagestion:plan_changed', {
@@ -321,14 +332,15 @@ export const PlanService = {
     isSereniteRestricted?: boolean;
   } {
     const plan = this.getUserPlan(userId);
-    const isCashOrManual = method === 'especes' || method === 'virement';
+    const isAutomatedFedaPay = method === 'fedapay';
 
-    if (plan === 'serenite' && isCashOrManual) {
+    // Règle d'or 19 : En Formule Sérénité, TOUT encaissement manuel hors passerelle FedaPay est bloqué
+    if (plan === 'serenite' && !isAutomatedFedaPay) {
       return {
         allowed: false,
         isSereniteRestricted: true,
         reason:
-          'La Formule Sérénité (0 FCFA fixe) est strictement réservée aux encaissements automatisés par Mobile Money (Wave, MoMo, Moov, Orange, Celtiis). Pour enregistrer manuellement des règlements en espèces ou virements bancaires hors-plateforme sur vos baux illimités, activez la Formule Entreprise & Pro (5 000 FCFA / 30 jours) à 0% de commission.',
+          'La Formule Sérénité (0 FCFA fixe, 2% commission) est strictement réservée aux encaissements automatisés via la passerelle Mobile Money intégrée. Pour enregistrer manuellement des règlements en espèces, virements ou Mobile Money hors-plateforme, activez la Formule Entreprise & Pro (5 000 FCFA / 30 jours) à 0% de commission.',
       };
     }
 

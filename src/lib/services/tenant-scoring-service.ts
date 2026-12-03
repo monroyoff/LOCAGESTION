@@ -164,23 +164,31 @@ export const TenantScoringService = {
     const cleanEmail = tenantEmail?.trim().toLowerCase();
     const cleanPhoneDigits = tenantPhone?.replace(/[^0-9]/g, '');
 
-    // 1. Récupération des baux du locataire
+    // 1. Récupération des baux actifs du locataire (exclusion des baux résiliés ou supprimés)
     const allLeases: Lease[] = LeaseService.getLeases();
     const tenantLeases = allLeases.filter((l: Lease) => {
+      if (l.status === 'resilie' || l.status === 'supprime' || l.status === 'brouillon') return false;
       if (cleanEmail && l.tenantEmail && l.tenantEmail.trim().toLowerCase() === cleanEmail) return true;
       if (cleanPhoneDigits && l.tenantPhone && l.tenantPhone.replace(/[^0-9]/g, '').endsWith(cleanPhoneDigits)) return true;
       return false;
     });
 
-    // Nouveau compte sans bail : 100/100 garanti
+    // Nouveau compte sans bail actif : 100/100 garanti
     if (tenantLeases.length === 0) {
       return defaultBreakdown;
     }
 
-    // 2. Récupération de l'historique des règlements
+    // 2. Récupération dédupliquée de l'historique des règlements (zéro double comptage)
     const verifiedPayments = PaymentService.getVerifiedPayments();
     const declaredPayments = PaymentService.getDeclaredPayments();
-    const allPayments = [...verifiedPayments, ...declaredPayments];
+    const paymentDedupMap = new Map<string, any>();
+    [...verifiedPayments, ...declaredPayments].forEach((p) => {
+      const key = p.receiptNumber || p.id;
+      if (!paymentDedupMap.has(key) || (p.isVerified && !paymentDedupMap.get(key)?.isVerified)) {
+        paymentDedupMap.set(key, p);
+      }
+    });
+    const allPayments = Array.from(paymentDedupMap.values());
 
     const tenantPayments = allPayments.filter((p) => {
       if (cleanEmail && p.tenantEmail && p.tenantEmail.trim().toLowerCase() === cleanEmail) return true;
@@ -249,9 +257,13 @@ export const TenantScoringService = {
 
         const isPaid = tenantPayments.some((p) => {
           const period = (p.period || p.paymentDate || '').toLowerCase();
-          const matchesPeriod = period.includes(targetMonthName) || period.includes(targetIsoMonth);
-          const isValid = p.isVerified || p.status === 'paye' || p.status === 'en_attente';
-          return matchesPeriod && isValid;
+          const hasYear = /\b20\d{2}\b/.test(period);
+          const matchesMonthAndYear =
+            (period.includes(targetMonthName) && (!hasYear || period.includes(targetYearStr))) ||
+            period.includes(targetIsoMonth);
+          // Seuls les paiements vérifiés / soldés valident l'échéance (les déclarations non vérifiées ne comptent pas)
+          const isValid = Boolean(p.isVerified || p.status === 'paye');
+          return matchesMonthAndYear && isValid;
         });
 
         if (!isPaid) {

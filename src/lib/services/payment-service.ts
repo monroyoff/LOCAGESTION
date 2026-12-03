@@ -200,11 +200,8 @@ export function resolvePaymentPropertyAddress(
   }
 
   if (
-    propName.includes('uac') ||
-    propName.includes('calavi') ||
-    unitName.includes('studio') ||
-    rawAddr.toLowerCase().includes('zogbadj') ||
-    payment.leaseId === 'BAIL-2026-422'
+    payment.leaseId === 'BAIL-2026-422' ||
+    rawAddr.toLowerCase().includes('zogbadj')
   ) {
     return 'Quartier Zogbadjè (Campus UAC), Abomey-Calavi, Bénin';
   }
@@ -249,22 +246,19 @@ export function resolvePaymentPropertyAddress(
     return rawAddr;
   }
 
-  // 5. Normalisation des adresses incomplètes dépourvues de quartier
-  if (rawAddr.toLowerCase().includes('allada')) {
-    return 'Quartier Donou/Wakpleta, Allada, Bénin';
-  }
-  if (rawAddr.toLowerCase().includes('cotonou')) {
-    return 'Quartier Haie Vive, Cotonou, Bénin';
-  }
-  if (rawAddr.toLowerCase().includes('calavi')) {
-    return 'Quartier Zogbadjè (Campus UAC), Abomey-Calavi, Bénin';
-  }
-
+  // 5. Fidélité Géographique Absolue (Règle 32) : ne jamais forcer une adresse fictive
   if (rawAddr.length > 3) {
-    return rawAddr.toLowerCase().startsWith('quartier') ? rawAddr : `Quartier ${rawAddr}`;
+    return rawAddr;
   }
 
-  return 'Quartier Donou/Wakpleta, Allada, Bénin';
+  const parts = [payment.propertyDistrict, payment.propertyCity, payment.country]
+    .map((p) => (p || '').trim())
+    .filter(Boolean);
+  if (parts.length > 0) {
+    return parts.join(', ');
+  }
+
+  return 'Adresse du bien loué (voir bail)';
 }
 
 /**
@@ -391,7 +385,10 @@ export function isPaymentMatchingLandlord(
     }
   } catch { }
 
-  if (isVoglossouCanonical && !isFakePayment(payment)) return true;
+  // Isolation stricte multi-bailleurs (seul le Super-Admin voit la vue globale)
+  if (String(user.role) === 'admin' || areEmailsEqual(user.email, 'admin@locagestion.site')) {
+    return !isFakePayment(payment);
+  }
 
   return false;
 }

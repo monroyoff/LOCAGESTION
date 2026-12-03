@@ -5,6 +5,8 @@ import Link from 'next/link';
 
 export default function DeleteAccountPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ticketId, setTicketId] = useState('');
   const [formData, setFormData] = useState({
     fullName: '',
@@ -14,13 +16,33 @@ export default function DeleteAccountPage() {
     confirm: false,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.confirm) return;
-
-    const generatedTicket = 'DEL-' + Math.floor(100000 + Math.random() * 900000);
-    setTicketId(generatedTicket);
-    setSubmitted(true);
+    if (!formData.confirm || submitting) return;
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/account/delete-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.identifier.trim(),
+          matricule: formData.fullName.trim(),
+          reason: `[${formData.role}] ${formData.reason}`.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        setErrorMsg(json?.error || 'Veuillez renseigner une adresse email valide pour enregistrer votre demande.');
+        return;
+      }
+      setTicketId(json.ticketId || 'DEL-CONFIRMED');
+      setSubmitted(true);
+    } catch {
+      setErrorMsg('Erreur réseau lors de l’envoi de votre demande. Veuillez réessayer.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

@@ -40,6 +40,7 @@ export interface FedaPayCheckoutParams {
   payerPhone: string;
   payerCountryCode: string;
   advanceMonths?: string[];
+  fedapayTxId?: string;
 }
 
 export interface FedaPayTransactionResult {
@@ -111,15 +112,37 @@ export const FedaPayService = {
       minute: '2-digit',
     });
 
-    const countryIso = (params.lease?.country || 'BJ').toUpperCase().slice(0, 2);
+    const rawCountry = (params.lease?.country || 'BJ').toLowerCase();
+    const countryIso = rawCountry.includes('ivoire') || rawCountry === 'ci'
+      ? 'CI'
+      : rawCountry.includes('seneg') || rawCountry.includes('sénég') || rawCountry === 'sn'
+      ? 'SN'
+      : rawCountry.includes('togo') || rawCountry === 'tg'
+      ? 'TG'
+      : rawCountry.includes('burkina') || rawCountry === 'bf'
+      ? 'BF'
+      : rawCountry.includes('mali') || rawCountry === 'ml'
+      ? 'ML'
+      : rawCountry.includes('niger') || rawCountry === 'ne'
+      ? 'NE'
+      : rawCountry.includes('camer') || rawCountry === 'cm'
+      ? 'CM'
+      : rawCountry.includes('gabon') || rawCountry === 'ga'
+      ? 'GA'
+      : rawCountry.includes('congo') || rawCountry === 'cg'
+      ? 'CG'
+      : 'BJ';
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    const transactionId = `LOCA-TX-${Date.now()}-${randomSuffix}`;
-    const reference = `FP-${params.paymentMethod.toUpperCase()}-${randomSuffix}`;
+    const stableTxKey = (params as any).fedapayTxId ? String((params as any).fedapayTxId) : `${Date.now()}-${randomSuffix}`;
+    const transactionId = `LOCA-TX-${stableTxKey}`;
+    const reference = (params as any).fedapayTxId
+      ? `FP-${params.paymentMethod.toUpperCase()}-${(params as any).fedapayTxId}`
+      : `FP-${params.paymentMethod.toUpperCase()}-${randomSuffix}`;
     const receiptNumber = `LOCA-QUITT-${countryIso}-${randomSuffix}`;
 
-    // 1. Création de la transaction enregistrée
+    // 1. Création de la transaction enregistrée (ID déterministe si fedapayTxId présent -> zéro doublon)
     const newPayment: PaymentTransaction = {
-      id: `pay-feda-${Date.now()}`,
+      id: (params as any).fedapayTxId ? `pay-feda-${(params as any).fedapayTxId}` : `pay-feda-${Date.now()}`,
       receiptNumber,
       leaseId: params.leaseId,
       tenantId: params.tenantId,
@@ -161,17 +184,37 @@ export const FedaPayService = {
 
     if (typeof window !== 'undefined') {
       try {
-        // Enregistrement dans les paiements vérifiés
+        // Enregistrement dédupliqué dans les paiements vérifiés (anti-doublon par ID ou transactionRef)
         const storedVerified = localStorage.getItem('locagestion:verified_payments');
         const listVerified: PaymentTransaction[] = storedVerified ? JSON.parse(storedVerified) : [];
-        const updatedVerified = [newPayment, ...listVerified.filter((p) => p.id !== newPayment.id)];
+        const existingMatch = listVerified.find(
+          (p) => p.id === newPayment.id || (p.transactionRef && p.transactionRef === newPayment.transactionRef)
+        );
+        const finalPayment = existingMatch ? { ...existingMatch, status: 'paye' as const, isVerified: true } : newPayment;
+        const updatedVerified = [
+          finalPayment,
+          ...listVerified.filter((p) => p.id !== finalPayment.id && (!p.transactionRef || p.transactionRef !== finalPayment.transactionRef)),
+        ];
         localStorage.setItem('locagestion:verified_payments', JSON.stringify(updatedVerified));
 
         // Enregistrement dans les paiements déclarés pour consistance
         const storedDeclared = localStorage.getItem('locagestion:declared_payments');
         const listDeclared: PaymentTransaction[] = storedDeclared ? JSON.parse(storedDeclared) : [];
-        const updatedDeclared = [newPayment, ...listDeclared.filter((p) => p.id !== newPayment.id)];
+        const updatedDeclared = [
+          finalPayment,
+          ...listDeclared.filter((p) => p.id !== finalPayment.id && (!p.transactionRef || p.transactionRef !== finalPayment.transactionRef)),
+        ];
         localStorage.setItem('locagestion:declared_payments', JSON.stringify(updatedDeclared));
+
+        // Synchronisation serveur immédiate (pour visibilité multi-appareils bailleur + locataire)
+        fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            verifiedPayments: updatedVerified,
+            payments: updatedDeclared,
+          }),
+        }).catch(() => {});
 
         // Déclencher les événements de mise à jour
         window.dispatchEvent(new CustomEvent('locagestion:payments_updated'));

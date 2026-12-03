@@ -59,7 +59,6 @@ export function QuickActionModal({
   const currentPlan = PlanService.getUserPlan(currentUser?.id);
   const isMethodRestricted =
     actionType === 'new_payment' &&
-    (method === 'especes' || method === 'virement') &&
     currentPlan === 'serenite';
 
   useEffect(() => {
@@ -73,9 +72,9 @@ export function QuickActionModal({
         setPropertyChoice('');
       }
 
+      // Isolation stricte : uniquement les baux propres au bailleur connecté
       const landlordLeases = LeaseService.getLeasesForLandlord(currentUser);
-      const active = landlordLeases.length > 0 ? landlordLeases : LeaseService.getLeases();
-      const valid = active.filter((l) => l.status !== 'supprime');
+      const valid = landlordLeases.filter((l) => l.status !== 'supprime');
       setLeasesList(valid);
     } catch {}
   }, [actionType]);
@@ -260,9 +259,12 @@ export function QuickActionModal({
       onSuccess(msg);
       notifySave(msg, 'Encaissement enregistré !');
     } else if (actionType === 'new_lease') {
-      const msg = `Contrat de bail généré pour ${tenantName || 'le locataire'} sur ${unitChoice}.`;
-      onSuccess(msg);
-      notifySave(msg, 'Bail généré avec succès !');
+      // Redirection vers le véritable assistant juridique de création de bail (aucun bail factice)
+      if (typeof window !== 'undefined') {
+        window.location.href = '/leases/new';
+      }
+      onClose();
+      return;
     } else {
       const propName = propertyChoice.trim() || 'Nouvelle Résidence';
       const rentVal = parseInt(amount, 10) || 0;

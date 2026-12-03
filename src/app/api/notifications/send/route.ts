@@ -127,12 +127,12 @@ export async function POST(req: NextRequest) {
     let emailProvider = 'none';
     let emailError: string | null = null;
 
-    // 1. TENTATIVE D'EXPÉDITION EMAIL VIA SMTP / SERVICE CONFIGURÉ
+    // 1. TENTATIVE D'EXPÉDITION EMAIL VIA SMTP / SERVICE CONFIGURÉ (strictement via variables d'environnement)
     const smtpHost = process.env.SMTP_HOST || process.env.EMAIL_SERVER_HOST || 'smtp.gmail.com';
     const smtpPort = Number(process.env.SMTP_PORT || process.env.EMAIL_SERVER_PORT) || 465;
-    const smtpUser = process.env.SMTP_USER || process.env.EMAIL_SERVER_USER || 'omegafacture@gmail.com';
-    const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_SERVER_PASSWORD || 'kwacpwtfqtsvhllu';
-    const smtpFrom = process.env.SMTP_FROM || process.env.EMAIL_FROM || '"LOCAGESTION" <omegafacture@gmail.com>';
+    const smtpUser = (process.env.SMTP_USER || process.env.EMAIL_SERVER_USER || '').trim();
+    const smtpPass = (process.env.SMTP_PASS || process.env.EMAIL_SERVER_PASSWORD || '').trim();
+    const smtpFrom = process.env.SMTP_FROM || process.env.EMAIL_FROM || (smtpUser ? `"LOCAGESTION" <${smtpUser}>` : '"LOCAGESTION" <no-reply@locagestion.site>');
 
     if (smtpHost && smtpUser && smtpPass && invitationData.recipientEmail) {
       try {
@@ -255,35 +255,6 @@ export async function POST(req: NextRequest) {
         }
       } catch (err: any) {
         smsError = err?.message || 'Erreur Termii';
-      }
-    } else if (process.platform === 'darwin' && cleanRecipientPhone) {
-      try {
-        // Envoi direct via le service Messages macOS natif
-        const { spawnSync } = require('child_process');
-        const appleScript = `
-tell application "Messages"
-  try
-    set targetService to (first account whose service type is iMessage or service type is SMS)
-    set targetBuddy to participant "+${cleanRecipientPhone}" of targetService
-    send ${JSON.stringify(textMessage)} to targetBuddy
-    return "SENT_SUCCESS"
-  on error m
-    return "ERR: " & m
-  end try
-end tell
-`;
-        const macRes = spawnSync('osascript', [], { input: appleScript, encoding: 'utf-8', timeout: 5000 });
-        const out = macRes.stdout ? macRes.stdout.trim() : '';
-        if (out === 'SENT_SUCCESS') {
-          smsSent = true;
-          smsProvider = 'macos_messages';
-        } else {
-          smsProvider = 'macos_messages_ready';
-          smsError = out || 'Disponible via bouton direct';
-        }
-      } catch (err: any) {
-        smsProvider = 'unconfigured';
-        smsError = err?.message || 'Erreur macOS Messages';
       }
     } else {
       smsProvider = 'unconfigured';

@@ -3,10 +3,7 @@
    Theme: Obsidian Dark / Neon Rose / Emerald Accent / High PropTech African
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
-
-/* Custom Micro-Animations */
+/* Custom Micro-Animations (polices déjà chargées une seule fois dans layout.tsx) */
 
 @keyframes floatSlow {
   0%, 100% {

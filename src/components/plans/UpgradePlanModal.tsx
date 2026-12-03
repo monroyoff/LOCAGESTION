@@ -532,14 +532,15 @@ export function UpgradePlanModal({
                 </span>
               </div>
 
-              {/* Outil de Simulation / Diagnostic des Alertes J-2, J-1, J */}
+              {/* Outil de Simulation / Diagnostic réservé exclusivement au Super-Admin */}
+              {user?.role === 'admin' && (
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowSimulateTools(!showSimulateTools)}
                   className="text-[11px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <span>🛠️ Tester les alertes de fin d’abonnement (J-2, J-1, Jour J)</span>
+                  <span>🛠️ Diagnostic Super-Admin (Alertes J-2, J-1, Jour J)</span>
                   <span>{showSimulateTools ? '▲' : '▼'}</span>
                 </button>
 
@@ -599,6 +600,7 @@ export function UpgradePlanModal({
                   </div>
                 )}
               </div>
+              )}
             </>
           )}
         </div>

@@ -57,11 +57,15 @@ export function SpaceProvider({ children }: { children: React.ReactNode }) {
   });
   const [mounted, setMounted] = useState(false);
 
-  // Routes publiques strictement accessibles sans authentification (Vitrine Landing Page, Google Play, légal, vérifications)
+  // Routes publiques strictement accessibles sans authentification (Vitrine, Catalogue Annonces, Téléchargement, Google Play, légal, vérifications)
   const isPublicRoute =
     pathname === '/' ||
     pathname === '/accueil' ||
     pathname?.startsWith('/accueil') ||
+    pathname === '/listings' ||
+    pathname?.startsWith('/listings') ||
+    pathname === '/download' ||
+    pathname?.startsWith('/download') ||
     pathname?.startsWith('/auth') ||
     pathname?.startsWith('/verify') ||
     pathname === '/privacy' ||

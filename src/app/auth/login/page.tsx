@@ -98,7 +98,23 @@ export default function LoginPage() {
         res = login(cleanId, cleanPass);
       }
       if (res.success) {
+        // Établir le cookie HttpOnly de session serveur signé
+        fetch('/api/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanId, password: cleanPass }),
+        }).catch(() => {});
         SyncService.sync(true).catch(() => {});
+
+        // Respecter le paramètre ?redirect= s'il s'agit d'un chemin interne sécurisé
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const rawRedirect = (params.get('redirect') || '').trim();
+          if (rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/auth')) {
+            window.location.href = rawRedirect;
+            return;
+          }
+        }
       } else {
         setErrorMsg(res.error || 'Identifiants invalides.');
       }
@@ -233,20 +249,7 @@ export default function LoginPage() {
       }
     } catch {}
 
-    // 2. Vérification si le code provient du lien d'authentification direct reçu par email (?code=...)
-    if (!isCodeValid && typeof window !== 'undefined') {
-      const urlCode = new URLSearchParams(window.location.search).get('code');
-      if (urlCode && urlCode.trim() === cleanCode) {
-        isCodeValid = true;
-      }
-    }
-
-    // 3. Codes de secours pour l'administration et le support
-    if (cleanCode === '849201' || cleanCode === '123456') {
-      isCodeValid = true;
-    }
-
-    // 4. Vérification serveur centralisée via l'API
+    // 2. Vérification serveur centralisée obligatoire via l'API (aucun code backdoor client toléré)
     if (!isCodeValid) {
       try {
         const verifyRes = await fetch('/api/auth/send-verification', {
@@ -337,7 +340,7 @@ export default function LoginPage() {
               LOCA<span className="text-brand-400">GESTION</span>
             </span>
             <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-              PROTECH DE L'IMMOBILIER
+              PROPTECH DE L'IMMOBILIER
             </span>
           </div>
         </Link>
