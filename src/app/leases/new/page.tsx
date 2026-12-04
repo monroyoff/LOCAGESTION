@@ -136,8 +136,41 @@ export default function NewLeasePage() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Stepper state (1 to 5)
+  // Stepper state (1 to 5) + remontée automatique au tout début de chaque nouvelle étape
   const [currentStep, setCurrentStep] = useState(1);
+  const stepTopRef = useRef<HTMLDivElement | null>(null);
+  const mainContainerRef = useRef<HTMLElement | null>(null);
+  const prevStepRef = useRef(1);
+
+  useEffect(() => {
+    if (prevStepRef.current === currentStep) return;
+    prevStepRef.current = currentStep;
+
+    if (typeof window === 'undefined') return;
+    // Libère le focus du bouton "Continuer" / clavier mobile pour éviter un retour vers le bas
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (activeEl && typeof activeEl.blur === 'function') {
+      activeEl.blur();
+    }
+
+    const scrollToTopNow = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      if (mainContainerRef.current) {
+        mainContainerRef.current.scrollTop = 0;
+      }
+      // Positionne aussi le focus/curseur au tout début de la nouvelle étape sans décaler le scroll
+      stepTopRef.current?.focus({ preventScroll: true });
+    };
+
+    scrollToTopNow();
+    const raf1 = requestAnimationFrame(() => {
+      scrollToTopNow();
+      requestAnimationFrame(scrollToTopNow);
+    });
+    return () => cancelAnimationFrame(raf1);
+  }, [currentStep]);
 
   // Propriétés du bailleur chargées dynamiquement
   const [userProperties, setUserProperties] = useState<Property[]>([]);
@@ -994,7 +1027,7 @@ export default function NewLeasePage() {
           onOpenQuickAction={() => {}}
         />
 
-        <main className="flex-1 p-4 sm:p-8 space-y-6 max-w-4xl mx-auto w-full">
+        <main ref={mainContainerRef} className="flex-1 p-4 sm:p-8 space-y-6 max-w-4xl mx-auto w-full">
           {/* Bouton Retour Accueil sur Mobile & Desktop */}
           <div className="flex items-center gap-2 pb-1">
             <Link
@@ -1084,7 +1117,11 @@ export default function NewLeasePage() {
           ) : (
             <>
               {/* Stepper Progress Bar */}
-          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-soft">
+          <div
+            ref={stepTopRef}
+            tabIndex={-1}
+            className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-soft focus:outline-none scroll-mt-20"
+          >
             <div className="grid grid-cols-5 gap-2 text-center">
               {steps.map((s) => {
                 const Icon = s.icon;
