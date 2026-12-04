@@ -59,10 +59,16 @@
 51. [Règle d'Or de Conformité Mobile Android TWA / iOS PWA & Google Play Store](#51-règle-dor-de-conformité-mobile-android-twa--ios-pwa--google-play-store)
 52. [Règle d'Or de Persistance Cloud Supabase Dédiée, Stockage Médias Privé & Zéro Split-Brain Vercel](#52-règle-dor-de-persistance-cloud-supabase-dédiée-stockage-médias-privé--zéro-split-brain-vercel)
 53. [Règle d'Or d'Affichage Premier Plan Universel du Panneau de Notifications (`React Portal` `z-[9999]`)](#53-règle-dor-daffichage-premier-plan-universel-du-panneau-de-notifications-react-portal-z-9999)
-54. [Règle d'Or de Priorité d'Affichage « Saisie directe » dans la Création de Bail](#54-règle-dor-de-priorité-daffichage--saisie-directe--dans-la-création-de-bail)
+54. [Règle d'Or de Priorité d'Affichage & Sélection par Défaut « Saisie directe » dans la Création de Bail](#54-règle-dor-de-priorité-daffichage--sélection-par-défaut--saisie-directe--dans-la-création-de-bail)
 55. [Règle d'Or d'Ergonomie Compacte des 4 Onglets d'État des Lieux sans Défilement (`grid-cols-4`)](#55-règle-dor-dergonomie-compacte-des-4-onglets-détat-des-lieux-sans-défilement-grid-cols-4)
 56. [Règle d'Or de Protection Progressive des Données Personnelles : Masquage en 3 Niveaux du Téléphone Locataire jusqu'à Contresignature](#56-règle-dor-de-protection-progressive-des-données-personnelles--masquage-en-3-niveaux-du-téléphone-locataire-jusquà-contresignature)
 57. [Règle d'Or de la Formule « Bail de 12 mois ou 6 mois » sans Double Comptage (Création de Bail & Portail Locataire)](#57-règle-dor-de-la-formule--bail-de-12-mois-ou-6-mois--sans-double-comptage-création-de-bail--portail-locataire)
+58. [Règle d'Or de Remontée Automatique en Haut d'Étape dans l'Édition de Contrat (`/leases/new`)](#58-règle-dor-de-remontée-automatique-en-haut-détape-dans-lédition-de-contrat-leasesnew)
+59. [Règle d'Or Anti-Flash du Badge de Formule & Zéro Affichage `undefinedj`](#59-règle-dor-anti-flash-du-badge-de-formule--zéro-affichage-undefinedj)
+60. [Règle d'Or du Vrai QR Code Officiel Scannable (ISO 18004) sur les Quittances & Vérification Publique](#60-règle-dor-du-vrai-qr-code-officiel-scannable-iso-18004-sur-les-quittances--vérification-publique)
+61. [Règle d'Or de Capture Mobile EDL (Choix Explicite Caméra / Galerie) & Interdiction des Exemples Fictifs](#61-règle-dor-de-capture-mobile-edl-choix-explicite-caméra--galerie--interdiction-des-exemples-fictifs)
+62. [Règle d'Or de Fiabilité & Transparence des Notifications Email & SMS de Transmission de Bail](#62-règle-dor-de-fiabilité--transparence-des-notifications-email--sms-de-transmission-de-bail)
+63. [Règle d'Or de la Formule « Bail » (6 mois / 12 mois) dans la Publication & l'Édition d'Annonces Tous Espaces](#63-règle-dor-de-la-formule--bail--6-mois--12-mois-dans-la-publication--lédition-dannonces-tous-espaces)
 
 ---
 
@@ -1875,11 +1881,12 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 
 ---
 
-## 54. Règle d'Or de Priorité d'Affichage « Saisie directe » dans la Création de Bail
+## 54. Règle d'Or de Priorité d'Affichage & Sélection par Défaut « Saisie directe » dans la Création de Bail
 
-> **DIRECTIVE D'ORDRE DES MODES DE SÉLECTION DU BIEN (`src/app/leases/new/page.tsx`)**
+> **DIRECTIVE D'ORDRE & D'ÉTAT INITIAL DES MODES DE SÉLECTION DU BIEN (`src/app/leases/new/page.tsx`)**
 > 1. Dans le sélecteur de mode d'identification du logement, le bouton **« Saisie directe (Bien ou Chambre à louer) »** est **obligatoirement affiché en première position** (en haut sur mobile, à gauche sur desktop), **au-dessus** de **« Sélectionner dans mon patrimoine (Biens & Lots) »**.
-> 2. Aucun refactor UI ne doit inverser cet ordre prioritaire.
+> 2. **Sélection active par défaut (`'manual'`) :** Le curseur / état initial `propertyMode` est **toujours `'manual'`** (y compris lorsque le bailleur possède déjà des biens dans son patrimoine). Le chargement des propriétés du patrimoine pré-remplit les listes en arrière-plan **sans jamais écraser** `propertyMode` vers `'portfolio'` automatiquement.
+> 3. Aucun refactor UI ne doit inverser cet ordre prioritaire ni rebasculer la sélection initiale.
 
 ---
 
@@ -1908,6 +1915,67 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 > 2. La sélection de **`Bail 6 mois`** ou **`Bail 12 mois`** synchronise automatiquement `durationMonths` (`'6'` ou `'12'`).
 > 3. **Zéro double comptage :** En formule forfaitaire 6 mois ou 12 mois, le 1er mois est inclus dans le forfait (`6 × loyer` ou `12 × loyer`, **jamais** `7` ou `13` mois) ; seules les cautions et charges éventuelles s'y ajoutent.
 > 4. Côté **Portail Locataire (`/portal`)**, les raccourcis **`Bail 6 mois`** et **`Bail 12 mois`** sont mis en avant avec leur montant exact en FCFA (`6 × loyer` / `12 × loyer`).
+
+## 58. Règle d'Or de Remontée Automatique en Haut d'Étape dans l'Édition de Contrat (`/leases/new`)
+
+> **DIRECTIVE D'ERGONOMIE DU STEPPER MULTI-ÉTAPES (`src/app/leases/new/page.tsx`)**
+> 1. À chaque changement d'étape (`Continuer` ou `Précédent` entre les étapes 1 à 5), la fenêtre et le conteneur principal remontent **automatiquement au tout début** de la nouvelle page (`scrollTo(0, 0)` synchronisé sur `requestAnimationFrame`) afin d'éviter à l'utilisateur de devoir défiler manuellement vers le haut sur mobile ou desktop.
+> 2. Le focus clavier/accessibilité est également repositionné proprement en haut de l'étape affichée sans provoquer de décalage brutal.
+
+---
+
+## 59. Règle d'Or Anti-Flash du Badge de Formule & Zéro Affichage `undefinedj`
+
+> **DIRECTIVE DE STABILITÉ VISUELLE DES ABONNEMENTS (`plan-service.ts`, `Header.tsx`, `Sidebar.tsx`, `leases/page.tsx`)**
+> 1. **Interdiction du flash `Formule Découverte` → `Pro` :** Lors d'une actualisation ou d'une navigation entre sections, il est **strictement interdit** d'afficher `🌱 Formule Découverte` en fallback tant que `userSub === null` (hydratation en cours).
+>    - Pendant le premier rendu SSR/hydratation (`userSub === null`), afficher une **pilule neutre discrète** (`aria-hidden="true"`).
+>    - Dès la première hydratation effectuée, un drapeau de module (`hasHydrated*Sub`) lit **synchroniquement** `PlanService.getUserSubscription(userId)` dans `useState` afin que le changement de section affiche immédiatement la bonne formule (`👑 Pro • Actif` / `⚡ Sérénité`) sans flash ni squelette.
+> 2. **Résolution d'identité session :** `PlanService.getUserSubscription(userId)` résout automatiquement l'identifiant du compte actif dans `locagestion:auth:session:v1` si `userId` n'est pas encore renseigné.
+> 3. **Interdiction de `undefinedj` / `NaNj` :** Le décompte de jours restants n'est affiché que si `typeof userSub.daysRemaining === 'number' && Number.isFinite(userSub.daysRemaining)` ; à défaut, calculer à partir de `activatedAt + 30j` ou afficher **`👑 Formule Pro (Actif)`** (desktop) / **`👑 Pro • Actif`** (mobile).
+
+---
+
+## 60. Règle d'Or du Vrai QR Code Officiel Scannable (ISO 18004) sur les Quittances & Vérification Publique
+
+> **DIRECTIVE D'AUTHENTICITÉ CRYPTOGRAPHIQUE DES QUITTANCES (`ReceiptModal.tsx`, `pdf-download.ts`, `/api/receipts/verify`)**
+> 1. **Interdiction absolue d'icônes QR décoratives :** Aucune quittance (écran, impression ou PDF) ne doit utiliser une icône statique (`<QrCode />` de `lucide-react`) à la place d'un vrai QR code.
+> 2. **Génération réelle `qrcode` (ISO 18004) :**
+>    - **Modale écran (`ReceiptModal.tsx`) :** QR code noir sur blanc (`#000000` / `#ffffff`, `width: 280`, `margin: 2`, `errorCorrectionLevel: 'M'`, rendu `pixelated`, taille minimale `w-24 h-24 sm:w-28 sm:h-28`) encodant `https://locagestion.site/verify/${encodeURIComponent(verifyCode)}`, également **cliquable** (`<a target="_blank">`).
+>    - **PDF A4 (`pdf-download.ts`) :** QR code haute netteté (`width: 320`, `margin: 2`, fond blanc encadré) avec annotation hypertexte PDF `doc.link(...)` cliquable sur le QR code et l'URL.
+> 3. **Vérification publique multi-appareils (`/api/receipts/verify` & `/verify/[code]`) :** Hydratation cloud Supabase (`verified_payments.json`, `payments.json`, `leases.json`), correspondance normalisée (`matchPaymentByCode`, `receiptNumber`, `id`, `transactionRef`), prise en charge de `paidDate` et `paymentDate`, et reconnaissance des statuts `paye`, `paid`, `valide` et `approved`.
+
+---
+
+## 61. Règle d'Or de Capture Mobile EDL (Choix Explicite Caméra / Galerie) & Interdiction des Exemples Fictifs
+
+> **DIRECTIVE D'ERGONOMIE TERRAIN DES ÉTATS DES LIEUX (`src/components/leases/InspectionModal.tsx`)**
+> 1. **Double choix explicite sur mobile (Photos & Vidéos) :**
+>    - **Photos :** Deux boutons dédiés côte à côte — **`Prendre photo`** (`<input accept="image/*" capture="environment" />`, caméra arrière directe) et **`Galerie`** (`<input accept="image/*" multiple />` sans `capture`, import multi-sélection). Réinitialisation systématique des deux refs après import.
+>    - **Vidéos :** Même double choix explicite — **`Filmer vidéo`** (`capture="environment"`) et **`Galerie`** (sans `capture`).
+> 2. **Suppression définitive des pièces types fictives :** Le bloc *« Ajout instantané de pièces types (Exemples de référence) »* et ses photos stock Unsplash (`handleAddPresetPhoto`) sont **strictement interdits et supprimés**. Un état des lieux contradictoire ne contient que des preuves réelles du logement.
+
+---
+
+## 62. Règle d'Or de Fiabilité & Transparence des Notifications Email & SMS de Transmission de Bail
+
+> **DIRECTIVE DE DISPATCH MULTICANAL HONNÊTE (`notification-dispatch-service.ts`, `/api/notifications/send`, `TransmitLeaseModal.tsx`, `leases/new/page.tsx`, `tenants/page.tsx`)**
+> 1. **Préfixe international `+` obligatoire dans `buildSmsUri` :** Tous les liens `sms:` incluent le `+` international (`sms:+229...?body=...`) afin de garantir le routage SMS sur Android et iOS.
+> 2. **Respect strict des cases cochées & hygiène serveur (`/api/notifications/send`) :**
+>    - Prise en compte des drapeaux `sendEmail` et `sendSms`, `.trim()` sur toutes les variables d'environnement (`SMTP_*`, `RESEND_*`, `TWILIO_*`, `TERMII_*`, `BREVO_*`), validation regex des adresses email, `replyTo` pointant vers l'email du bailleur, timeouts SMTP (`10–15 s`), et journalisation console propre sur Vercel (jamais d'écriture `fs.mkdirSync` en lecture seule sous `process.env.VERCEL`).
+>    - Support multi-passerelles SMS serveur prêt à l'emploi : **Twilio**, **Termii** et **Brevo Transactional SMS** dès injection des variables d'environnement Vercel.
+> 3. **Aucune redirection forcée & statut honnête (`TransmitLeaseModal.tsx`) :**
+>    - `autoOpenWhatsApp` vaut `false` par défaut afin de ne jamais éjecter le bailleur de l'application mobile avant qu'il voie le statut d'envoi.
+>    - Les statuts et toasts (`tenants/page.tsx` inclus) reflètent strictement la réalité serveur : email livré (avec rappel de vérifier les spams) ou erreur exacte + bouton **`Réessayer`**, et distinction claire entre SMS serveur automatique et envoi manuel 1-clic (`WhatsApp` / `SMS Direct`) lorsqu'aucune passerelle SMS n'est configurée.
+>    - Respect du masquage progressif du numéro de téléphone (Règle 56) dans l'interface et les liens avant contresignature.
+
+---
+
+## 63. Règle d'Or de la Formule « Bail » (6 mois / 12 mois) dans la Publication & l'Édition d'Annonces Tous Espaces
+
+> **DIRECTIVE D'HARMONISATION ANNONCES ↔ CONTRATS (`PublishListingModal.tsx`, `EditListingModal.tsx`, `src/lib/money/format.ts`, `leases/new/page.tsx`)**
+> 1. Dans tous les espaces autorisés à publier ou modifier une annonce (**Bailleur** et **Démarcheur**), le champ *« Avance sur Loyer »* est remplacé par **`Bail`** proposant un sélecteur + **3 boutons rapides** : **`Mensuel`** (`0`), **`Bail 6 mois`** (`6`) et **`Bail 12 mois`** (`12`). Les anciennes annonces à 1, 2, 3 ou 4 mois restent lisibles sans erreur lors de l'édition.
+> 2. **Zéro double comptage dans `computeEntryCost()` :** Lorsque `advanceMonths === 6 || advanceMonths === 12`, le 1er mois de loyer est **déjà inclus** dans le forfait (`firstRentAmount = includeFirstRent ? charges : 0`) et la formule affiche **`bail 6 mois`** ou **`bail 12 mois`** (avec mention *« Inclus »* sur la ligne du 1er loyer).
+> 3. La liaison d'une annonce en `Bail 6 mois` ou `Bail 12 mois` dans `/leases/new` aligne automatiquement `durationMonths` sur `'6'` ou `'12'`.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*
