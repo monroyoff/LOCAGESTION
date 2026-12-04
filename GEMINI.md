@@ -58,6 +58,11 @@
 50. [Règle d'Or d'Expérience Nouvel Appareil, Accès Public `/listings` & `/download`, SEO & Anti-Fuite Bande Passante](#50-règle-dor-dexpérience-nouvel-appareil-accès-public-listings--download-seo--anti-fuite-bande-passante)
 51. [Règle d'Or de Conformité Mobile Android TWA / iOS PWA & Google Play Store](#51-règle-dor-de-conformité-mobile-android-twa--ios-pwa--google-play-store)
 52. [Règle d'Or de Persistance Cloud Supabase Dédiée, Stockage Médias Privé & Zéro Split-Brain Vercel](#52-règle-dor-de-persistance-cloud-supabase-dédiée-stockage-médias-privé--zéro-split-brain-vercel)
+53. [Règle d'Or d'Affichage Premier Plan Universel du Panneau de Notifications (`React Portal` `z-[9999]`)](#53-règle-dor-daffichage-premier-plan-universel-du-panneau-de-notifications-react-portal-z-9999)
+54. [Règle d'Or de Priorité d'Affichage « Saisie directe » dans la Création de Bail](#54-règle-dor-de-priorité-daffichage--saisie-directe--dans-la-création-de-bail)
+55. [Règle d'Or d'Ergonomie Compacte des 4 Onglets d'État des Lieux sans Défilement (`grid-cols-4`)](#55-règle-dor-dergonomie-compacte-des-4-onglets-détat-des-lieux-sans-défilement-grid-cols-4)
+56. [Règle d'Or de Protection Progressive des Données Personnelles : Masquage en 3 Niveaux du Téléphone Locataire jusqu'à Contresignature](#56-règle-dor-de-protection-progressive-des-données-personnelles--masquage-en-3-niveaux-du-téléphone-locataire-jusquà-contresignature)
+57. [Règle d'Or de la Formule « Bail de 12 mois ou 6 mois » sans Double Comptage (Création de Bail & Portail Locataire)](#57-règle-dor-de-la-formule--bail-de-12-mois-ou-6-mois--sans-double-comptage-création-de-bail--portail-locataire)
 
 ---
 
@@ -1858,6 +1863,51 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 >    - Chaque endpoint API appelle `await hydrateFilesFromCloud(...)` avant lecture/fusion et `await flushPendingCloudWrites()` avant de répondre, garantissant une cohérence absolue entre toutes les instances Lambda Vercel et la pérennité totale après redéploiement ou cold start.
 > 3. **Stockage Privé Médias Sensibles (`/api/media/upload` → bucket `locagestion-media`) :**
 >    - Les vidéos d'États des Lieux (EDL) et copies de pièces d'identité (CNI, CIP, Passeport) disposent d'un bucket privé dédié **`locagestion-media`** (`public: false`) avec validation MIME/taille serveur (max 25 Mo) et accès par URL signées temporaires.
+
+---
+
+## 53. Règle d'Or d'Affichage Premier Plan Universel du Panneau de Notifications (`React Portal` `z-[9999]`)
+
+> **DIRECTIVE ANTI-MASQUAGE DU MENU DES NOTIFICATIONS (`src/components/layout/Header.tsx`)**
+> 1. **Interdiction d'`overflow-hidden` sur `<header>` :** La barre d'en-tête utilise strictement `overflow-visible` et `z-40` afin de ne jamais découper le panneau de notifications ni les badges rouges de la cloche.
+> 2. **Rendu Obligatoire via `React Portal` (`document.body`) :** Le popover de notifications (`z-[9999]`) et son backdrop mobile (`z-[9998]`) sont toujours montés via `createPortal(..., document.body)` hors du stacking context créé par `backdrop-blur-md` sur `<header>`.
+> 3. **Positionnement Dynamique & Fermeture Universelle :** La position est recalculée dynamiquement sous la cloche (`getBoundingClientRect()`) à l'ouverture, au redimensionnement et au scroll (mobile `left: 12px; right: 12px`, desktop aligné à droite du bouton), avec `max-h-[calc(100dvh-88px)]`, fermeture au clic extérieur et via la touche `Échap`.
+
+---
+
+## 54. Règle d'Or de Priorité d'Affichage « Saisie directe » dans la Création de Bail
+
+> **DIRECTIVE D'ORDRE DES MODES DE SÉLECTION DU BIEN (`src/app/leases/new/page.tsx`)**
+> 1. Dans le sélecteur de mode d'identification du logement, le bouton **« Saisie directe (Bien ou Chambre à louer) »** est **obligatoirement affiché en première position** (en haut sur mobile, à gauche sur desktop), **au-dessus** de **« Sélectionner dans mon patrimoine (Biens & Lots) »**.
+> 2. Aucun refactor UI ne doit inverser cet ordre prioritaire.
+
+---
+
+## 55. Règle d'Or d'Ergonomie Compacte des 4 Onglets d'État des Lieux sans Défilement (`grid-cols-4`)
+
+> **DIRECTIVE DE VISIBILITÉ SIMULTANÉE DES 4 ONGLETS EDL (`src/components/leases/InspectionModal.tsx`)**
+> 1. Les **4 onglets de la modale d'État des Lieux** (`Photos`, `Vidéos`, `Compteurs`, `Réserves` + badges compteurs) doivent être **tous les 4 immédiatement visibles sur une seule ligne sans aucun défilement horizontal**, y compris sur petit écran mobile (≤ 360 px).
+> 2. Utilisation obligatoire d'une grille **`grid grid-cols-4`** compacte (libellés courts sur mobile, libellés complets sur desktop `sm:inline`, `min-w-0`, `truncate`, zéro `overflow-x-auto` masquant les onglets 3 et 4).
+
+---
+
+## 56. Règle d'Or de Protection Progressive des Données Personnelles : Masquage en 3 Niveaux du Téléphone Locataire jusqu'à Contresignature
+
+> **DIRECTIVE RGPD / APDP DE CONFIDENTIALITÉ DES COORDONNÉES (`src/lib/privacy/phone-mask.ts`)**
+> La visibilité du numéro de téléphone d'un locataire enregistré obéit strictement à **3 paliers immuables** :
+> 1. **Palier 1 — Recherche de compte locataire (`/leases/new`) :** Les numéros de téléphone et adresses email sont **totalement masqués** dans la liste déroulante de recherche. **Seuls le nom complet et le matricule (`LOCA-MAT-...`)** sont affichés. La recherche avant signature s'effectue uniquement par matricule et nom/prénom (interdiction d'énumérer des comptes par numéro de téléphone).
+> 2. **Palier 2 — Après validation de la sélection / Bail en attente de contresignature (`en_attente_signature`) :** Le numéro de téléphone s'affiche **masqué à moitié** via `maskPhoneNumberHalf()` *(ex. `+229 01 •• •• •• 30`)* dans le badge de confirmation, le champ téléphone verrouillé (`readOnly`), les aperçus de contrat, les PDF provisoires (`/leases/new`, `/leases`, `/tenants`) et la fiche locataire. Les liens `wa.me` / `sms:` ne doivent **jamais** exposer le numéro brut dans l'URL avant contresignature.
+> 3. **Palier 3 — Après contresignature effective du bail par le locataire (`isLeaseCountersignedByTenant() === true`) :** Le **numéro de téléphone complet** et le bouton **WhatsApp direct** se débloquent automatiquement pour le bailleur dans la fiche du locataire (`/tenants`) et le contrat signé.
+
+---
+
+## 57. Règle d'Or de la Formule « Bail de 12 mois ou 6 mois » sans Double Comptage (Création de Bail & Portail Locataire)
+
+> **DIRECTIVE DE PAIEMENT FORFAITAIRE SEMESTRIEL / ANNUEL (`src/app/leases/new/page.tsx` & `src/app/portal/page.tsx`)**
+> 1. Le champ *« Mois de loyer d'avance (Optionnel) »* est remplacé par **« Bail de 12 mois ou 6 mois (Paiement locataire) »** offrant un sélecteur clair + **3 boutons rapides** : **`Mensuel`** (`0`), **`Bail 6 mois`** (`6`) et **`Bail 12 mois`** (`12`), permettant au locataire de payer soit **6 mois**, soit **12 mois** de loyer (les anciens baux historiques à 1, 2 ou 3 mois restent lus sans altération en édition).
+> 2. La sélection de **`Bail 6 mois`** ou **`Bail 12 mois`** synchronise automatiquement `durationMonths` (`'6'` ou `'12'`).
+> 3. **Zéro double comptage :** En formule forfaitaire 6 mois ou 12 mois, le 1er mois est inclus dans le forfait (`6 × loyer` ou `12 × loyer`, **jamais** `7` ou `13` mois) ; seules les cautions et charges éventuelles s'y ajoutent.
+> 4. Côté **Portail Locataire (`/portal`)**, les raccourcis **`Bail 6 mois`** et **`Bail 12 mois`** sont mis en avant avec leur montant exact en FCFA (`6 × loyer` / `12 × loyer`).
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*
