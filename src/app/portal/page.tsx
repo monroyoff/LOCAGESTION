@@ -5146,23 +5146,28 @@ function TenantPortalContent() {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">Raccourcis :</span>
                     {[
-                      { label: '+1 mois', count: 1 },
-                      { label: '+2 mois', count: 2 },
-                      { label: '+3 mois (Trimestre)', count: 3 },
-                      { label: '+6 mois (Semestre)', count: 6 },
-                      { label: '+12 mois (1 an)', count: 12 },
+                      { label: 'Bail 6 mois', count: 6, highlight: true },
+                      { label: 'Bail 12 mois', count: 12, highlight: true },
+                      { label: '+1 mois', count: 1, highlight: false },
+                      { label: '+2 mois', count: 2, highlight: false },
+                      { label: '+3 mois', count: 3, highlight: false },
                     ].map((p) => (
                       <button
                         key={p.label}
                         type="button"
                         onClick={() => handleApplyAdvancePreset(p.count)}
-                        className={`px-2 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all ${
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all ${
                           selectedAdvanceMonths.length === p.count
                             ? 'bg-purple-600 text-white shadow-xs'
-                            : 'bg-white hover:bg-purple-100 text-purple-900 border border-purple-200'
+                            : p.highlight
+                              ? 'bg-slate-900 hover:bg-slate-800 text-white border border-slate-900'
+                              : 'bg-white hover:bg-purple-100 text-purple-900 border border-purple-200'
                         }`}
                       >
                         {p.label}
+                        {p.highlight && tenant.monthlyRent > 0
+                          ? ` (${formatFCFA(tenant.monthlyRent * p.count)})`
+                          : ''}
                       </button>
                     ))}
                   </div>

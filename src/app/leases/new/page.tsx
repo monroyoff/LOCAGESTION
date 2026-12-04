@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
+import { maskPhoneNumberHalf } from '@/lib/privacy/phone-mask';
 import {
   FileText,
   Building,
@@ -272,31 +273,26 @@ export default function NewLeasePage() {
 
   const filteredTenants = useMemo(() => {
     const q = tenantSearchQuery.trim().toLowerCase();
-    const rawDigits = q.replace(/[^0-9]/g, '');
     if (!q) return allCandidateTenants.slice(0, 8);
 
+    // Protection des données personnelles : recherche uniquement par matricule et nom/prénom (jamais par numéro de téléphone exposé)
     return allCandidateTenants.filter((t) => {
       const mat = (t.matricule || '').toLowerCase();
       const name = (t.name || '').toLowerCase();
       const fn = (t.firstName || '').toLowerCase();
       const ln = (t.lastName || '').toLowerCase();
-      const email = (t.email || '').toLowerCase();
-      const phone = (t.phone || '').toLowerCase();
-      const phoneDigits = (t.phone || '').replace(/[^0-9]/g, '');
 
       const matchesMatricule = mat.includes(q);
       const matchesName = name.includes(q) || fn.includes(q) || ln.includes(q);
-      const matchesEmail = email.includes(q);
-      const matchesPhone = phone.includes(q) || (rawDigits.length >= 3 && phoneDigits.includes(rawDigits));
 
-      return matchesMatricule || matchesName || matchesEmail || matchesPhone;
+      return matchesMatricule || matchesName;
     });
   }, [tenantSearchQuery, allCandidateTenants]);
 
   const handleSelectCandidateTenant = (t: CandidateTenant) => {
     setSelectedRegisteredTenantId(t.id);
     setSelectedCandidateTenant(t);
-    setTenantSearchQuery(`${t.name} (${t.matricule || t.phone || t.email})`);
+    setTenantSearchQuery(t.matricule ? `${t.name} (${t.matricule})` : t.name);
     setShowTenantSearchDropdown(false);
 
     // Remplir automatiquement tous les champs de l'étape 2
@@ -735,18 +731,29 @@ export default function NewLeasePage() {
   const parsedUtilitiesDeposit = hasUtilitiesDeposit
     ? parseInt(utilitiesDepositAmount, 10) || 0
     : 0;
-  const parsedAdvanceRent = parsedRent * (parseInt(advanceMonths, 10) || 0);
+  const parsedAdvanceMonths = parseInt(advanceMonths, 10) || 0;
+  const isFixedTermPrepaidLease = parsedAdvanceMonths === 6 || parsedAdvanceMonths === 12;
+  const parsedAdvanceRent = parsedRent * parsedAdvanceMonths;
 
   const parsedDeposit =
     depositMonths === 'custom'
       ? parseInt(customDepositAmount, 10) || 0
       : parsedRent * (parseInt(depositMonths, 10) || 0);
 
+  // En bail forfaitaire 6 mois ou 12 mois, le 1er mois est inclus dans le forfait (pas de double comptage 7 ou 13 mois)
   const totalDueAtEntry =
-    (includeFirstRent ? parsedRent + parsedCharges : 0) +
+    (isFixedTermPrepaidLease
+      ? (includeFirstRent ? parsedCharges : 0)
+      : (includeFirstRent ? parsedRent + parsedCharges : 0)) +
     parsedDeposit +
     parsedUtilitiesDeposit +
     parsedAdvanceRent;
+
+  // Protection progressive du numéro : masqué à moitié pour tout compte locataire lié avant contresignature
+  const isPhoneMaskedPendingSign = Boolean(selectedCandidateTenant && tenantMode === 'existing');
+  const displayTenantPhone = isPhoneMaskedPendingSign
+    ? maskPhoneNumberHalf(tenantPhone)
+    : tenantPhone;
 
   // Signature canvas & Paraphe avec initiales
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1269,20 +1276,8 @@ export default function NewLeasePage() {
                   ) : null}
                 </div>
 
-                {/* Sélecteur de mode : Patrimoine existant vs Saisie directe */}
+                {/* Sélecteur de mode : Saisie directe en haut, puis Patrimoine existant */}
                 <div className="p-1.5 bg-slate-100 rounded-2xl flex flex-col sm:flex-row items-stretch gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setPropertyMode('portfolio')}
-                    className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      propertyMode === 'portfolio'
-                        ? 'bg-white text-slate-900 shadow-sm font-black'
-                        : 'text-slate-500 hover:text-slate-900'
-                    }`}
-                  >
-                    <Building className="w-3.5 h-3.5 text-brand-500" />
-                    <span>Sélectionner dans mon patrimoine (Biens & Lots)</span>
-                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1301,6 +1296,18 @@ export default function NewLeasePage() {
                   >
                     <Home className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Saisie directe (Bien ou Chambre à louer)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPropertyMode('portfolio')}
+                    className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      propertyMode === 'portfolio'
+                        ? 'bg-white text-slate-900 shadow-sm font-black'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    <Building className="w-3.5 h-3.5 text-brand-500" />
+                    <span>Sélectionner dans mon patrimoine (Biens & Lots)</span>
                   </button>
                 </div>
 
@@ -1855,11 +1862,11 @@ export default function NewLeasePage() {
                       )}
                     </div>
 
-                    {/* Barre de recherche avec autocomplétion intelligente par matricule, nom & téléphone */}
+                    {/* Barre de recherche protégée (matricule et nom uniquement — zéro exposition de téléphone) */}
                     <div className="relative">
                       <input
                         type="text"
-                        placeholder="Rechercher par matricule (ex: LOCA-MAT-...), nom & prénom, ou téléphone (+229...)..."
+                        placeholder="Rechercher par matricule (ex: LOCA-MAT-...) ou nom & prénom..."
                         value={tenantSearchQuery}
                         onChange={(e) => {
                           setTenantSearchQuery(e.target.value);
@@ -1878,7 +1885,7 @@ export default function NewLeasePage() {
                       </button>
                     </div>
 
-                    {/* Dropdown des résultats filtrés */}
+                    {/* Dropdown des résultats filtrés — seuls le nom et le matricule sont visibles */}
                     {showTenantSearchDropdown && (
                       <div className="absolute left-4 right-4 top-full mt-1 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 animate-in fade-in duration-150">
                         {filteredTenants.length > 0 ? (
@@ -1886,40 +1893,32 @@ export default function NewLeasePage() {
                             <div
                               key={t.id}
                               onClick={() => handleSelectCandidateTenant(t)}
-                              className="p-3 hover:bg-brand-50/70 cursor-pointer transition-colors flex items-center justify-between gap-3"
+                              className="p-3 hover:bg-brand-50/70 cursor-pointer transition-colors flex items-center justify-between gap-2.5"
                             >
-                              <div className="flex items-center gap-3 min-w-0">
+                              <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-black text-xs flex items-center justify-center shrink-0 border border-brand-200">
                                   {t.name.charAt(0).toUpperCase()}
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-black text-slate-900">{t.name}</span>
-                                    {t.matricule && (
-                                      <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">
+                                  <div className="text-xs font-black text-slate-900 truncate">{t.name}</div>
+                                  <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                    {t.matricule ? (
+                                      <span className="font-mono text-[10px] font-black px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200 break-all">
                                         {t.matricule}
                                       </span>
+                                    ) : (
+                                      <span className="text-[10px] text-slate-400 italic">Matricule vérifié</span>
                                     )}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 flex items-center gap-3 mt-0.5 flex-wrap">
-                                    {t.phone && (
-                                      <span className="flex items-center gap-1 font-mono text-slate-600">
-                                        <Phone className="w-3 h-3 text-slate-400" />
-                                        {t.phone}
-                                      </span>
-                                    )}
-                                    {t.email && (
-                                      <span className="flex items-center gap-1 truncate text-slate-600">
-                                        <Mail className="w-3 h-3 text-slate-400" />
-                                        {t.email}
-                                      </span>
-                                    )}
+                                  <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-1">
+                                    <Lock className="w-2.5 h-2.5 shrink-0" />
+                                    <span>Coordonnées protégées</span>
                                   </div>
                                 </div>
                               </div>
 
                               <div className="shrink-0 text-right">
-                                <span className="text-[10px] font-bold text-brand-600 bg-brand-50 px-2 py-1 rounded-lg border border-brand-200">
+                                <span className="text-[10px] font-bold text-brand-600 bg-brand-50 px-2.5 py-1.5 rounded-xl border border-brand-200 whitespace-nowrap">
                                   Sélectionner →
                                 </span>
                               </div>
@@ -1945,7 +1944,7 @@ export default function NewLeasePage() {
                       </div>
                     )}
 
-                    {/* Badge de confirmation du locataire sélectionné */}
+                    {/* Badge de confirmation du locataire sélectionné — numéro masqué à moitié avant contresignature */}
                     {selectedCandidateTenant && (
                       <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center justify-between gap-3 text-xs text-emerald-950">
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -1955,12 +1954,19 @@ export default function NewLeasePage() {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-extrabold text-emerald-900">{selectedCandidateTenant.name}</span>
-                              <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                {selectedCandidateTenant.matricule}
-                              </span>
+                              {selectedCandidateTenant.matricule && (
+                                <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                  {selectedCandidateTenant.matricule}
+                                </span>
+                              )}
                             </div>
-                            <span className="text-[11px] text-emerald-800 block truncate">
-                              {selectedCandidateTenant.phone} • {selectedCandidateTenant.email}
+                            <span className="text-[11px] font-mono text-emerald-800 flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                              <span>{maskPhoneNumberHalf(selectedCandidateTenant.phone)}</span>
+                              <span className="text-[10px] font-sans text-emerald-700/80 inline-flex items-center gap-0.5">
+                                <Lock className="w-2.5 h-2.5" />
+                                Complet après contresignature
+                              </span>
                             </span>
                           </div>
                         </div>
@@ -1990,15 +1996,30 @@ export default function NewLeasePage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Numéro WhatsApp / Mobile
+                      <label className="text-xs font-bold text-slate-700 block mb-1 flex items-center gap-1">
+                        <span>Numéro WhatsApp / Mobile</span>
+                        {isPhoneMaskedPendingSign && (
+                          <Lock className="w-3 h-3 text-amber-600 shrink-0" />
+                        )}
                       </label>
                       <input
                         type="text"
-                        value={tenantPhone}
-                        onChange={(e) => setTenantPhone(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold"
+                        value={displayTenantPhone}
+                        readOnly={isPhoneMaskedPendingSign}
+                        onChange={(e) => {
+                          if (!isPhoneMaskedPendingSign) setTenantPhone(e.target.value);
+                        }}
+                        className={`w-full px-4 py-2.5 rounded-2xl border text-xs font-bold ${
+                          isPhoneMaskedPendingSign
+                            ? 'bg-amber-50/60 border-amber-200 text-slate-700 font-mono cursor-not-allowed'
+                            : 'bg-slate-50 border-slate-200'
+                        }`}
                       />
+                      {isPhoneMaskedPendingSign && (
+                        <p className="text-[10px] text-amber-700 mt-1 font-medium">
+                          🔒 Masqué partiellement — numéro complet visible dans sa fiche après contresignature du bail.
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">
@@ -2354,7 +2375,7 @@ export default function NewLeasePage() {
                           <div className="text-xs">
                             <span className="font-extrabold text-emerald-950 flex items-center gap-1.5">
                               <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Notification par SMS & WhatsApp (au {tenantPhone || 'numéro mobile'})</span>
+                              <span>Notification par SMS & WhatsApp (au {displayTenantPhone || 'numéro mobile'})</span>
                             </span>
                             <span className="text-[11px] text-emerald-800 block">
                               Contient le lien direct pour contresigner le bail et le lien de téléchargement de l'application mobile LOCAGESTION.
@@ -2598,22 +2619,55 @@ export default function NewLeasePage() {
                   )}
                 </div>
 
-                {/* 4. Échéance et Mois d'avance */}
+                {/* 4. Formule de bail (6 mois ou 12 mois) et Jour d'échéance */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Mois de loyer d'avance (Optionnel)
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 block">
+                      Bail de 12 mois ou 6 mois (Paiement locataire)
                     </label>
                     <select
                       value={advanceMonths}
-                      onChange={(e) => setAdvanceMonths(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAdvanceMonths(val);
+                        if (val === '6') setDurationMonths('6');
+                        else if (val === '12') setDurationMonths('12');
+                      }}
                       className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"
                     >
-                      <option value="0">0 mois d'avance</option>
-                      <option value="1">1 mois d'avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 1)})` : ''}</option>
-                      <option value="2">2 mois d'avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 2)})` : ''}</option>
-                      <option value="3">3 mois d'avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * 3)})` : ''}</option>
+                      <option value="0">Paiement mensuel (au mois)</option>
+                      <option value="6">Bail de 6 mois{parsedRent > 0 ? ` — ${formatFCFA(parsedRent * 6)}` : ''}</option>
+                      <option value="12">Bail de 12 mois{parsedRent > 0 ? ` — ${formatFCFA(parsedRent * 12)}` : ''}</option>
+                      {(advanceMonths === '1' || advanceMonths === '2' || advanceMonths === '3') && (
+                        <option value={advanceMonths}>
+                          {advanceMonths} mois d&apos;avance{parsedRent > 0 ? ` (${formatFCFA(parsedRent * parseInt(advanceMonths, 10))})` : ''}
+                        </option>
+                      )}
                     </select>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { val: '0', label: 'Mensuel' },
+                        { val: '6', label: 'Bail 6 mois' },
+                        { val: '12', label: 'Bail 12 mois' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => {
+                            setAdvanceMonths(opt.val);
+                            if (opt.val === '6') setDurationMonths('6');
+                            else if (opt.val === '12') setDurationMonths('12');
+                          }}
+                          className={`py-1.5 px-2 rounded-xl text-[11px] font-black border transition-all cursor-pointer ${
+                            advanceMonths === opt.val
+                              ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-brand-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -2645,16 +2699,18 @@ export default function NewLeasePage() {
 
                   {/* Lignes dissociées */}
                   <div className="space-y-1.5 text-xs">
-                    {/* 1er loyer */}
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span className="flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full ${includeFirstRent ? 'bg-emerald-400' : 'bg-slate-600'}`} />
-                        <span>1er mois de loyer principal {includeFirstRent ? '' : '(différé)'}</span>
-                      </span>
-                      <span className={`font-mono font-bold ${includeFirstRent ? 'text-white' : 'text-slate-500 line-through'}`}>
-                        {includeFirstRent ? formatFCFA(parsedRent) : '0 FCFA'}
-                      </span>
-                    </div>
+                    {/* 1er loyer (affiché uniquement hors forfait bail 6/12 mois pour éviter tout double comptage) */}
+                    {!isFixedTermPrepaidLease && (
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span className="flex items-center gap-1.5">
+                          <span className={`w-2 h-2 rounded-full ${includeFirstRent ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+                          <span>1er mois de loyer principal {includeFirstRent ? '' : '(différé)'}</span>
+                        </span>
+                        <span className={`font-mono font-bold ${includeFirstRent ? 'text-white' : 'text-slate-500 line-through'}`}>
+                          {includeFirstRent ? formatFCFA(parsedRent) : '0 FCFA'}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Charges */}
                     {parsedCharges > 0 && (
@@ -2693,15 +2749,19 @@ export default function NewLeasePage() {
                       </div>
                     )}
 
-                    {/* Loyer d'avance */}
+                    {/* Bail de 6 / 12 mois ou avance */}
                     {parsedAdvanceRent > 0 && (
                       <div className="flex items-center justify-between text-blue-300">
                         <span className="flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-blue-400" />
-                          <span>Loyer(s) d'avance ({advanceMonths} mois)</span>
+                          <span>
+                            {isFixedTermPrepaidLease
+                              ? `Bail de ${parsedAdvanceMonths} mois (${parsedAdvanceMonths} mois de loyer)`
+                              : `Loyer(s) d'avance (${advanceMonths} mois)`}
+                          </span>
                         </span>
                         <span className="font-mono font-bold text-blue-200">
-                          + {formatFCFA(parsedAdvanceRent)}
+                          {isFixedTermPrepaidLease ? formatFCFA(parsedAdvanceRent) : `+ ${formatFCFA(parsedAdvanceRent)}`}
                         </span>
                       </div>
                     )}
@@ -3119,7 +3179,7 @@ export default function NewLeasePage() {
                           {tenantName || 'Preneur non renseigné'}
                         </div>
                         <div className="text-[11px] text-slate-600">
-                          Tél : {tenantPhone || 'N/A'} • Email : {tenantEmail || 'N/A'}
+                          Tél : {displayTenantPhone || 'N/A'} • Email : {tenantEmail || 'N/A'}
                         </div>
                         {tenantAddress && (
                           <div className="text-[11px] text-slate-600">
@@ -3651,8 +3711,12 @@ export default function NewLeasePage() {
                 governingLaw: `${activeLaw.officialLawReference} (${activeLaw.countryName})`,
               };
               const msg = buildLeaseInvitationTextMessage(invData);
-              const waUrl = buildWhatsAppUrl(tenantPhone, msg);
-              const smsUrl = buildSmsUri(tenantPhone, msg);
+              const waUrl = isPhoneMaskedPendingSign
+                ? `https://wa.me/?text=${encodeURIComponent(msg)}`
+                : buildWhatsAppUrl(tenantPhone, msg);
+              const smsUrl = isPhoneMaskedPendingSign
+                ? `sms:?body=${encodeURIComponent(msg)}`
+                : buildSmsUri(tenantPhone, msg);
               const mailUrl = buildMailtoUrl(invData);
 
               return (
@@ -3668,7 +3732,7 @@ export default function NewLeasePage() {
                   </div>
 
                   <p className="text-[11px] text-brand-700 leading-relaxed">
-                    Délivrez directement la notification sur le mobile ({tenantPhone}) et l'email ({tenantEmail}) de <strong>{tenantName}</strong> :
+                    Délivrez directement la notification sur le mobile ({displayTenantPhone}) et l'email ({tenantEmail}) de <strong>{tenantName}</strong> :
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
@@ -3710,7 +3774,7 @@ export default function NewLeasePage() {
                   generateLeasePDF({
                     id: preparedLease?.id || 'BAIL-2026-N09',
                     tenantName,
-                    tenantPhone,
+                    tenantPhone: displayTenantPhone,
                     tenantEmail,
                     tenantAddress,
                     tenantIdType,
@@ -3783,7 +3847,7 @@ export default function NewLeasePage() {
                     generateLeasePDF({
                       id: `PROJET-${Math.floor(100 + Math.random() * 900)}`,
                       tenantName,
-                      tenantPhone,
+                      tenantPhone: displayTenantPhone,
                       tenantEmail,
                       tenantAddress,
                       tenantIdType,
@@ -3864,7 +3928,7 @@ export default function NewLeasePage() {
                     Et le preneur (Locataire) :
                   </h4>
                   <p className="font-bold text-slate-900">{tenantName || 'Non renseigné'}</p>
-                  <p className="text-[11px] text-slate-600">Tél : {tenantPhone || 'N/A'} • Email : {tenantEmail || 'N/A'}</p>
+                  <p className="text-[11px] text-slate-600">Tél : {displayTenantPhone || 'N/A'} • Email : {tenantEmail || 'N/A'}</p>
                   {tenantAddress && (
                     <p className="text-[11px] text-slate-600">Adresse : {tenantAddress}</p>
                   )}

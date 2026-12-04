@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
+import { maskPhoneNumberHalf, isLeaseCountersignedByTenant } from '@/lib/privacy/phone-mask';
 import {
   FileText,
   Plus,
@@ -221,7 +222,9 @@ export default function LeasesPage() {
     generateLeasePDF({
       id: lease.id,
       tenantName: lease.tenant,
-      tenantPhone: lease.tenantPhone,
+      tenantPhone: isLeaseCountersignedByTenant(lease)
+        ? lease.tenantPhone
+        : maskPhoneNumberHalf(lease.tenantPhone),
       tenantEmail: lease.tenantEmail,
       tenantAddress: lease.tenantAddress,
       tenantIdType: lease.tenantIdType,
@@ -1076,10 +1079,10 @@ export default function LeasesPage() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  const waUrl = `https://wa.me/${(lease.tenantPhone || '22997001122').replace(/\+/g, '').replace(/\s+/g, '')}?text=${encodeURIComponent(
+                                  const waUrl = `https://wa.me/?text=${encodeURIComponent(
                                     `Bonjour ${lease.tenant}, votre contrat de bail officiel (${lease.id}) pour ${lease.unit} vous a été transmis sur votre Portail Résidentiel LOCAGESTION pour contresignature électronique. Rendez-vous sur https://locagestion.site/portal pour le contresigner.`
                                   )}`;
-                                  window.open(waUrl, '_blank');
+                                  window.open(waUrl, '_blank', 'noopener,noreferrer');
                                 }}
                                 className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                                 title="Relancer le locataire via WhatsApp"
