@@ -148,14 +148,35 @@ export const PlanService = {
 
       if (storedSub) {
         const parsed: UserSubscriptionDetails = JSON.parse(storedSub);
-        if (parsed.plan === 'pro' && parsed.expiresAt) {
-          const diffMs = new Date(parsed.expiresAt).getTime() - Date.now();
-          const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-          const isExpired = diffMs <= 0;
+        if (parsed.plan === 'pro') {
+          let resolvedExpiresAt = parsed.expiresAt;
+          if (!resolvedExpiresAt && parsed.activatedAt) {
+            const actMs = new Date(parsed.activatedAt).getTime();
+            if (Number.isFinite(actMs)) {
+              resolvedExpiresAt = new Date(actMs + 30 * 24 * 60 * 60 * 1000).toISOString();
+            }
+          }
+          if (resolvedExpiresAt) {
+            const expMs = new Date(resolvedExpiresAt).getTime();
+            if (Number.isFinite(expMs)) {
+              const diffMs = expMs - Date.now();
+              const isExpired = diffMs <= 0;
+              const daysRemaining = isExpired ? 0 : Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+              return {
+                ...parsed,
+                expiresAt: resolvedExpiresAt,
+                daysRemaining,
+                isExpired,
+              };
+            }
+          }
           return {
             ...parsed,
-            daysRemaining,
-            isExpired,
+            daysRemaining:
+              typeof parsed.daysRemaining === 'number' && Number.isFinite(parsed.daysRemaining)
+                ? Math.max(0, parsed.daysRemaining)
+                : undefined,
+            isExpired: Boolean(parsed.isExpired),
           };
         }
         return parsed;

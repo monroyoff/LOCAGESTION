@@ -1118,7 +1118,9 @@ export function Sidebar({
                           <span className="truncate">
                             {userSub.isExpired
                               ? '🔴 Pro Expiré'
-                              : `👑 Formule Pro (${userSub.daysRemaining ?? 30}j)`}
+                              : typeof userSub.daysRemaining === 'number' && Number.isFinite(userSub.daysRemaining)
+                              ? `👑 Formule Pro (${userSub.daysRemaining}j)`
+                              : '👑 Formule Pro (Actif)'}
                           </span>
                         </>
                       ) : userSub?.plan === 'serenite' ? (

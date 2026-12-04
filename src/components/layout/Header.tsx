@@ -883,10 +883,16 @@ export function Header({
                       ? '⚠️ Pro : Expire demain (J-1)'
                       : userSub.daysRemaining === 2
                       ? '⏳ Pro : 2j restants (J-2)'
-                      : `👑 Formule Pro (${userSub.daysRemaining}j)`}
+                      : typeof userSub.daysRemaining === 'number' && Number.isFinite(userSub.daysRemaining)
+                      ? `👑 Formule Pro (${userSub.daysRemaining}j)`
+                      : '👑 Formule Pro (Actif)'}
                   </span>
                   <span className="sm:hidden font-extrabold text-[10.5px]">
-                    {userSub.isExpired ? '🔴 Pro' : `👑 Pro (${userSub.daysRemaining ?? 30}j)`}
+                    {userSub.isExpired
+                      ? '🔴 Pro'
+                      : typeof userSub.daysRemaining === 'number' && Number.isFinite(userSub.daysRemaining)
+                      ? `👑 Pro (${userSub.daysRemaining}j)`
+                      : '👑 Pro • Actif'}
                   </span>
                 </button>
               ) : userSub?.plan === 'serenite' ? (

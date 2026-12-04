@@ -489,13 +489,15 @@ export default function LeasesPage() {
                     <span className="font-semibold">
                       {userSub.isExpired
                         ? 'Formule Pro Expirée (30j terminés)'
-                        : (userSub.daysRemaining ?? 30) === 0
+                        : userSub.daysRemaining === 0
                           ? '🚨 Formule Pro : Expire aujourd’hui !'
-                          : (userSub.daysRemaining ?? 30) === 1
+                          : userSub.daysRemaining === 1
                             ? '⚠️ Formule Pro : Expire demain (J-1)'
-                            : (userSub.daysRemaining ?? 30) === 2
+                            : userSub.daysRemaining === 2
                               ? '⏳ Formule Pro : 2 jours restants (J-2)'
-                              : `👑 Formule Entreprise & Pro : Baux illimités (${userSub.daysRemaining}j restants)`}
+                              : typeof userSub.daysRemaining === 'number' && Number.isFinite(userSub.daysRemaining)
+                                ? `👑 Formule Entreprise & Pro : Baux illimités (${userSub.daysRemaining}j restants)`
+                                : '👑 Formule Entreprise & Pro : Baux illimités (Actif)'}
                     </span>
                     <button
                       type="button"
