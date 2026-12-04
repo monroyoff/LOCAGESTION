@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -89,7 +90,13 @@ export function Header({
   const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(null);
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [notifPos, setNotifPos] = useState<{ top: number; right: number; isMobile: boolean }>({
+    top: 72,
+    right: 16,
+    isMobile: false,
+  });
   const notifRef = useRef<HTMLDivElement | null>(null);
+  const notifPanelRef = useRef<HTMLDivElement | null>(null);
   const prevUnreadRef = useRef<number | null>(null);
   const [pushPermission, setPushPermission] = useState<string>('default');
 
@@ -214,20 +221,52 @@ export function Header({
     };
   }, [user, isLandlordView]);
 
-  // Fermeture du menu de notifications au clic extérieur (Desktop & Mobile)
+  // Positionnement dynamique du popover (rendu via Portal hors du stacking context du header)
+  useEffect(() => {
+    if (!isNotifOpen) return;
+    const updatePosition = () => {
+      const btn = notifRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const isMobile = vw < 640;
+      const top = Math.max(56, Math.round(rect.bottom + 8));
+      const right = Math.max(12, Math.round(vw - rect.right));
+      setNotifPos({ top, right, isMobile });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [isNotifOpen]);
+
+  // Fermeture du menu de notifications au clic extérieur ou Escape (Desktop & Mobile)
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        notifRef.current &&
+        !notifRef.current.contains(target) &&
+        (!notifPanelRef.current || !notifPanelRef.current.contains(target))
+      ) {
         setIsNotifOpen(false);
       }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsNotifOpen(false);
     };
     if (isNotifOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside, { passive: true });
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isNotifOpen]);
 
@@ -392,7 +431,7 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-[#F4F6F9]/90 backdrop-blur-md px-2.5 sm:px-8 py-2.5 sm:py-4 border-b border-slate-200/80 flex items-center justify-between gap-1.5 sm:gap-6 w-full max-w-full overflow-hidden">
+      <header className="sticky top-0 z-40 bg-[#F4F6F9]/90 backdrop-blur-md px-2.5 sm:px-8 py-2.5 sm:py-4 border-b border-slate-200/80 flex items-center justify-between gap-1.5 sm:gap-6 w-full max-w-full overflow-visible">
         {/* Left: Mobile Menu & Space Title */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
           <button
@@ -515,15 +554,23 @@ export function Header({
               )}
             </button>
 
-            {/* Popover des Notifications Universel */}
-            {isNotifOpen && (
+            {/* Popover des Notifications Universel — rendu via Portal dans document.body pour passer au-dessus de toute Hero Section */}
+            {isNotifOpen && typeof document !== 'undefined' && createPortal(
               <>
                 {/* Backdrop sur mobile pour fermer au clic en dehors */}
                 <div
-                  className="fixed inset-0 z-40 bg-black/25 backdrop-blur-2xs sm:hidden"
+                  className="fixed inset-0 z-[9998] bg-black/30 backdrop-blur-[2px] sm:hidden"
                   onClick={() => setIsNotifOpen(false)}
                 />
-                <div className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 sm:max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+                <div
+                  ref={notifPanelRef}
+                  style={
+                    notifPos.isMobile
+                      ? { top: notifPos.top, left: 12, right: 12 }
+                      : { top: notifPos.top, right: notifPos.right }
+                  }
+                  className="fixed sm:w-96 sm:max-w-[calc(100vw-24px)] max-h-[calc(100dvh-88px)] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 z-[9999] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+                >
                   <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-amber-400" />
@@ -779,8 +826,9 @@ export function Header({
                   )}
                 </div>
               </div>
-            </>
-          )}
+              </>,
+              document.body
+            )}
           </div>
 
           {/* ============================================================== */}
