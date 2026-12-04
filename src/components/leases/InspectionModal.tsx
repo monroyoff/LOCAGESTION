@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   AlertCircle,
   Eye,
-  Layers,
+  Image as ImageIcon,
   Sparkles,
   Lock,
   Video,
@@ -193,7 +193,9 @@ export function InspectionModal({
   const [linkLabelInput, setLinkLabelInput] = useState('');
   const [linkRoomInput, setLinkRoomInput] = useState('Vue d’ensemble / Visite complète');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const videoCameraInputRef = useRef<HTMLInputElement>(null);
 
   // Restore video URLs from IndexedDB on mount if needed
   useEffect(() => {
@@ -280,6 +282,9 @@ export function InspectionModal({
       setIsUploading(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
+      }
+      if (cameraInputRef.current) {
+        cameraInputRef.current.value = '';
       }
     }
   };
@@ -407,28 +412,6 @@ export function InspectionModal({
       ...prev,
       videos: (prev.videos || []).map((v) => (v.id === id ? { ...v, [field]: value } : v)),
     }));
-  };
-
-  // Add preset template photo if needed
-  const handleAddPresetPhoto = (room: string, defaultLabel: string, presetUrl: string) => {
-    if (isSealed) return;
-    const now = new Date();
-    const dateFormatted = now.toLocaleDateString('fr-FR');
-    const timeFormatted = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-
-    const newPhoto: InspectionPhoto = {
-      id: `photo-${Date.now()}`,
-      url: presetUrl,
-      label: defaultLabel,
-      room,
-      timestamp: `${dateFormatted} à ${timeFormatted}`,
-    };
-
-    setData((prev) => ({
-      ...prev,
-      photos: [newPhoto, ...prev.photos],
-    }));
-    notifySave(`Photo de ${room} ajoutée avec succès.`, 'Photo enregistrée !');
   };
 
   const handleDeletePhoto = (id: string) => {
@@ -652,26 +635,31 @@ export function InspectionModal({
                   <>
                     {/* Upload Action Area */}
                     <div
-                      onClick={() => {
-                        if (!isUploading) fileInputRef.current?.click();
-                      }}
-                      className="p-5 rounded-3xl bg-emerald-500/5 hover:bg-emerald-500/10 border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-all"
+                      className="p-4 sm:p-5 rounded-3xl bg-emerald-500/5 hover:bg-emerald-500/10 border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all"
                     >
-                      <div className="flex items-center gap-4 text-center sm:text-left">
+                      <div className="flex items-center gap-3.5 text-left w-full sm:w-auto">
                         <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
                           <UploadCloud className="w-6 h-6" />
                         </div>
                         <div>
                           <h3 className="text-sm font-black text-slate-900">
-                            Ajoutez des photos de l'état des lieux
+                            Ajoutez des photos de l&apos;état des lieux
                           </h3>
                           <p className="text-xs text-slate-500 mt-0.5">
-                            Importez vos photos réelles depuis votre téléphone ou ordinateur (JPG, PNG). Compression et horodatage certifié automatiques.
+                            Prenez une photo directement avec votre caméra ou importez depuis la galerie (JPG, PNG). Compression et horodatage automatiques.
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                      <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
+                        <input
+                          type="file"
+                          ref={cameraInputRef}
+                          onChange={handleFileUpload}
+                          accept="image/*"
+                          capture="environment"
+                          className="hidden"
+                        />
                         <input
                           type="file"
                           ref={fileInputRef}
@@ -682,107 +670,30 @@ export function InspectionModal({
                         />
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            fileInputRef.current?.click();
-                          }}
+                          onClick={() => cameraInputRef.current?.click()}
                           disabled={isUploading}
-                          className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                          className="px-3 sm:px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-black shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                         >
                           {isUploading ? (
                             <>
-                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
-                              <span>Importation & optimisation...</span>
+                              <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
+                              <span>Import...</span>
                             </>
                           ) : (
                             <>
-                              <Camera className="w-4 h-4" />
-                              <span>+ Prendre / Ajouter des photos</span>
+                              <Camera className="w-4 h-4 shrink-0" />
+                              <span>Prendre photo</span>
                             </>
                           )}
                         </button>
-                      </div>
-                    </div>
-
-                    {/* Quick Add Presets / Suggestions */}
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                          <span>Ajout instantané de pièces types (Exemples de référence) :</span>
-                        </span>
-                        <span className="text-[10px] text-slate-400">Cliquez pour ajouter</span>
-                      </div>
-                      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                         <button
                           type="button"
-                          onClick={() =>
-                            handleAddPresetPhoto(
-                              'Compteurs & Tableaux',
-                              'Compteur électrique & Index d’entrée',
-                              'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=80'
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isUploading}
+                          className="px-3 sm:px-4 py-2.5 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-800 border-2 border-emerald-500/40 hover:border-emerald-600 text-[11px] sm:text-xs font-black shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                         >
-                          <Zap className="w-3.5 h-3.5 text-amber-500" />
-                          <span>+ Compteur électrique</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddPresetPhoto(
-                              'Salon / Séjour',
-                              'Vue générale du salon & carrelage',
-                              'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop&q=80'
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
-                        >
-                          <Layers className="w-3.5 h-3.5 text-brand-500" />
-                          <span>+ Salon / Séjour</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddPresetPhoto(
-                              'Cuisine',
-                              'Plan de travail, évier & robinetterie',
-                              'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&auto=format&fit=crop&q=80'
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
-                        >
-                          <Droplet className="w-3.5 h-3.5 text-blue-500" />
-                          <span>+ Cuisine & Évier</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddPresetPhoto(
-                              'Salle d’eau / WC',
-                              'Douche sanitaire & lavabo neuf',
-                              'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800&auto=format&fit=crop&q=80'
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
-                        >
-                          <Droplet className="w-3.5 h-3.5 text-emerald-500" />
-                          <span>+ Sanitaires / Salle d’eau</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddPresetPhoto(
-                              'Entrée / Couloir',
-                              'Trousseau de clés & télécommandes remises',
-                              'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=800&auto=format&fit=crop&q=80'
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
-                        >
-                          <Key className="w-3.5 h-3.5 text-rose-500" />
-                          <span>+ Remise des clés</span>
+                          <ImageIcon className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>Galerie</span>
                         </button>
                       </div>
                     </div>
@@ -952,31 +863,55 @@ export function InspectionModal({
                       <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto shrink-0">
                         <input
                           type="file"
+                          ref={videoCameraInputRef}
+                          onChange={(e) => {
+                            void handleVideoUpload(e);
+                            if (videoCameraInputRef.current) videoCameraInputRef.current.value = '';
+                          }}
+                          accept="video/*"
+                          capture="environment"
+                          className="hidden"
+                        />
+                        <input
+                          type="file"
                           ref={videoInputRef}
                           onChange={handleVideoUpload}
                           accept="video/*"
                           className="hidden"
                         />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isUploadingVideo) videoInputRef.current?.click();
-                          }}
-                          disabled={isUploadingVideo}
-                          className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-                        >
-                          {isUploadingVideo ? (
-                            <>
-                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
-                              <span>Enregistrement vidéo...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Film className="w-4 h-4" />
-                              <span>+ Importer / Filmer vidéo</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!isUploadingVideo) videoCameraInputRef.current?.click();
+                            }}
+                            disabled={isUploadingVideo}
+                            className="px-3 sm:px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-xs font-black shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                          >
+                            {isUploadingVideo ? (
+                              <>
+                                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
+                                <span>Envoi...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Video className="w-4 h-4 shrink-0" />
+                                <span>Filmer vidéo</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!isUploadingVideo) videoInputRef.current?.click();
+                            }}
+                            disabled={isUploadingVideo}
+                            className="px-3 sm:px-4 py-2.5 rounded-2xl bg-white hover:bg-blue-50 text-blue-800 border-2 border-blue-500/40 hover:border-blue-600 text-[11px] sm:text-xs font-black shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                          >
+                            <Film className="w-4 h-4 text-blue-600 shrink-0" />
+                            <span>Galerie</span>
+                          </button>
+                        </div>
 
                         <button
                           type="button"

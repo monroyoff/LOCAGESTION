@@ -76,6 +76,8 @@ interface SidebarProps {
   onPortalTabChange?: (tab: 'accueil' | 'quittances' | 'bail' | 'edl' | 'solvabilite' | 'preavis' | 'historique') => void;
 }
 
+let hasHydratedSidebarSub = false;
+
 export function Sidebar({
   isOpen,
   onClose,
@@ -109,13 +111,17 @@ export function Sidebar({
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-  const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(() =>
-    PlanService.getUserSubscription(context?.user?.id)
-  );
+  const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(() => {
+    if (typeof window !== 'undefined' && hasHydratedSidebarSub) {
+      return PlanService.getUserSubscription(context?.user?.id);
+    }
+    return null;
+  });
   // Initialisation déterministe sans cache pour une concordance SSR/Client rigoureuse
   const [userProfile, setUserProfile] = useState(() => getUserProfile(activeSpace, false));
 
   useEffect(() => {
+    hasHydratedSidebarSub = true;
     setUserProfile(getUserProfile(activeSpace, true));
     setUserSub(PlanService.getUserSubscription(context?.user?.id));
   }, [activeSpace, context?.user?.id]);
@@ -1096,6 +1102,12 @@ export function Sidebar({
 
                 {/* Formule Active (Bailleur uniquement) ou Statut 100% Gratuit (Locataire & Démarcheur) */}
                 {isLandlord ? (
+                  userSub === null ? (
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 h-7 rounded-xl border border-slate-700/60 bg-slate-800/50"
+                    />
+                  ) : (
                   <div
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1139,6 +1151,7 @@ export function Sidebar({
                       {userSub?.plan === 'pro' && !userSub.isExpired ? 'Gérer' : 'Surclasser'}
                     </span>
                   </div>
+                  )
                 ) : (
                   <div className="mt-2 flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/40 text-emerald-300 text-[10px] font-bold">
                     <div className="flex items-center gap-1.5 truncate">

@@ -1091,8 +1091,10 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   doc.text('Sceau de certification électronique officiel apposé [CONFORME]', margin + 4, y + 17);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
-  const verifyCode = payment.receiptNumber || payment.id;
-  doc.text(`Vérification publique : https://locagestion.site/verify/${verifyCode}`, margin + 4, y + 22.5);
+  const verifyCode = String(payment.receiptNumber || payment.id || '').trim();
+  const qrUrl = `https://locagestion.site/verify/${encodeURIComponent(verifyCode)}`;
+  doc.text(`Vérification publique : ${qrUrl}`, margin + 4, y + 22.5);
+  doc.link(margin + 4, y + 19.5, contentWidth - 68, 4.5, { url: qrUrl });
   doc.text('Document probant conforme SYSCOHADA et législation fiscale UEMOA & CEMAC', margin + 4, y + 28);
 
   // Dessin du Cachet d'Authentification Numérique Rond Officiel LOCAGESTION (Sceau vectoriel)
@@ -1125,21 +1127,28 @@ export async function generateReceiptPDF(payment: ReceiptPDFData, customFilename
   doc.setTextColor(5, 150, 105);
   doc.text('OHADA • UEMOA', stampX, stampY + 6.8, { align: 'center' });
 
-  // Génération et insertion du QR Code officiel sur la droite
-  const qrUrl = `https://locagestion.site/verify/${verifyCode}`;
+  // Génération et insertion du QR Code officiel haute définition ISO 18004 sur la droite
   try {
     const qrDataUrl = await QRCode.toDataURL(qrUrl, {
-      margin: 1,
-      width: 140,
+      margin: 2,
+      width: 320,
       errorCorrectionLevel: 'M',
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF',
+      },
     });
-    const qrSize = 25;
-    const qrX = margin + contentWidth - qrSize - 4;
-    const qrY = y + 4;
+    const qrSize = 27;
+    const qrX = margin + contentWidth - qrSize - 3.5;
+    const qrY = y + 3;
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(qrX - 0.8, qrY - 0.8, qrSize + 1.6, qrSize + 1.6, 1.5, 1.5, 'FD');
     doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+    doc.link(qrX, qrY, qrSize, qrSize, { url: qrUrl });
     doc.setFontSize(5.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Scanner pour vérifier', qrX + qrSize / 2, qrY + qrSize + 3.5, { align: 'center' });
+    doc.setTextColor(71, 85, 105);
+    doc.text('Scanner pour vérifier', qrX + qrSize / 2, qrY + qrSize + 3.6, { align: 'center' });
   } catch (qrErr) {
     console.error('Erreur génération QR Code:', qrErr);
   }

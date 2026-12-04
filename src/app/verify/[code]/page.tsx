@@ -102,6 +102,7 @@ export default function VerifyReceiptPage({ params }: VerifyPageProps) {
             expectedAmount: r.amount,
             paymentDate: r.paidDate || '',
             method: r.method || 'mobile_money',
+            transactionRef: r.transactionRef || undefined,
             gateway: r.gateway,
             isFedaPay: r.isFedaPay,
             status: r.status,

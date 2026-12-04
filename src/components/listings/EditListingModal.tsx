@@ -687,18 +687,24 @@ export function EditListingModal({
                     Exiger le 1er mois de loyer à l'entrée
                   </span>
                   <span className="text-[10px] text-slate-500 block">
-                    {includeFirstRent
-                      ? 'Comptabilisé dans la somme totale à la remise des clés'
-                      : 'Non exigé à la signature (paiement différé ou à terme échu)'}
+                    {advanceMonths === 6 || advanceMonths === 12
+                      ? `Déjà inclus dans le bail de ${advanceMonths} mois (aucun double comptage)`
+                      : includeFirstRent
+                        ? 'Comptabilisé dans la somme totale à la remise des clés'
+                        : 'Non exigé à la signature (paiement différé ou à terme échu)'}
                   </span>
                 </div>
               </label>
-              <span className={`text-xs font-bold ${includeFirstRent ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
-                {includeFirstRent ? formatFCFA(parsedRent + parsedCharges) : '0 FCFA'}
+              <span className={`text-xs font-bold ${advanceMonths === 6 || advanceMonths === 12 ? 'text-emerald-700' : includeFirstRent ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
+                {advanceMonths === 6 || advanceMonths === 12
+                  ? (includeFirstRent && parsedCharges > 0 ? `Inclus (+${formatFCFA(parsedCharges)} ch.)` : 'Inclus')
+                  : includeFirstRent
+                    ? formatFCFA(parsedRent + parsedCharges)
+                    : '0 FCFA'}
               </span>
             </div>
 
-            {/* B. Caution & Avance sur loyer */}
+            {/* B. Caution & Bail (6 mois / 12 mois) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3 bg-white rounded-xl border border-emerald-100 space-y-1.5">
                 <label className="text-[11px] font-bold text-slate-700 block flex items-center justify-between">
@@ -717,11 +723,15 @@ export function EditListingModal({
                 </select>
               </div>
 
-              <div className="p-3 bg-white rounded-xl border border-emerald-100 space-y-1.5">
+              <div className="p-3 bg-white rounded-xl border border-emerald-100 space-y-2">
                 <label className="text-[11px] font-bold text-slate-700 block flex items-center justify-between">
-                  <span>Avance sur Loyer</span>
-                  <span className="text-[10px] text-slate-500 font-bold">
-                    {advanceMonths === 0 ? '0 mois (Par défaut)' : `${advanceMonths} mois sélectionné${advanceMonths > 1 ? 's' : ''}`}
+                  <span>Bail</span>
+                  <span className="text-[10px] text-emerald-700 font-bold">
+                    {advanceMonths === 0
+                      ? 'Mensuel (Par défaut)'
+                      : advanceMonths === 6 || advanceMonths === 12
+                        ? `Bail de ${advanceMonths} mois`
+                        : `${advanceMonths} mois`}
                   </span>
                 </label>
                 <select
@@ -729,13 +739,35 @@ export function EditListingModal({
                   onChange={(e) => setAdvanceMonths(parseInt(e.target.value, 10))}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold"
                 >
-                  <option value={0}>0 mois — Aucune avance (Par défaut)</option>
-                  <option value={1}>1 mois ({formatFCFA(parsedRent * 1)})</option>
-                  <option value={2}>2 mois ({formatFCFA(parsedRent * 2)})</option>
-                  <option value={3}>3 mois ({formatFCFA(parsedRent * 3)}) — ★ Standard Afrique</option>
-                  <option value={4}>4 mois ({formatFCFA(parsedRent * 4)})</option>
-                  <option value={6}>6 mois ({formatFCFA(parsedRent * 6)})</option>
+                  <option value={0}>Paiement mensuel (au mois)</option>
+                  <option value={6}>Bail de 6 mois{parsedRent > 0 ? ` — ${formatFCFA(parsedRent * 6)}` : ''}</option>
+                  <option value={12}>Bail de 12 mois{parsedRent > 0 ? ` — ${formatFCFA(parsedRent * 12)}` : ''}</option>
+                  {advanceMonths > 0 && advanceMonths !== 6 && advanceMonths !== 12 && (
+                    <option value={advanceMonths}>
+                      {advanceMonths} mois d&apos;avance (ancien format — {formatFCFA(parsedRent * advanceMonths)})
+                    </option>
+                  )}
                 </select>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { val: 0, label: 'Mensuel' },
+                    { val: 6, label: 'Bail 6 mois' },
+                    { val: 12, label: 'Bail 12 mois' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setAdvanceMonths(opt.val)}
+                      className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-black border transition-all cursor-pointer ${
+                        advanceMonths === opt.val
+                          ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

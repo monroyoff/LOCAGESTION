@@ -38,6 +38,7 @@ import {
   buildLeaseInvitationTextMessage,
   sanitizePhoneNumber,
 } from '@/lib/services/notification-dispatch-service';
+import { maskPhoneNumberHalf } from '@/lib/privacy/phone-mask';
 
 interface TransmitLeaseModalProps {
   isOpen: boolean;
@@ -82,7 +83,8 @@ export function TransmitLeaseModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [showConfigHelp, setShowConfigHelp] = useState(false);
-  const [autoOpenWhatsApp, setAutoOpenWhatsApp] = useState(true);
+  const [autoOpenWhatsApp, setAutoOpenWhatsApp] = useState(false);
+  const [isRetryingEmail, setIsRetryingEmail] = useState(false);
 
   // Stocke les résultats du dispatch serveur et les liens directs
   const [dispatchResult, setDispatchResult] = useState<{
@@ -151,10 +153,15 @@ export function TransmitLeaseModal({
       )}`
       : `https://locagestion.site/portal?tab=bail&leaseId=${activeLease.id}&code=${activeLease.invitationCode || 'LOCA-INV-7842'}`;
 
+  const shouldMaskPhone = Boolean(activeLease.tenantId && !activeLease.tenantSignature);
+  const displayTenantPhone = shouldMaskPhone
+    ? maskPhoneNumberHalf(activeLease.tenantPhone || '')
+    : (activeLease.tenantPhone || '');
+
   const invitationData = {
     recipientName: activeLease.tenant,
-    recipientEmail: activeLease.tenantEmail || '',
-    recipientPhone: activeLease.tenantPhone || '',
+    recipientEmail: (activeLease.tenantEmail || '').trim(),
+    recipientPhone: (activeLease.tenantPhone || '').trim(),
     leaseId: activeLease.id,
     propertyName: activeLease.property,
     unitNumber: activeLease.unit,
@@ -166,14 +173,67 @@ export function TransmitLeaseModal({
     appDownloadUrl: 'https://locagestion.site/download',
     invitationCode: activeLease.invitationCode || 'LOCA-INV-7842',
     landlordName: activeLease.landlordSignature?.signedBy || user?.name || user?.companyName || 'Le Bailleur',
+    landlordEmail: activeLease.landlordEmail || user?.email || '',
     governingLaw: activeLease.governingLaw,
+    sendEmail: activeLease.invitationSentByEmail !== false,
+    sendSms: activeLease.invitationSentBySms !== false,
   };
 
   const textMessage = buildLeaseInvitationTextMessage(invitationData);
-  const fallbackWhatsappUrl = buildWhatsAppUrl(invitationData.recipientPhone, textMessage);
-  const fallbackSmsUri = buildSmsUri(invitationData.recipientPhone, textMessage);
+  const fallbackWhatsappUrl = shouldMaskPhone
+    ? `https://wa.me/?text=${encodeURIComponent(textMessage)}`
+    : buildWhatsAppUrl(invitationData.recipientPhone, textMessage);
+  const fallbackSmsUri = shouldMaskPhone
+    ? `sms:?body=${encodeURIComponent(textMessage)}`
+    : buildSmsUri(invitationData.recipientPhone, textMessage);
   const fallbackMailtoUrl = buildMailtoUrl(invitationData);
   const fallbackGmailUrl = buildGmailComposeUrl(invitationData);
+
+  const handleRetryEmail = async () => {
+    if (!invitationData.recipientEmail) {
+      notifyAction(
+        'Aucune adresse email renseignée pour ce locataire.',
+        'Email manquant',
+        'info'
+      );
+      return;
+    }
+    setIsRetryingEmail(true);
+    try {
+      const res = await fetch('/api/notifications/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...invitationData, sendEmail: true, sendSms: false }),
+      });
+      const data = await res.json();
+      setDispatchResult((prev) => ({
+        emailSent: Boolean(data?.emailStatus?.sent),
+        emailProvider: data?.emailStatus?.provider || 'none',
+        emailError: data?.emailStatus?.error || null,
+        smsSent: prev?.smsSent ?? false,
+        smsProvider: prev?.smsProvider ?? 'unconfigured',
+        smsError: prev?.smsError ?? null,
+        whatsappUrl: prev?.whatsappUrl || fallbackWhatsappUrl,
+        smsUri: prev?.smsUri || fallbackSmsUri,
+        mailtoUrl: data?.deepLinks?.mailtoUrl || prev?.mailtoUrl || fallbackMailtoUrl,
+        gmailUrl: data?.deepLinks?.gmailUrl || prev?.gmailUrl || fallbackGmailUrl,
+        textMessage: prev?.textMessage || textMessage,
+      }));
+      if (data?.emailStatus?.sent) {
+        notifySave(`Email officiel envoyé à ${invitationData.recipientEmail} !`, 'Email livré ✓');
+      } else {
+        notifyAction(
+          data?.emailStatus?.error || 'Impossible d’envoyer l’email automatiquement. Utilisez Ouvrir Mail ou Gmail.',
+          'Échec envoi email',
+          'info'
+        );
+      }
+    } catch {
+      notifyAction('Erreur réseau lors de la tentative d’envoi email.', 'Erreur réseau', 'info');
+    } finally {
+      setIsRetryingEmail(false);
+    }
+  };
 
   const handleCopyInviteMessage = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -215,21 +275,18 @@ export function TransmitLeaseModal({
         smsSent: Boolean(data?.smsStatus?.sent),
         smsProvider: data?.smsStatus?.provider || 'none',
         smsError: data?.smsStatus?.error || null,
-        whatsappUrl: data?.deepLinks?.whatsappUrl || fallbackWhatsappUrl,
-        smsUri: data?.deepLinks?.smsUri || fallbackSmsUri,
+        whatsappUrl: shouldMaskPhone ? fallbackWhatsappUrl : (data?.deepLinks?.whatsappUrl || fallbackWhatsappUrl),
+        smsUri: shouldMaskPhone ? fallbackSmsUri : (data?.deepLinks?.smsUri || fallbackSmsUri),
         mailtoUrl: data?.deepLinks?.mailtoUrl || fallbackMailtoUrl,
         gmailUrl: data?.deepLinks?.gmailUrl || fallbackGmailUrl,
         textMessage: data?.textMessage || textMessage,
       });
 
-      // Si l'option WhatsApp automatique est activée, ouvrir WhatsApp sans blocage popup mobile
+      // Si l'option WhatsApp automatique est explicitement activée, ouvrir dans un nouvel onglet sans quitter la page
       if (autoOpenWhatsApp) {
-        const waTarget = data?.deepLinks?.whatsappUrl || fallbackWhatsappUrl;
+        const waTarget = shouldMaskPhone ? fallbackWhatsappUrl : (data?.deepLinks?.whatsappUrl || fallbackWhatsappUrl);
         if (typeof window !== 'undefined' && waTarget) {
-          const popup = window.open(waTarget, '_blank', 'noopener,noreferrer');
-          if (!popup) {
-            window.location.href = waTarget;
-          }
+          window.open(waTarget, '_blank', 'noopener,noreferrer');
         }
       }
     } catch (err) {
@@ -351,11 +408,17 @@ export function TransmitLeaseModal({
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px]">
                   <MessageCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span><strong>WhatsApp & SMS :</strong> {activeLease.tenantPhone}</span>
+                  <span>
+                    <strong>WhatsApp &amp; SMS :</strong> {displayTenantPhone || 'Non renseigné'}
+                    {activeLease.invitationSentBySms === false && <em className="text-slate-500 ml-1">(décoché)</em>}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px]">
                   <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span><strong>Email :</strong> {activeLease.tenantEmail}</span>
+                  <span>
+                    <strong>Email officiel :</strong> {invitationData.recipientEmail || 'Non renseigné'}
+                    {activeLease.invitationSentByEmail === false && <em className="text-slate-500 ml-1">(décoché)</em>}
+                  </span>
                 </div>
               </div>
             </div>
@@ -480,36 +543,68 @@ export function TransmitLeaseModal({
               </div>
 
               {/* Server delivery status */}
-              <div className="text-[11px] space-y-1.5">
-                <div className="flex items-center justify-between bg-slate-800/60 p-2 rounded-xl">
-                  <span className="text-slate-300 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Email ({activeLease.tenantEmail})</span>
-                  </span>
+              <div className="text-[11px] space-y-2">
+                <div className="bg-slate-800/60 p-2.5 rounded-xl space-y-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-slate-300 flex items-center gap-1.5 truncate">
+                      <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                      <span className="truncate">Email ({invitationData.recipientEmail || 'non renseigné'})</span>
+                    </span>
+                    {dispatchResult?.emailSent ? (
+                      <span className="text-emerald-400 font-bold text-[10.5px] flex items-center gap-1 bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-800 shrink-0">
+                        <Check className="w-3 h-3" /> Envoyé automatiquement ✓
+                      </span>
+                    ) : (
+                      <span className="text-amber-300 font-bold text-[10px] bg-amber-950/60 px-2 py-0.5 rounded-lg border border-amber-700/60 shrink-0">
+                        {invitationData.recipientEmail ? 'Non envoyé — 1-clic requis' : 'Adresse email manquante'}
+                      </span>
+                    )}
+                  </div>
                   {dispatchResult?.emailSent ? (
-                    <span className="text-emerald-400 font-bold text-[11px] flex items-center gap-1 bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-800">
-                      <Check className="w-3.5 h-3.5" /> Envoyé avec succès (SMTP Gmail) ✓
-                    </span>
-                  ) : (
-                    <span className="text-amber-300 font-bold text-[10px]">
-                      1-Clic Disponible
-                    </span>
-                  )}
+                    <p className="text-[10px] text-slate-400">
+                      Livré via {dispatchResult.emailProvider}. Invitez le locataire à vérifier aussi ses courriers indésirables (Spam).
+                    </p>
+                  ) : dispatchResult?.emailError ? (
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <p className="text-[10px] text-amber-200/90 leading-snug">
+                        {dispatchResult.emailError}
+                      </p>
+                      {invitationData.recipientEmail && (
+                        <button
+                          type="button"
+                          onClick={handleRetryEmail}
+                          disabled={isRetryingEmail}
+                          className="text-[10px] font-bold px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white shrink-0 cursor-pointer disabled:opacity-50"
+                        >
+                          {isRetryingEmail ? 'Envoi...' : 'Réessayer'}
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="flex items-center justify-between bg-slate-800/60 p-2 rounded-xl">
-                  <span className="text-slate-300 flex items-center gap-1.5">
-                    <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Téléphone ({activeLease.tenantPhone})</span>
-                  </span>
-                  {dispatchResult?.smsSent ? (
-                    <span className="text-emerald-400 font-bold text-[11px] flex items-center gap-1 bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-800">
-                      <Check className="w-3.5 h-3.5" /> Envoyé ({dispatchResult.smsProvider}) ✓
+                <div className="bg-slate-800/60 p-2.5 rounded-xl space-y-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-slate-300 flex items-center gap-1.5 truncate">
+                      <Smartphone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span className="truncate">SMS / WhatsApp ({displayTenantPhone || 'non renseigné'})</span>
                     </span>
-                  ) : (
-                    <span className="text-emerald-400 font-bold text-[10px]">
-                      WhatsApp & SMS Prêt
-                    </span>
+                    {dispatchResult?.smsSent ? (
+                      <span className="text-emerald-400 font-bold text-[10.5px] flex items-center gap-1 bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-800 shrink-0">
+                        <Check className="w-3 h-3" /> SMS envoyé ({dispatchResult.smsProvider}) ✓
+                      </span>
+                    ) : (
+                      <span className="text-sky-300 font-bold text-[10px] bg-sky-950/60 px-2 py-0.5 rounded-lg border border-sky-800 shrink-0">
+                        Envoi direct 1-clic ci-dessous
+                      </span>
+                    )}
+                  </div>
+                  {!dispatchResult?.smsSent && (
+                    <p className="text-[10px] text-slate-400 leading-snug">
+                      {dispatchResult?.smsProvider === 'unconfigured'
+                        ? 'Envoi SMS serveur automatique non activé — cliquez sur WhatsApp ou SMS ci-dessous pour expédier le message pré-rempli depuis votre téléphone.'
+                        : (dispatchResult?.smsError || 'Cliquez ci-dessous pour ouvrir WhatsApp ou votre application Messages.')}
+                    </p>
                   )}
                 </div>
               </div>
@@ -523,7 +618,7 @@ export function TransmitLeaseModal({
                   className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg hover:shadow-emerald-600/30 transition-all cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Envoyer l'invitation par WhatsApp (+229...)</span>
+                  <span>Envoyer l&apos;invitation par WhatsApp</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-70" />
                 </a>
 

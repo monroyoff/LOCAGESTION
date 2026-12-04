@@ -1,13 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   X,
   Printer,
   Download,
   Share2,
   ShieldCheck,
-  QrCode,
+  ExternalLink,
   Building2,
   CheckCircle2,
   Sparkles,
@@ -27,6 +28,40 @@ interface ReceiptModalProps {
 
 export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
   const { user } = useAuth();
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+
+  const verifyCode = (payment?.receiptNumber || payment?.id || '').trim();
+  const verifyUrl = verifyCode
+    ? `https://locagestion.site/verify/${encodeURIComponent(verifyCode)}`
+    : 'https://locagestion.site/verify';
+
+  useEffect(() => {
+    let active = true;
+    if (!payment || !verifyCode) {
+      setQrDataUrl('');
+      return;
+    }
+    QRCode.toDataURL(verifyUrl, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 280,
+      color: {
+        dark: '#000000',
+        light: '#ffffff',
+      },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch((err) => {
+        console.error('[ReceiptModal] Erreur génération QR Code:', err);
+        if (active) setQrDataUrl('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [payment, verifyCode, verifyUrl]);
+
   if (!payment) return null;
 
   const isLandlordUser = user?.role === 'bailleur' || user?.role === 'admin';
@@ -307,17 +342,41 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
               </div>
             </div>
 
-            {/* QR Code */}
-            <div className="flex items-center gap-3 text-right">
-              <div className="text-xs text-slate-500 hidden sm:block">
-                <span className="font-bold text-slate-800 block">Vérification en ligne</span>
-                <span className="text-[10px] text-slate-400 font-mono">
-                  https://locagestion.site/verify/{payment.receiptNumber || payment.id}
+            {/* QR Code Officiel Scannable (ISO 18004) */}
+            <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-right">
+              <div className="text-xs text-slate-500">
+                <span className="font-bold text-slate-800 block">Vérification officielle en ligne</span>
+                <a
+                  href={verifyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] text-brand-600 hover:text-brand-700 hover:underline font-mono break-all"
+                >
+                  <span>locagestion.site/verify/{verifyCode}</span>
+                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                </a>
+                <span className="text-[10px] text-slate-400 block mt-0.5">
+                  Scannez ou cliquez le QR code pour vérifier
                 </span>
               </div>
-              <div className="w-14 h-14 bg-white p-1 rounded-xl border border-slate-300 shadow-sm flex items-center justify-center">
-                <QrCode className="w-12 h-12 text-slate-800" />
-              </div>
+              <a
+                href={verifyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Vérifier la quittance ${verifyCode} en ligne`}
+                className="w-24 h-24 sm:w-28 sm:h-28 bg-white p-1.5 rounded-xl border border-slate-300 shadow-sm flex items-center justify-center shrink-0 hover:border-brand-400 transition-colors"
+              >
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt={`QR code officiel de vérification — ${verifyCode}`}
+                    className="w-full h-full object-contain"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                ) : (
+                  <div className="w-full h-full rounded-lg bg-slate-100 animate-pulse" />
+                )}
+              </a>
             </div>
           </div>
         </div>

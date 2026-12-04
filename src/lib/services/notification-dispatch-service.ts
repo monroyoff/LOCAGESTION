@@ -106,8 +106,9 @@ export function buildWhatsAppUrl(phone: string, message: string): string {
  */
 export function buildSmsUri(phone: string, message: string): string {
   const cleanPhone = sanitizePhoneNumber(phone);
-  // ?&body= fonctionne de manière universelle sur iOS/macOS et Android
-  return `sms:${cleanPhone}?&body=${encodeURIComponent(message)}`;
+  // Préfixe international '+' indispensable sur Android & iOS (ex: +229...) pour router le SMS
+  const target = cleanPhone ? `+${cleanPhone}` : '';
+  return `sms:${target}?body=${encodeURIComponent(message)}`;
 }
 
 /**

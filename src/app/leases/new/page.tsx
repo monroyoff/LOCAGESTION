@@ -175,8 +175,8 @@ export default function NewLeasePage() {
   // Propriétés du bailleur chargées dynamiquement
   const [userProperties, setUserProperties] = useState<Property[]>([]);
 
-  // Form state - Bien & Lot / Chambre
-  const [propertyMode, setPropertyMode] = useState<'portfolio' | 'manual'>('portfolio');
+  // Form state - Bien & Lot / Chambre (Toujours « Saisie directe » sélectionné par défaut car 1er bouton)
+  const [propertyMode, setPropertyMode] = useState<'portfolio' | 'manual'>('manual');
 
   // Mode Patrimoine
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>('');
@@ -411,6 +411,9 @@ export default function NewLeasePage() {
     }
     if (l.advanceMonths) {
       setAdvanceMonths(String(l.advanceMonths));
+      if (l.advanceMonths === 6 || l.advanceMonths === 12) {
+        setDurationMonths(String(l.advanceMonths));
+      }
     }
     if (l.hasUtilitiesDeposit && l.utilitiesDeposit) {
       setHasUtilitiesDeposit(true);
@@ -449,7 +452,6 @@ export default function NewLeasePage() {
         setUserProperties(allProps);
         setSelectedPropertyId(allProps[0].id);
         setSelectedProperty(allProps[0].name);
-        setPropertyMode('portfolio');
         if (allProps[0].country) {
           setSelectedCountryName(allProps[0].country);
         }
@@ -460,7 +462,6 @@ export default function NewLeasePage() {
         }
       } else {
         setUserProperties([]);
-        setPropertyMode('manual');
       }
     } catch (e) {
       console.error('Erreur lecture propriétés pour bail:', e);
@@ -2415,7 +2416,7 @@ export default function NewLeasePage() {
                               <span>Notification par SMS & WhatsApp (au {displayTenantPhone || 'numéro mobile'})</span>
                             </span>
                             <span className="text-[11px] text-emerald-800 block">
-                              Contient le lien direct pour contresigner le bail et le lien de téléchargement de l'application mobile LOCAGESTION.
+                              Envoi direct pré-rempli en 1 clic (WhatsApp &amp; application SMS) contenant le lien de contresignature et l&apos;app mobile LOCAGESTION.
                             </span>
                           </div>
                         </label>
@@ -2433,8 +2434,13 @@ export default function NewLeasePage() {
                               <span>Notification par Email officiel (à {tenantEmail || 'l’adresse email'})</span>
                             </span>
                             <span className="text-[11px] text-emerald-800 block">
-                              Contient la copie numérique scellée du contrat en PDF, le code d’activation et les identifiants d’accès.
+                              Envoyé automatiquement par email lors de la transmission (récapitulatif du contrat, lien de contresignature et code d’activation).
                             </span>
+                            {notifyByEmail && (!tenantEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tenantEmail.trim())) && (
+                              <span className="text-[10.5px] font-bold text-amber-700 block mt-0.5">
+                                ⚠ Saisissez une adresse email valide ci-dessus pour que l&apos;envoi automatique réussisse.
+                              </span>
+                            )}
                           </div>
                         </label>
                       </div>

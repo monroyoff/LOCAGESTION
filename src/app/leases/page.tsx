@@ -41,7 +41,7 @@ import { InspectionModal, InspectionData } from '@/components/leases/InspectionM
 import { TenantIdentityModal } from '@/components/leases/TenantIdentityModal';
 import { InspectionService, isLeaseBilateralSigned } from '@/lib/services/inspection-service';
 import { formatFCFA } from '@/lib/money/format';
-import { UserSpace } from '@/lib/types';
+import { UserSpace, UserSubscriptionDetails } from '@/lib/types';
 import { QuickActionModal } from '@/components/dashboard/QuickActionModal';
 import { ConfirmTerminateLeaseModal } from '@/components/leases/ConfirmTerminateLeaseModal';
 import { generateLeasePDF } from '@/lib/export/pdf-download';
@@ -53,6 +53,8 @@ import { SkeletonLeaseCard } from '@/components/ui/SkeletonLoader';
 import { PlanService } from '@/lib/services/plan-service';
 import { UpgradePlanModal } from '@/components/plans/UpgradePlanModal';
 import { SyncService } from '@/lib/services/sync-service';
+
+let hasHydratedLeasesSub = false;
 
 export default function LeasesPage() {
   const router = useRouter();
@@ -76,16 +78,30 @@ export default function LeasesPage() {
   const [selectedIdentityLease, setSelectedIdentityLease] = useState<Lease | null>(null);
   const [isIdentityModalOpen, setIsIdentityModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-  const [currentPlan, setCurrentPlan] = useState(() => PlanService.getUserPlan(spaceCtx.user?.id));
-  const [userSub, setUserSub] = useState(() => PlanService.getUserSubscription(spaceCtx.user?.id));
+  const [currentPlan, setCurrentPlan] = useState(() =>
+    typeof window !== 'undefined' && hasHydratedLeasesSub
+      ? PlanService.getUserPlan(spaceCtx.user?.id)
+      : 'decouverte'
+  );
+  const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(() =>
+    typeof window !== 'undefined' && hasHydratedLeasesSub
+      ? PlanService.getUserSubscription(spaceCtx.user?.id)
+      : null
+  );
 
   useEffect(() => {
-    const handlePlanChange = () => {
+    const syncPlan = () => {
+      hasHydratedLeasesSub = true;
       setCurrentPlan(PlanService.getUserPlan(spaceCtx.user?.id));
       setUserSub(PlanService.getUserSubscription(spaceCtx.user?.id));
     };
-    window.addEventListener('locagestion:plan_changed', handlePlanChange);
-    return () => window.removeEventListener('locagestion:plan_changed', handlePlanChange);
+    syncPlan();
+    window.addEventListener('locagestion:plan_changed', syncPlan);
+    window.addEventListener('locagestion:auth_changed', syncPlan);
+    return () => {
+      window.removeEventListener('locagestion:plan_changed', syncPlan);
+      window.removeEventListener('locagestion:auth_changed', syncPlan);
+    };
   }, [spaceCtx.user?.id]);
 
   // État des baux réactifs gérés par le LeaseService
@@ -462,7 +478,12 @@ export default function LeasesPage() {
 
               {/* Statut du Plan & Quota Baux Découverte / Sérénité */}
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                {currentPlan === 'decouverte' ? (
+                {userSub === null ? (
+                  <div
+                    aria-hidden="true"
+                    className="inline-flex h-7 w-52 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60"
+                  />
+                ) : currentPlan === 'decouverte' ? (
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs">
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
                     <span className="font-semibold text-amber-800 dark:text-amber-300">

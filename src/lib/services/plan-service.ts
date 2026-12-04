@@ -105,10 +105,21 @@ export const PlanService = {
    * Récupère les détails complets de souscription et validité (30 jours)
    */
   getUserSubscription(userId?: string): UserSubscriptionDetails {
-    const targetId = userId || DEFAULT_FALLBACK_USER_ID;
     if (typeof window === 'undefined') {
       return { plan: 'decouverte', isExpired: false };
     }
+
+    let resolvedId = userId;
+    if (!resolvedId) {
+      try {
+        const rawSession = localStorage.getItem('locagestion:auth:session:v1');
+        if (rawSession) {
+          const parsedSession = JSON.parse(rawSession);
+          resolvedId = parsedSession?.id || parsedSession?.user?.id || parsedSession?.email || undefined;
+        }
+      } catch { }
+    }
+    const targetId = resolvedId || DEFAULT_FALLBACK_USER_ID;
 
     try {
       const isVoglossou =
@@ -141,7 +152,7 @@ export const PlanService = {
           try {
             localStorage.setItem(subKey, JSON.stringify(voglossouSub));
             localStorage.setItem(`${PLAN_STORAGE_KEY_PREFIX}${targetId}`, 'pro');
-          } catch {}
+          } catch { }
           return voglossouSub;
         }
       }
@@ -253,7 +264,7 @@ export const PlanService = {
             [targetId]: { ...subDetails, plan },
           },
         }),
-      }).catch(() => {});
+      }).catch(() => { });
 
       // Déclencher un événement de notification pour la réactivité de l'UI
       window.dispatchEvent(
@@ -843,7 +854,7 @@ export const PlanService = {
       if (raw) {
         return JSON.parse(raw);
       }
-    } catch {}
+    } catch { }
 
     const currentSub = this.getUserSubscription(targetId);
     return [

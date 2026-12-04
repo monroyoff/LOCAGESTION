@@ -60,6 +60,8 @@ interface HeaderProps {
   onPortalTabChange?: (tab: 'accueil' | 'quittances' | 'bail' | 'edl' | 'solvabilite' | 'preavis' | 'historique') => void;
 }
 
+let hasHydratedHeaderSub = false;
+
 export function Header({
   onToggleSidebar,
   onOpenQuickAction,
@@ -87,7 +89,12 @@ export function Header({
   // Alertes Sécurité Super-Admin
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(null);
+  const [userSub, setUserSub] = useState<UserSubscriptionDetails | null>(() => {
+    if (typeof window !== 'undefined' && hasHydratedHeaderSub) {
+      return PlanService.getUserSubscription(user?.id);
+    }
+    return null;
+  });
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifPos, setNotifPos] = useState<{ top: number; right: number; isMobile: boolean }>({
@@ -121,6 +128,7 @@ export function Header({
   const isLandlordView = isLandlord || isDemarcheur || isAdmin || activeSpace !== 'locataire';
 
   const updateNotifications = () => {
+    hasHydratedHeaderSub = true;
     PlanService.checkAndGenerateSubscriptionAlerts(user);
     setUserSub(PlanService.getUserSubscription(user?.id));
     const nextLandlordNotifs = LeaseService.getLandlordNotifications(user);
@@ -856,7 +864,12 @@ export function Header({
           {isLandlord && (
             <>
               {/* Badge Formule Actuelle & Accès Surclassement 1-Clic à tout moment */}
-              {userSub?.plan === 'pro' ? (
+              {userSub === null ? (
+                <div
+                  aria-hidden="true"
+                  className="inline-flex items-center w-24 sm:w-36 h-7 sm:h-8 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 shrink-0"
+                />
+              ) : userSub.plan === 'pro' ? (
                 <button
                   type="button"
                   onClick={() => setIsUpgradeModalOpen(true)}

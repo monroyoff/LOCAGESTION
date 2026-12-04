@@ -311,7 +311,9 @@ export default function TenantsPage() {
         }
       }
 
-      const msg = `Email officiel expédié à ${inviteEmail} et SMS prêt pour ${invitePhone} !`;
+      const msg = data?.emailStatus?.sent
+        ? `Email officiel expédié à ${inviteEmail} et lien SMS/WhatsApp prêt pour ${invitePhone} !`
+        : `Invitation prête pour ${inviteEmail || invitePhone}. ${data?.emailStatus?.error ? `Email non envoyé (${data.emailStatus.error}) — utilisez les boutons ci-dessous.` : 'Utilisez les boutons WhatsApp, SMS ou Email ci-dessous.'}`;
       showToast(msg);
       notifySave(msg, 'Invitation locataire expédiée');
     } catch (err) {

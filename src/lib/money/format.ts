@@ -302,7 +302,13 @@ export function computeEntryCost(listing: {
   const depositAmount = depositMonths * rent;
 
   const advanceMonths = listing.advanceMonths !== undefined ? Number(listing.advanceMonths) : 0;
+  const isBailFormula = advanceMonths === 6 || advanceMonths === 12;
   const advanceAmount = advanceMonths * rent;
+
+  // Règle d'Or 57 : Pour un bail de 6 ou 12 mois, le 1er mois de loyer est déjà inclus (aucun double comptage)
+  const effectiveFirstRentAmount = isBailFormula
+    ? (includeFirstRent ? charges : 0)
+    : firstRentAmount;
 
   const hasUtilities = !!listing.hasUtilitiesDeposit;
   const utilitiesAmount = hasUtilities ? Math.max(0, Number(listing.utilitiesDeposit) || 0) : 0;
@@ -312,12 +318,17 @@ export function computeEntryCost(listing: {
     ? (listing.agencyFees !== undefined ? Number(listing.agencyFees) : Math.round(rent * 0.5))
     : 0;
 
-  const total = firstRentAmount + depositAmount + advanceAmount + utilitiesAmount + agencyAmount;
+  const total = effectiveFirstRentAmount + depositAmount + advanceAmount + utilitiesAmount + agencyAmount;
 
   const parts: string[] = [];
-  if (includeFirstRent) parts.push('1er loyer');
+  if (isBailFormula) {
+    parts.push(`bail ${advanceMonths} mois`);
+    if (includeFirstRent && charges > 0) parts.push('charges 1er mois');
+  } else {
+    if (includeFirstRent) parts.push('1er loyer');
+    if (advanceMonths > 0) parts.push(`${advanceMonths}m avance`);
+  }
   if (depositMonths > 0) parts.push(`${depositMonths}m caution`);
-  if (advanceMonths > 0) parts.push(`${advanceMonths}m avance`);
   if (hasUtilities && utilitiesAmount > 0) parts.push(`caution eau/élec`);
   if (includeAgency && agencyAmount > 0) parts.push('agence');
 
@@ -325,7 +336,7 @@ export function computeEntryCost(listing: {
 
   return {
     total,
-    firstRentAmount,
+    firstRentAmount: effectiveFirstRentAmount,
     depositAmount,
     advanceAmount,
     utilitiesAmount,

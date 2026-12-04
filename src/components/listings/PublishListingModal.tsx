@@ -607,8 +607,8 @@ export function PublishListingModal({
                   type="button"
                   onClick={() => setPropertyType(t)}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${propertyType === t
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                 >
                   {t}
@@ -809,18 +809,24 @@ export function PublishListingModal({
                     Exiger le 1er mois de loyer à l'entrée
                   </span>
                   <span className="text-[10px] text-slate-500 block">
-                    {includeFirstRent
-                      ? 'Comptabilisé dans la somme totale à la remise des clés'
-                      : 'Non exigé à la signature (paiement différé ou à terme échu)'}
+                    {advanceMonths === 6 || advanceMonths === 12
+                      ? `Déjà inclus dans le bail de ${advanceMonths} mois (aucun double comptage)`
+                      : includeFirstRent
+                        ? 'Comptabilisé dans la somme totale à la remise des clés'
+                        : 'Non exigé à la signature (paiement différé ou à terme échu)'}
                   </span>
                 </div>
               </label>
-              <span className={`text-xs font-bold ${includeFirstRent ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
-                {includeFirstRent ? formatFCFA(parsedRent + parsedCharges) : '0 FCFA'}
+              <span className={`text-xs font-bold ${advanceMonths === 6 || advanceMonths === 12 ? 'text-emerald-700' : includeFirstRent ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
+                {advanceMonths === 6 || advanceMonths === 12
+                  ? (includeFirstRent && parsedCharges > 0 ? `Inclus (+${formatFCFA(parsedCharges)} ch.)` : 'Inclus')
+                  : includeFirstRent
+                    ? formatFCFA(parsedRent + parsedCharges)
+                    : '0 FCFA'}
               </span>
             </div>
 
-            {/* B. Caution & Avance sur loyer */}
+            {/* B. Caution & Bail (6 mois / 12 mois) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3 bg-white rounded-xl border border-emerald-100 space-y-1.5">
                 <label className="text-[11px] font-bold text-slate-700 block flex items-center justify-between">
@@ -839,11 +845,15 @@ export function PublishListingModal({
                 </select>
               </div>
 
-              <div className="p-3 bg-white rounded-xl border border-emerald-100 space-y-1.5">
+              <div className="p-3 bg-white rounded-xl border border-emerald-100 space-y-2">
                 <label className="text-[11px] font-bold text-slate-700 block flex items-center justify-between">
-                  <span>Avance sur Loyer</span>
-                  <span className="text-[10px] text-slate-500 font-bold">
-                    {advanceMonths === 0 ? '0 mois (Par défaut)' : `${advanceMonths} mois sélectionné${advanceMonths > 1 ? 's' : ''}`}
+                  <span>Bail</span>
+                  <span className="text-[10px] text-emerald-700 font-bold">
+                    {advanceMonths === 0
+                      ? 'Mensuel (Par défaut)'
+                      : advanceMonths === 6 || advanceMonths === 12
+                        ? `Bail de ${advanceMonths} mois`
+                        : `${advanceMonths} mois`}
                   </span>
                 </label>
                 <select
@@ -851,13 +861,29 @@ export function PublishListingModal({
                   onChange={(e) => setAdvanceMonths(parseInt(e.target.value, 10))}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold"
                 >
-                  <option value={0}>0 mois — Aucune avance (Par défaut)</option>
-                  <option value={1}>1 mois ({formatFCFA(parsedRent * 1)})</option>
-                  <option value={2}>2 mois ({formatFCFA(parsedRent * 2)})</option>
-                  <option value={3}>3 mois ({formatFCFA(parsedRent * 3)}) — ★ Standard Afrique</option>
-                  <option value={4}>4 mois ({formatFCFA(parsedRent * 4)})</option>
-                  <option value={6}>6 mois ({formatFCFA(parsedRent * 6)})</option>
+                  <option value={0}>Paiement mensuel (au mois)</option>
+                  <option value={6}>Bail de 6 mois{parsedRent > 0 ? ` — ${formatFCFA(parsedRent * 6)}` : ''}</option>
+                  <option value={12}>Bail de 12 mois{parsedRent > 0 ? ` — ${formatFCFA(parsedRent * 12)}` : ''}</option>
                 </select>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { val: 0, label: 'Mensuel' },
+                    { val: 6, label: 'Bail 6 mois' },
+                    { val: 12, label: 'Bail 12 mois' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setAdvanceMonths(opt.val)}
+                      className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-black border transition-all cursor-pointer ${advanceMonths === opt.val
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'
+                        }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -967,8 +993,8 @@ export function PublishListingModal({
                   <span>Photos du logement ({images.length}) *</span>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${images.length >= 2
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        : 'bg-rose-100 text-rose-800 border border-rose-200 animate-pulse'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                      : 'bg-rose-100 text-rose-800 border border-rose-200 animate-pulse'
                       }`}
                   >
                     {images.length >= 2 ? '✓ Minimum 2 photos atteint' : `Obligatoire : au moins 2 photos (${images.length}/2)`}
@@ -1156,8 +1182,8 @@ export function PublishListingModal({
               type="submit"
               disabled={images.length < 2}
               className={`py-2.5 px-5 rounded-xl font-extrabold shadow-pink-glow active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 ${images.length < 2
-                  ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
-                  : 'bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white'
+                ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
+                : 'bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white'
                 }`}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -1179,10 +1205,10 @@ export function PublishListingModal({
             <div className="relative mb-5">
               <div
                 className={`w-20 h-20 rounded-3xl flex items-center justify-center shadow-2xl transition-all duration-500 ${verificationStatus === 'approved'
-                    ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-emerald-500/50 scale-110'
-                    : verificationStatus === 'rejected'
-                      ? 'bg-gradient-to-tr from-rose-600 to-red-600 shadow-rose-500/50'
-                      : 'bg-gradient-to-tr from-brand-600 to-indigo-600 shadow-pink-glow animate-pulse'
+                  ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-emerald-500/50 scale-110'
+                  : verificationStatus === 'rejected'
+                    ? 'bg-gradient-to-tr from-rose-600 to-red-600 shadow-rose-500/50'
+                    : 'bg-gradient-to-tr from-brand-600 to-indigo-600 shadow-pink-glow animate-pulse'
                   }`}
               >
                 {verificationStatus === 'approved' ? (
@@ -1201,10 +1227,10 @@ export function PublishListingModal({
             <div className="text-center space-y-1.5 max-w-md">
               <div
                 className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-1 border ${verificationStatus === 'approved'
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                    : verificationStatus === 'rejected'
-                      ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
-                      : 'bg-brand-500/20 border-brand-500/40 text-brand-300'
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                  : verificationStatus === 'rejected'
+                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
+                    : 'bg-brand-500/20 border-brand-500/40 text-brand-300'
                   }`}
               >
                 {verificationStatus === 'scanning' ? (
@@ -1246,10 +1272,10 @@ export function PublishListingModal({
               {/* Étape 1 : Visuels */}
               <div
                 className={`p-3 rounded-2xl border transition-all flex items-center justify-between text-xs font-bold ${verificationStep > 1
-                    ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-                    : verificationStep === 1
-                      ? 'bg-slate-900 border-brand-500/60 text-white'
-                      : 'bg-slate-900/50 border-slate-800 text-slate-500'
+                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                  : verificationStep === 1
+                    ? 'bg-slate-900 border-brand-500/60 text-white'
+                    : 'bg-slate-900/50 border-slate-800 text-slate-500'
                   }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -1270,10 +1296,10 @@ export function PublishListingModal({
               {/* Étape 2 : Nudité & Propos sexuels */}
               <div
                 className={`p-3 rounded-2xl border transition-all flex items-center justify-between text-xs font-bold ${verificationStep > 2
-                    ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-                    : verificationStep === 2
-                      ? 'bg-slate-900 border-brand-500/60 text-white'
-                      : 'bg-slate-900/50 border-slate-800 text-slate-500'
+                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                  : verificationStep === 2
+                    ? 'bg-slate-900 border-brand-500/60 text-white'
+                    : 'bg-slate-900/50 border-slate-800 text-slate-500'
                   }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -1294,10 +1320,10 @@ export function PublishListingModal({
               {/* Étape 3 : Anti-extorsion & rançonnement */}
               <div
                 className={`p-3 rounded-2xl border transition-all flex items-center justify-between text-xs font-bold ${verificationStep > 3
-                    ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-                    : verificationStep === 3
-                      ? 'bg-slate-900 border-brand-500/60 text-white'
-                      : 'bg-slate-900/50 border-slate-800 text-slate-500'
+                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                  : verificationStep === 3
+                    ? 'bg-slate-900 border-brand-500/60 text-white'
+                    : 'bg-slate-900/50 border-slate-800 text-slate-500'
                   }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -1325,10 +1351,10 @@ export function PublishListingModal({
               <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ease-out ${verificationStatus === 'approved'
-                      ? 'bg-emerald-500'
-                      : verificationStatus === 'rejected'
-                        ? 'bg-rose-500'
-                        : 'bg-gradient-to-r from-brand-500 to-indigo-500'
+                    ? 'bg-emerald-500'
+                    : verificationStatus === 'rejected'
+                      ? 'bg-rose-500'
+                      : 'bg-gradient-to-r from-brand-500 to-indigo-500'
                     }`}
                   style={{ width: `${verificationProgress}%` }}
                 />

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJsonFile, hydrateFilesFromCloud } from '@/lib/server/server-store';
 import { computeReceiptIntegrityHash } from '@/lib/server/session';
+import { matchPaymentByCode } from '@/lib/services/receipt-matcher';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -28,9 +29,16 @@ export async function GET(req: NextRequest) {
     const allPayments = [...verified, ...declared];
 
     const match = allPayments.find((p: any) => {
+      if (!p) return false;
       const rNum = String(p?.receiptNumber || '').trim().toUpperCase();
       const id = String(p?.id || '').trim().toUpperCase();
-      return (rNum && rNum === normalized) || (id && id === normalized);
+      const txRef = String(p?.transactionRef || '').trim().toUpperCase();
+      return (
+        (rNum && rNum === normalized) ||
+        (id && id === normalized) ||
+        (txRef && txRef === normalized) ||
+        matchPaymentByCode(p, rawCode)
+      );
     });
 
     if (!match) {
@@ -47,14 +55,21 @@ export async function GET(req: NextRequest) {
     const leases = readJsonFile<any[]>('leases.json', [], 'id');
     const lease = leases.find((l: any) => l?.id === match.leaseId);
 
-    const isCertified = Boolean(match.isVerified || match.status === 'paye' || match.status === 'paid');
+    const resolvedDate = match.paidDate || match.paymentDate || '';
+    const isCertified = Boolean(
+      match.isVerified ||
+      match.status === 'paye' ||
+      match.status === 'paid' ||
+      match.status === 'valide' ||
+      match.status === 'approved'
+    );
     const integrityHash = computeReceiptIntegrityHash({
       receiptNumber: match.receiptNumber || match.id,
       leaseId: match.leaseId,
       tenantName: match.tenantName,
       amount: match.amount,
       period: match.period,
-      paidDate: match.paidDate,
+      paidDate: resolvedDate,
     });
 
     return NextResponse.json(
@@ -75,8 +90,9 @@ export async function GET(req: NextRequest) {
           period: match.period || '',
           amount: Number(match.amount || 0),
           currency: lease?.currency || 'FCFA',
-          paidDate: match.paidDate || '',
+          paidDate: resolvedDate,
           method: match.method || '',
+          transactionRef: match.transactionRef || '',
           gateway: match.gateway || (match.isFedaPay ? 'fedapay' : 'direct'),
           isFedaPay: Boolean(match.isFedaPay),
           integrityHash,
