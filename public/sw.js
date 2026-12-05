@@ -3,7 +3,7 @@
 // Compatible Android TWA, iOS 16.4+ PWA & Desktop
 // ===================================================================
 
-const CACHE_NAME = 'locagestion-static-v2';
+const CACHE_NAME = 'locagestion-static-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',

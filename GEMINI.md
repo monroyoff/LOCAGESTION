@@ -69,6 +69,8 @@
 61. [Règle d'Or de Capture Mobile EDL (Choix Explicite Caméra / Galerie) & Interdiction des Exemples Fictifs](#61-règle-dor-de-capture-mobile-edl-choix-explicite-caméra--galerie--interdiction-des-exemples-fictifs)
 62. [Règle d'Or de Fiabilité & Transparence des Notifications Email & SMS de Transmission de Bail](#62-règle-dor-de-fiabilité--transparence-des-notifications-email--sms-de-transmission-de-bail)
 63. [Règle d'Or de la Formule « Bail » (6 mois / 12 mois) dans la Publication & l'Édition d'Annonces Tous Espaces](#63-règle-dor-de-la-formule--bail--6-mois--12-mois-dans-la-publication--lédition-dannonces-tous-espaces)
+64. [Règle d'Or Anti-FOUT & Sous-Ensemble Optimisé `Material Symbols Outlined` (Zéro Ligatures Anglaises Brutes sur la Landing Page)](#64-règle-dor-anti-fout--sous-ensemble-optimisé-material-symbols-outlined-zéro-ligatures-anglaises-brutes-sur-la-landing-page)
+65. [Règle d'Or du Libellé Français « Accéder à mon compte » sur la Landing Page](#65-règle-dor-du-libellé-français--accéder-à-mon-compte--sur-la-landing-page)
 
 ---
 
@@ -1976,6 +1978,24 @@ Le déclenchement d'une alerte sur écran de verrouillage est universel et insta
 > 1. Dans tous les espaces autorisés à publier ou modifier une annonce (**Bailleur** et **Démarcheur**), le champ *« Avance sur Loyer »* est remplacé par **`Bail`** proposant un sélecteur + **3 boutons rapides** : **`Mensuel`** (`0`), **`Bail 6 mois`** (`6`) et **`Bail 12 mois`** (`12`). Les anciennes annonces à 1, 2, 3 ou 4 mois restent lisibles sans erreur lors de l'édition.
 > 2. **Zéro double comptage dans `computeEntryCost()` :** Lorsque `advanceMonths === 6 || advanceMonths === 12`, le 1er mois de loyer est **déjà inclus** dans le forfait (`firstRentAmount = includeFirstRent ? charges : 0`) et la formule affiche **`bail 6 mois`** ou **`bail 12 mois`** (avec mention *« Inclus »* sur la ligne du 1er loyer).
 > 3. La liaison d'une annonce en `Bail 6 mois` ou `Bail 12 mois` dans `/leases/new` aligne automatiquement `durationMonths` sur `'6'` ou `'12'`.
+
+## 64. Règle d'Or Anti-FOUT & Sous-Ensemble Optimisé `Material Symbols Outlined` (Zéro Ligatures Anglaises Brutes sur la Landing Page)
+
+> **DIRECTIVE DE PERFORMANCE & DE PROPRETÉ VISUELLE AU PREMIER CHARGEMENT (`src/app/layout.tsx`, `src/styles/landing.css`, `public/sw.js`)**
+> 1. **Interdiction absolue de charger la police complète (~4 Mo) :** La feuille Google Fonts `Material Symbols Outlined` doit **toujours** être chargée en sous-ensemble strict via `&icon_names=...` (axes limités à `opsz,wght,FILL,GRAD@24,400,0..1,0`, soit ~**11 Ko** au lieu de **4,03 Mo**, **−99,72 %**) et avec **`&display=block`**, servie depuis le CDN Google (`0` octet sur le quota Vercel).
+> 2. **Ordre alphabétique strict de `MATERIAL_SYMBOLS_ICONS` :** Toute nouvelle icône `<span className="material-symbols-outlined">nom_icone</span>` ajoutée dans le code **DOIT** être inscrite par ordre alphabétique strict dans `MATERIAL_SYMBOLS_ICONS` (`src/app/layout.tsx`), condition requise par l'API Google Fonts `icon_names`.
+> 3. **Triple verrou anti-écritures temporaires (FOUT) :**
+>    - **Verrou 1 (`&display=block`)** : le navigateur bloque l'affichage de texte de secours pendant le téléchargement de la police.
+>    - **Verrou 2 (boîte figée `1em × 1em`)** : `.material-symbols-outlined` impose `width: 1em; height: 1em; overflow: hidden; display: inline-flex; flex-shrink: 0;` afin d'empêcher tout décalage de mise en page (CLS).
+>    - **Verrou 3 (garde synchrone `data-ms-icons`)** : le script en `<head>` applique `data-ms-icons="loading"` (`color: transparent !important; opacity: 0; user-select: none;`) tant que `document.fonts` ne confirme pas `status === 'loaded'` pour `'Material Symbols Outlined'`, puis bascule vers `data-ms-icons="ready"` (transition `120 ms`). Ainsi, même sur un tout nouvel appareil, un rafraîchissement forcé ou une connexion 2G/hors-ligne (> 3 s), **aucun nom de ligature anglais brut** (`contract_delete`, `verified_user`, `account_balance`, `qr_code_2`, `point_of_sale`, etc.) n'apparaît jamais à l'écran.
+
+---
+
+## 65. Règle d'Or du Libellé Français « Accéder à mon compte » sur la Landing Page
+
+> **DIRECTIVE TERMINOLOGIQUE & ERGONOMIE MOBILE (`src/components/landing/LandingHeader.tsx`)**
+> 1. Sur la landing page (`/` et `/accueil`), le bouton principal de l'en-tête et du menu mobile pour un bailleur connecté affiche obligatoirement **« Accéder à mon compte »** (destination `/dashboard`) et **jamais** l'anglicisme *« Dashboard »* ni un intitulé technique.
+> 2. L'en-tête mobile conserve une typographie et des espacements compacts (`text-[10px] sm:text-[13px]`, `whitespace-nowrap`, `shrink-0`) permettant au bouton menu, au logo `LOCAGESTION` et à la pilule **« Accéder à mon compte »** de tenir proprement sur **une seule ligne** dès **360 px** de largeur, avec `suppressHydrationWarning` pour éviter tout avertissement d'hydratation SSR/client.
 
 ---
 *Document scellé et maintenu pour le projet LOCAGESTION.*

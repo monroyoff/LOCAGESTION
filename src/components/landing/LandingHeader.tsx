@@ -33,8 +33,8 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
       accountMobileLabel = 'Annonces';
     } else {
       accountUrl = '/dashboard';
-      accountLabel = 'Mon Tableau de Bord';
-      accountMobileLabel = 'Dashboard';
+      accountLabel = 'Accéder à mon compte';
+      accountMobileLabel = 'Accéder à mon compte';
     }
   }
 
@@ -139,24 +139,23 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
 
   return (
     <header
-      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
-        scrolled
+      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled
           ? 'bg-surface/95 backdrop-blur-2xl shadow-[0_4px_24px_rgba(0,0,0,0.35)] dark:border-transparent border-b border-surface-container-high/60'
           : 'bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]'
-      }`}
+        }`}
     >
-      <div className="h-16 sm:h-20 w-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3 max-w-7xl mx-auto relative">
+      <div className="h-16 sm:h-20 w-full px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-3 max-w-7xl mx-auto relative">
         {/* Brand Logo & Bouton Menu Mobile (Alignés sur une seule ligne propre sans débordement) */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
           {/* Trigger Menu Mobile — Ergonomique, 36px, tactile, aligné à gauche */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden w-9 h-9 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface flex items-center justify-center border border-surface-container-highest shadow-sm active:scale-95 transition-all shrink-0"
+            className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface flex items-center justify-center border border-surface-container-highest shadow-sm active:scale-95 transition-all shrink-0"
             aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu navigation'}
             title="Menu de navigation"
           >
-            <span className="material-symbols-outlined text-[20px] text-primary transition-transform duration-200">
+            <span className="material-symbols-outlined text-[19px] sm:text-[20px] text-primary transition-transform duration-200">
               {mobileMenuOpen ? 'close' : 'menu'}
             </span>
           </button>
@@ -165,11 +164,11 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
           <Link
             href="/"
             onClick={handleScrollToTop}
-            className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none"
+            className="flex items-center gap-1.5 sm:gap-2.5 group focus:outline-none min-w-0"
             data-path="accueil"
             title="Retour à l'accueil"
           >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden flex items-center justify-center group-hover:scale-105 transition-all duration-300 shrink-0 shadow-md">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl overflow-hidden flex items-center justify-center group-hover:scale-105 transition-all duration-300 shrink-0 shadow-md">
               <img
                 src="/icon-192.png"
                 alt="LOCAGESTION Logo"
@@ -177,10 +176,10 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
               />
             </div>
             <div className="flex flex-col leading-none">
-              <span className="text-[15px] sm:text-xl lg:text-[22px] tracking-tight text-on-surface font-extrabold whitespace-nowrap">
+              <span className="text-[13px] sm:text-xl lg:text-[22px] tracking-tight text-on-surface font-extrabold whitespace-nowrap">
                 LOCA<span className="text-primary-container">GESTION</span>
               </span>
-              <span className="text-[7.5px] sm:text-[9px] text-secondary font-bold tracking-tight uppercase whitespace-nowrap block mt-0.5">
+              <span className="text-[6.5px] sm:text-[9px] text-secondary font-bold tracking-tight uppercase whitespace-nowrap block mt-0.5">
                 PROPTECH DE L&apos;IMMOBILIER
               </span>
             </div>
@@ -199,11 +198,10 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
                 key={link.path}
                 href={link.href}
                 onClick={(e) => handleNavClick(e, link.path, link.href)}
-                className={`px-3 py-1.5 xl:px-4 xl:py-2 rounded-full text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 ${
-                  isActive
+                className={`px-3 py-1.5 xl:px-4 xl:py-2 rounded-full text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 ${isActive
                     ? 'bg-surface-container-high text-on-surface shadow-sm font-bold'
                     : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60'
-                }`}
+                  }`}
                 data-path={link.path}
               >
                 {link.shortLabel}
@@ -227,14 +225,15 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
             <span>Vérifier Quittance</span>
           </a>
 
-          {/* Account Login / Dashboard Button (Mobile-First Compact) */}
+          {/* Account Login / Access Account Button (Mobile-First Compact, Règle d'Or 65) */}
           <Link
             href={accountUrl}
-            className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-[13px] shadow-[0_4px_16px_rgba(244,63,110,0.35)] hover:brightness-110 active:scale-95 transition-all whitespace-nowrap group shrink-0"
+            suppressHydrationWarning
+            className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-[10px] sm:text-[13px] shadow-[0_4px_16px_rgba(244,63,110,0.35)] hover:brightness-110 active:scale-95 transition-all whitespace-nowrap group shrink-0"
             data-path="authentification"
           >
-            <span className="hidden sm:inline">{accountLabel}</span>
-            <span className="sm:hidden tracking-tight">{accountMobileLabel}</span>
+            <span className="hidden sm:inline" suppressHydrationWarning>{accountLabel}</span>
+            <span className="sm:hidden tracking-tight" suppressHydrationWarning>{accountMobileLabel}</span>
             <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <span className="material-symbols-outlined text-white text-[12px] sm:text-[13px]">person</span>
             </div>
@@ -304,11 +303,10 @@ export function LandingHeader({ activePath = 'accueil' }: LandingHeaderProps) {
                     key={link.path}
                     type="button"
                     onClick={(e) => handleNavClick(e, link.path, link.href)}
-                    className={`w-full flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl text-left transition-all ${
-                      isActive
+                    className={`w-full flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl text-left transition-all ${isActive
                         ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold border border-slate-200 dark:border-slate-700'
                         : 'hover:bg-slate-100/80 dark:hover:bg-slate-800/80 text-slate-900 dark:text-white active:bg-slate-200 dark:active:bg-slate-800'
-                    }`}
+                      }`}
                   >
                     <div className={`w-10 h-10 rounded-xl ${link.iconBg} flex items-center justify-center shrink-0 shadow-sm`}>
                       <span className="material-symbols-outlined text-[20px]">{link.icon}</span>

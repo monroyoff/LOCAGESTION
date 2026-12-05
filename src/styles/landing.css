@@ -170,21 +170,43 @@
   box-shadow: 0 8px 30px -4px rgba(78, 222, 163, 0.45);
 }
 
-/* Material Symbols Outlined Configuration */
+/* Material Symbols Outlined Configuration — Boîte figée 1em + anti-FOUT (Règle d'Or 64) */
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
   font-size: 24px;
   line-height: 1;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
   letter-spacing: normal;
   text-transform: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
   white-space: nowrap;
   word-wrap: normal;
   direction: ltr;
+  font-feature-settings: 'liga' 1;
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Empêche tout affichage de noms d'icônes bruts (ex: contract_delete, verified_user) avant chargement de la police */
+html[data-ms-icons='loading'] .material-symbols-outlined {
+  color: transparent !important;
+  opacity: 0;
+  user-select: none;
+}
+
+html[data-ms-icons='ready'] .material-symbols-outlined {
+  opacity: 1;
+  transition: opacity 0.12s ease-out;
 }
 
 /* Smooth transitions */

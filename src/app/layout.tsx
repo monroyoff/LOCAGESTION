@@ -100,6 +100,80 @@ export const viewport: Viewport = {
   themeColor: '#0e1117',
 };
 
+// Sous-ensemble strictement trié par ordre alphabétique des icônes Material Symbols utilisées (4,03 Mo -> 11,1 Ko, -99,72 %)
+// Règle d'Or 64 : Toute nouvelle icône material-symbols-outlined doit être ajoutée ici par ordre alphabétique exact.
+const MATERIAL_SYMBOLS_ICONS = [
+  'account_balance',
+  'apartment',
+  'arrow_forward',
+  'arrow_upward',
+  'balance',
+  'beach_access',
+  'bolt',
+  'call_split',
+  'chat',
+  'check_circle',
+  'chevron_left',
+  'chevron_right',
+  'close',
+  'contract_delete',
+  'credit_card',
+  'currency_exchange',
+  'dashboard',
+  'devices',
+  'directions_bus',
+  'directions_walk',
+  'domain',
+  'electric_bolt',
+  'expand_more',
+  'flight_takeoff',
+  'gavel',
+  'handshake',
+  'home',
+  'info',
+  'local_fire_department',
+  'location_on',
+  'lock',
+  'login',
+  'menu',
+  'near_me',
+  'notifications_active',
+  'pause',
+  'payments',
+  'person',
+  'play_arrow',
+  'point_of_sale',
+  'public',
+  'qr_code',
+  'qr_code_2',
+  'qr_code_scanner',
+  'savings',
+  'school',
+  'search',
+  'search_check',
+  'search_off',
+  'shield',
+  'shield_lock',
+  'smartphone',
+  'speed',
+  'store',
+  'storefront',
+  'support_agent',
+  'sync',
+  'timer_off',
+  'travel_explore',
+  'verified',
+  'verified_user',
+  'water_drop',
+  'widgets',
+  'wifi',
+].join(',');
+
+const MATERIAL_SYMBOLS_STYLESHEET_URL = `https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=${MATERIAL_SYMBOLS_ICONS}&display=block`;
+
+// Script anti-FOUT synchrone : masque les ligatures brutes (ex: contract_delete) tant que la police n'est pas réellement chargée
+const MATERIAL_SYMBOLS_GUARD_SCRIPT = `(function(){try{if(!document.fonts)return;var r=document.documentElement;function isReady(){var ok=false;document.fonts.forEach(function(f){if(f.family&&f.family.indexOf('Material Symbols Outlined')!==-1&&f.status==='loaded')ok=true;});return ok;}function mark(){if(isReady()){r.setAttribute('data-ms-icons','ready');return true;}return false;}if(mark())return;r.setAttribute('data-ms-icons','loading');if(document.fonts.addEventListener){document.fonts.addEventListener('loadingdone',mark);}function triggerLoad(){if(mark())return;if(document.fonts.load){document.fonts.load('400 24px "Material Symbols Outlined"','home').then(mark).catch(function(){});}}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',triggerLoad,{once:true});}else{triggerLoad();}window.addEventListener('load',triggerLoad,{once:true});}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -115,8 +189,11 @@ export default function RootLayout({
           rel="stylesheet"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+          href={MATERIAL_SYMBOLS_STYLESHEET_URL}
           rel="stylesheet"
+        />
+        <script
+          dangerouslySetInnerHTML={{ __html: MATERIAL_SYMBOLS_GUARD_SCRIPT }}
         />
       </head>
       <body
